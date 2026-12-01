@@ -8,7 +8,6 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../../core/widgets/app_shell.dart';
-import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/top_bar.dart';
@@ -20,6 +19,7 @@ import '../../../notificaciones/presentation/screens/notificaciones_screen.dart'
 import '../widgets/configuracion_gasto_comun_view.dart';
 import '../widgets/historial_gasto_comun_view.dart';
 import '../widgets/metricas_gasto_comun_view.dart';
+import '../widgets/visor_pagos_gasto_comun_view.dart';
 
 enum _SeccionGastosComunes {
   metricas('Métricas', Icons.insights_outlined),
@@ -142,58 +142,9 @@ class _ContenidoGastosComunes extends StatelessWidget {
             _SeccionGastosComunes.configuracion =>
               const ConfiguracionGastoComunView(),
             _SeccionGastosComunes.historial => const HistorialGastoComunView(),
-            _SeccionGastosComunes.visorPagos => _SeccionEnPreparacion(
-              seccion: seccion,
-            ),
+            _SeccionGastosComunes.visorPagos =>
+              const VisorPagosGastoComunView(),
           },
-        ],
-      ),
-    );
-  }
-}
-
-class _SeccionEnPreparacion extends StatelessWidget {
-  const _SeccionEnPreparacion({required this.seccion});
-
-  final _SeccionGastosComunes seccion;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-
-    return GlassCard(
-      child: Column(
-        children: [
-          Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              color: p.primary.withValues(alpha: 0.1),
-              borderRadius: AppRadii.lgAll,
-              border: Border.all(color: p.border),
-            ),
-            child: Icon(seccion.icono, size: 38, color: p.primary),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          StatusPill(
-            label: 'EN PREPARACIÓN',
-            color: p.accent,
-            icon: Icons.construction_rounded,
-            compact: true,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            seccion.titulo,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Esta sección estará disponible en una próxima entrega del módulo.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: p.inkMuted),
-          ),
         ],
       ),
     );

@@ -12,6 +12,7 @@ import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/modulo_proximamente_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/mis_gastos_comunes_screen.dart';
+import '../../features/gastos_comunes/presentation/screens/pago_resultado_screen.dart';
 import '../../features/registro_residente/presentation/screens/registro_wizard_screen.dart';
 import '../../features/residente/presentation/screens/mi_informacion_screen.dart';
 import '../../features/paqueteria/presentation/screens/mis_paquetes_screen.dart';
@@ -52,6 +53,7 @@ class AppRoutes {
   static const String servicios = '/servicios';
   static const String marketplace = '/marketplace';
   static const String selectorProyecto = '/selector-proyecto';
+  static const String pagoResultado = '/pago/resultado';
   static const String superadminInfraestructura = '/superadmin/infraestructura';
   static const String adminModulos = '/admin/modulos';
   static String adminModulo(String id) =>
@@ -76,6 +78,7 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       final isLogin = location == AppRoutes.login;
       final isRegistro = location == AppRoutes.registro;
       final isSelector = location == AppRoutes.selectorProyecto;
+      final isPagoResultado = location == AppRoutes.pagoResultado;
       final isAdminRoute = location.startsWith('/admin');
       final isSuperadminRoute = location.startsWith('/superadmin');
       final isResidenteRoute = location.startsWith('/residente');
@@ -83,13 +86,17 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       switch (authState) {
         case AuthInitial():
         case AuthLoading():
-          return isSplash || isRegistro ? null : AppRoutes.splash;
+          return isSplash || isRegistro || isPagoResultado
+              ? null
+              : AppRoutes.splash;
         case AuthSuccess():
           final rol = authState.usuario.rol;
           final rolActivo = rol == Rol.superadmin
               ? rol
               : (tenantState.rolActivo ?? rol);
           if (isSplash || isLogin || isRegistro) return AppRoutes.dashboard;
+
+          if (isPagoResultado) return null;
 
           final esSolicitudPendiente = location == AppRoutes.solicitudPendiente;
 
@@ -155,17 +162,28 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           return null;
         case AuthUnauthenticated():
         case AuthError():
-          return (isLogin || isRegistro) ? null : AppRoutes.login;
+          return (isLogin || isRegistro || isPagoResultado)
+              ? null
+              : AppRoutes.login;
       }
     },
     routes: [
       GoRoute(
+        path: AppRoutes.pagoResultado,
+        builder: (context, state) => const AppTitle(
+          title: 'Resultado del pago',
+          child: PagoResultadoScreen(),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const AppTitle(title: 'Cargando', child: _SplashScreen()),
+        builder: (context, state) =>
+            const AppTitle(title: 'Cargando', child: _SplashScreen()),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const AppTitle(title: 'Ingresar', child: LoginScreen()),
+        builder: (context, state) =>
+            const AppTitle(title: 'Ingresar', child: LoginScreen()),
       ),
       GoRoute(
         path: AppRoutes.registro,
@@ -180,35 +198,53 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final usuario = state.extra is Usuario
               ? state.extra! as Usuario
               : _usuarioDesdeBloc(context);
-          return AppTitle(title: 'Panel', child: DashboardScreen(usuario: usuario));
+          return AppTitle(
+            title: 'Panel',
+            child: DashboardScreen(usuario: usuario),
+          );
         },
       ),
       GoRoute(
         path: AppRoutes.selectorProyecto,
-        builder: (context, state) => const AppTitle(title: 'Seleccionar recinto', child: SelectorProyectoScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Seleccionar recinto',
+          child: SelectorProyectoScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.superadminInfraestructura,
-        builder: (context, state) => const AppTitle(title: 'Infraestructura', child: InfraestructuraScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Infraestructura',
+          child: InfraestructuraScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.adminAsistente,
-        builder: (context, state) => const AppTitle(title: 'Asistente IA', child: AsistenteAdminScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Asistente IA',
+          child: AsistenteAdminScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.solicitudesResidente,
-        builder: (context, state) =>
-            const AppTitle(title: 'Gestión de residentes', child: GestionResidentesScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Gestión de residentes',
+          child: GestionResidentesScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.solicitudPendiente,
-        builder: (context, state) =>
-            const AppTitle(title: 'Solicitud pendiente', child: SolicitudPendienteScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Solicitud pendiente',
+          child: SolicitudPendienteScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.notificaciones,
-        builder: (context, state) =>
-            const AppTitle(title: 'Notificaciones', child: NotificacionesScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Notificaciones',
+          child: NotificacionesScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.adminModulo('servicios_recomendados'),
@@ -252,7 +288,8 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       ),
       GoRoute(
         path: AppRoutes.residenteAsistente,
-        builder: (context, state) => const AppTitle(title: 'Asistente IA', child: AsistenteScreen()),
+        builder: (context, state) =>
+            const AppTitle(title: 'Asistente IA', child: AsistenteScreen()),
       ),
       GoRoute(
         path: AppRoutes.residenteMiInformacion,
@@ -260,7 +297,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final usuario = state.extra is Usuario
               ? state.extra! as Usuario
               : _usuarioDesdeBloc(context);
-          return AppTitle(title: 'Mi información', child: MiInformacionScreen(usuario: usuario));
+          return AppTitle(
+            title: 'Mi información',
+            child: MiInformacionScreen(usuario: usuario),
+          );
         },
       ),
       GoRoute(
@@ -281,7 +321,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final usuario = state.extra is Usuario
               ? state.extra! as Usuario
               : _usuarioDesdeBloc(context);
-          return AppTitle(title: 'Paquetería', child: MisPaquetesScreen(usuario: usuario));
+          return AppTitle(
+            title: 'Paquetería',
+            child: MisPaquetesScreen(usuario: usuario),
+          );
         },
       ),
       GoRoute(
@@ -290,7 +333,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final usuario = state.extra is Usuario
               ? state.extra! as Usuario
               : _usuarioDesdeBloc(context);
-          return AppTitle(title: 'Gestión de paquetería', child: PaqueteriaGestionScreen(usuario: usuario));
+          return AppTitle(
+            title: 'Gestión de paquetería',
+            child: PaqueteriaGestionScreen(usuario: usuario),
+          );
         },
       ),
       GoRoute(
@@ -307,11 +353,15 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       ),
       GoRoute(
         path: AppRoutes.superadminProyectos,
-        builder: (context, state) => const AppTitle(title: 'Proyectos', child: ProyectosScreen()),
+        builder: (context, state) =>
+            const AppTitle(title: 'Proyectos', child: ProyectosScreen()),
       ),
       GoRoute(
         path: AppRoutes.superadminAdministradores,
-        builder: (context, state) => const AppTitle(title: 'Administradores', child: AdministradoresScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Administradores',
+          child: AdministradoresScreen(),
+        ),
       ),
     ],
   );
@@ -337,7 +387,11 @@ class _SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const BrandMark(size: 64, showWordmark: true, subtitle: 'PREMIUM CONDOMINIUM OPS'),
+              const BrandMark(
+                size: 64,
+                showWordmark: true,
+                subtitle: 'PREMIUM CONDOMINIUM OPS',
+              ),
               const SizedBox(height: 28),
               SizedBox(
                 width: 160,

@@ -4,6 +4,9 @@ import '../models/boleta_gasto_comun_dto.dart';
 import '../models/cambio_gasto_comun_dto.dart';
 import '../models/configuracion_gasto_comun_dto.dart';
 import '../models/metricas_gasto_comun_dto.dart';
+import '../models/estado_cuenta_gasto_comun_dto.dart';
+import '../models/pago_gasto_comun_dto.dart';
+import '../models/pago_iniciado_gasto_comun_dto.dart';
 import '../models/periodo_gasto_comun_dto.dart';
 
 class GastosComunesRemoteDataSource {
@@ -85,6 +88,43 @@ class GastosComunesRemoteDataSource {
         .map(
           (item) =>
               CambioGastoComunDto.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  Future<EstadoCuentaGastoComunDto> obtenerEstadoCuenta() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesEstadoCuentaPath,
+    );
+
+    return EstadoCuentaGastoComunDto.fromJson(response.data ?? const {});
+  }
+
+  Future<PagoIniciadoGastoComunDto> iniciarPago(String boletaId) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.gastosComunesPagarPath(boletaId),
+    );
+
+    return PagoIniciadoGastoComunDto.fromJson(response.data ?? const {});
+  }
+
+  Future<List<PagoGastoComunDto>> listarPagosAdmin({
+    String? periodo,
+    String? estado,
+  }) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesPagosAdminPath,
+      queryParameters: {
+        if (periodo != null && periodo.isNotEmpty) 'periodo': periodo,
+        if (estado != null && estado.isNotEmpty) 'estado': estado,
+      },
+    );
+
+    final items = response.data?['pagos'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => PagoGastoComunDto.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
   }

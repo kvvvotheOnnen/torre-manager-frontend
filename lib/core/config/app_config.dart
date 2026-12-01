@@ -106,6 +106,12 @@ class AppConfig {
       '${gastosComunesPeriodoPath(periodo)}/generar';
   static const String gastosComunesBoletasPath =
       '/api/residente/gastos-comunes/boletas';
+  static const String gastosComunesEstadoCuentaPath =
+      '/api/residente/gastos-comunes/estado-cuenta';
+  static String gastosComunesPagarPath(String boletaId) =>
+      '$gastosComunesBoletasPath/${Uri.encodeComponent(boletaId)}/pagar';
+  static const String gastosComunesPagosAdminPath =
+      '$gastosComunesAdminBasePath/pagos';
 
   static const String registroProyectosPath = '/api/registro/proyectos';
   static String registroUnidadesPath(String proyectoId) =>

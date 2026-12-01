@@ -5,7 +5,10 @@ import '../../../../core/errors/failures.dart';
 import '../../domain/entities/boleta_gasto_comun.dart';
 import '../../domain/entities/cambio_gasto_comun.dart';
 import '../../domain/entities/configuracion_gasto_comun.dart';
+import '../../domain/entities/estado_cuenta_gasto_comun.dart';
 import '../../domain/entities/metricas_gasto_comun.dart';
+import '../../domain/entities/pago_gasto_comun.dart';
+import '../../domain/entities/pago_iniciado_gasto_comun.dart';
 import '../../domain/entities/periodo_gasto_comun.dart';
 import '../../domain/repositories/gastos_comunes_repository.dart';
 import '../datasources/gastos_comunes_remote_data_source.dart';
@@ -145,6 +148,56 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
     try {
       final dto = await _remoteDataSource.obtenerMetricas(periodo: periodo);
       return Right(dto.toEntity());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, EstadoCuentaGastoComun>> obtenerEstadoCuenta() async {
+    try {
+      final dto = await _remoteDataSource.obtenerEstadoCuenta();
+      return Right(dto.toEntity());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, PagoIniciadoGastoComun>> iniciarPago(
+    String boletaId,
+  ) async {
+    try {
+      final dto = await _remoteDataSource.iniciarPago(boletaId);
+      return Right(dto.toEntity());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<PagoGastoComun>>> listarPagosAdmin({
+    String? periodo,
+    String? estado,
+  }) async {
+    try {
+      final dtos = await _remoteDataSource.listarPagosAdmin(
+        periodo: periodo,
+        estado: estado,
+      );
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
     } on ApiException catch (error) {
       return Left(_failureDesde(error));
     } on FormatException {

@@ -44,14 +44,17 @@ import 'features/gastos_comunes/data/repositories/gastos_comunes_repository_impl
 import 'features/gastos_comunes/domain/usecases/generar_boletas_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/guardar_configuracion_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/guardar_periodo_gasto_comun_usecase.dart';
-import 'features/gastos_comunes/domain/usecases/listar_boletas_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/iniciar_pago_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/listar_historial_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/listar_pagos_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_configuracion_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/obtener_estado_cuenta_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_metricas_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_periodo_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/metricas_gasto_comun_bloc.dart';
+import 'features/gastos_comunes/presentation/bloc/pagos_gasto_comun_admin_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
 import 'features/infraestructura/domain/usecases/asignar_unidad_accesoria_usecase.dart';
@@ -158,6 +161,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final ConfiguracionGastoComunBloc _configuracionGastoComunBloc;
   late final BoletasGastoComunBloc _boletasGastoComunBloc;
   late final MetricasGastoComunBloc _metricasGastoComunBloc;
+  late final PagosGastoComunAdminBloc _pagosGastoComunAdminBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
   late final ResidenteMiInformacionBloc _residenteMiInformacionBloc;
   late final AsistenteAdminBloc _asistenteAdminBloc;
@@ -295,12 +299,18 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       ),
     );
     _boletasGastoComunBloc = BoletasGastoComunBloc(
-      listarBoletas: ListarBoletasGastoComunUseCase(gastosComunesRepository),
+      obtenerEstadoCuenta: ObtenerEstadoCuentaGastoComunUseCase(
+        gastosComunesRepository,
+      ),
+      iniciarPago: IniciarPagoGastoComunUseCase(gastosComunesRepository),
     );
     _metricasGastoComunBloc = MetricasGastoComunBloc(
       obtenerMetricas: ObtenerMetricasGastoComunUseCase(
         gastosComunesRepository,
       ),
+    );
+    _pagosGastoComunAdminBloc = PagosGastoComunAdminBloc(
+      listarPagos: ListarPagosGastoComunUseCase(gastosComunesRepository),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
@@ -472,6 +482,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _configuracionGastoComunBloc.close();
     _boletasGastoComunBloc.close();
     _metricasGastoComunBloc.close();
+    _pagosGastoComunAdminBloc.close();
     _residenteMiInformacionBloc.close();
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
@@ -501,6 +512,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _configuracionGastoComunBloc),
         BlocProvider.value(value: _boletasGastoComunBloc),
         BlocProvider.value(value: _metricasGastoComunBloc),
+        BlocProvider.value(value: _pagosGastoComunAdminBloc),
         BlocProvider.value(value: _residenteMiInformacionBloc),
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),

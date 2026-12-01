@@ -10,12 +10,16 @@ import 'package:torre_manager_frontend/features/auth/presentation/bloc/auth_bloc
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/boleta_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/configuracion_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/estado_cuenta_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/pago_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/pago_iniciado_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/metricas_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/resumen_alicuotas.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/tarifa_clasificacion_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/repositories/gastos_comunes_repository.dart';
-import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/listar_boletas_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/iniciar_pago_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_estado_cuenta_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/screens/mis_gastos_comunes_screen.dart';
 
@@ -35,32 +39,69 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
 }
 
 class _FakeGastosComunesRepository implements GastosComunesRepository {
+  static const _boleta = BoletaGastoComun(
+    id: '1',
+    periodo: '2026-12',
+    periodoNombre: 'diciembre 2026',
+    unidadPrincipalId: '10',
+    unidadIdentificador: 'Torre A-101',
+    agrupacion: 'Torre A',
+    clasificacionId: null,
+    clasificacion: 'Estándar',
+    alicuota: 0.4,
+    cobroOrdinario: 40000,
+    cobroExtraordinario: 8000,
+    cobroFondoReserva: 2000,
+    cobroConsumo: 0,
+    montoUsoInstalaciones: 0,
+    montoMultas: 0,
+    saldoAnterior: 0,
+    interesMora: 0,
+    totalMes: 50000,
+    totalAPagar: 50000,
+    estado: 'pendiente',
+  );
+
   @override
   Future<Either<Failure, List<BoletaGastoComun>>> listarBoletas() async {
-    return const Right([
-      BoletaGastoComun(
-        id: '1',
-        periodo: '2026-12',
-        periodoNombre: 'diciembre 2026',
-        unidadPrincipalId: '10',
-        unidadIdentificador: 'Torre A-101',
-        agrupacion: 'Torre A',
-        clasificacionId: null,
-        clasificacion: 'Estándar',
-        alicuota: 0.4,
-        cobroOrdinario: 40000,
-        cobroExtraordinario: 8000,
-        cobroFondoReserva: 2000,
-        cobroConsumo: 0,
-        montoUsoInstalaciones: 0,
-        montoMultas: 0,
-        saldoAnterior: 0,
-        interesMora: 0,
-        totalMes: 50000,
-        totalAPagar: 50000,
-        estado: 'pendiente',
+    return const Right([_boleta]);
+  }
+
+  @override
+  Future<Either<Failure, EstadoCuentaGastoComun>> obtenerEstadoCuenta() async {
+    return const Right(
+      EstadoCuentaGastoComun(
+        boletas: [_boleta],
+        pagos: [],
+        multasTotal: 0,
+        multasDetalle: [],
+        atrasos: [],
+        atrasosTotal: 0,
+        totalPendiente: 50000,
+        totalPagado: 0,
       ),
-    ]);
+    );
+  }
+
+  @override
+  Future<Either<Failure, PagoIniciadoGastoComun>> iniciarPago(
+    String boletaId,
+  ) async {
+    return const Right(
+      PagoIniciadoGastoComun(
+        pagoId: '1',
+        redirectUrl: 'https://webpay.test/pagar',
+        monto: 50000,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<PagoGastoComun>>> listarPagosAdmin({
+    String? periodo,
+    String? estado,
+  }) async {
+    return const Right([]);
   }
 
   @override
@@ -143,14 +184,19 @@ const _usuario = Usuario(
 
 void main() {
   testWidgets('muestra las boletas del residente y su total', (tester) async {
+    tester.view.physicalSize = const Size(1000, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final authBloc = AuthBloc(
       LoginUseCase(_FakeAuthRepository()),
       _FakeAuthRepository(),
     );
+    final repository = _FakeGastosComunesRepository();
     final boletasBloc = BoletasGastoComunBloc(
-      listarBoletas: ListarBoletasGastoComunUseCase(
-        _FakeGastosComunesRepository(),
-      ),
+      obtenerEstadoCuenta: ObtenerEstadoCuentaGastoComunUseCase(repository),
+      iniciarPago: IniciarPagoGastoComunUseCase(repository),
     );
     addTearDown(authBloc.close);
     addTearDown(boletasBloc.close);
@@ -170,6 +216,6 @@ void main() {
 
     expect(find.text('diciembre 2026'), findsOneWidget);
     expect(find.text('Torre A · Torre A-101'), findsOneWidget);
-    expect(find.text(r'$50.000'), findsOneWidget);
+    expect(find.text(r'$50.000'), findsWidgets);
   });
 }
