@@ -77,14 +77,20 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
       TarifaClasificacionGastoComun(
         clasificacionId: null,
         nombre: 'Estándar',
-        unidades: 2,
-        alicuota: 0.4,
+        unidades: 31,
+        alicuota: 0.023166,
+      ),
+      TarifaClasificacionGastoComun(
+        clasificacionId: '2',
+        nombre: 'Mediano',
+        unidades: 8,
+        alicuota: 0.025097,
       ),
       TarifaClasificacionGastoComun(
         clasificacionId: '1',
         nombre: 'Grande',
-        unidades: 1,
-        alicuota: 0.6,
+        unidades: 3,
+        alicuota: 0.027026,
       ),
     ],
     resumenAlicuotas: ResumenAlicuotas(total: 1, valido: true),
@@ -107,7 +113,8 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
   );
 
   @override
-  Future<Either<Failure, ConfiguracionGastoComun>> obtenerConfiguracion() async {
+  Future<Either<Failure, ConfiguracionGastoComun>>
+  obtenerConfiguracion() async {
     return const Right(configuracion);
   }
 
@@ -222,10 +229,7 @@ NotificacionesBloc _notificacionesBloc() {
 }
 
 AuthBloc _authBloc() {
-  return AuthBloc(
-    LoginUseCase(_FakeAuthRepository()),
-    _FakeAuthRepository(),
-  );
+  return AuthBloc(LoginUseCase(_FakeAuthRepository()), _FakeAuthRepository());
 }
 
 void main() {
@@ -286,9 +290,55 @@ void main() {
     await tester.tap(find.byIcon(Icons.help_outline_rounded).first);
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(
-      find.textContaining('Aquí defines el día del mes'),
-      findsOneWidget,
+    expect(find.textContaining('Aquí defines el día del mes'), findsOneWidget);
+  });
+
+  testWidgets('actualiza el total de alícuotas al escribir con coma o punto', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authBloc = _authBloc();
+    final notificacionesBloc = _notificacionesBloc();
+    final configuracionBloc = _configuracionBloc();
+    addTearDown(authBloc.close);
+    addTearDown(notificacionesBloc.close);
+    addTearDown(configuracionBloc.close);
+
+    await tester.pumpWidget(
+      _app(authBloc, notificacionesBloc, configuracionBloc),
     );
+    await tester.pump();
+
+    await tester.tap(find.text('Configuración del gasto común').first);
+    await tester.pumpAndSettle();
+
+    final estandar = find.byKey(const ValueKey('alicuota-estandar'));
+    final mediano = find.byKey(const ValueKey('alicuota-2'));
+    final grande = find.byKey(const ValueKey('alicuota-1'));
+
+    await tester.ensureVisible(estandar);
+    await tester.enterText(estandar, '2,3166');
+    await tester.ensureVisible(mediano);
+    await tester.enterText(mediano, '2.5097');
+    await tester.ensureVisible(grande);
+    await tester.enterText(grande, '2,7026');
+    await tester.pump();
+
+    expect(find.text('100,00%'), findsOneWidget);
+
+    await tester.ensureVisible(estandar);
+    await tester.enterText(estandar, '2,0');
+    await tester.pump();
+
+    expect(find.text('100,00%'), findsNothing);
+
+    final generar = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Generar ahora'),
+    );
+    expect(generar.onPressed, isNull);
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/formato_moneda.dart';
+import '../utils/numeros_gasto_comun.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
@@ -46,12 +47,14 @@ class _ConfiguracionGastoComunViewState
       if (!mounted) return;
       final bloc = context.read<ConfiguracionGastoComunBloc>();
       final actual = bloc.state;
-      if (actual.configuracion != null) {
-        _aplicarConfiguracion(actual.configuracion!);
-      }
-      if (actual.periodo != null) {
-        _aplicarPeriodo(actual.periodo!);
-      }
+      setState(() {
+        if (actual.configuracion != null) {
+          _aplicarConfiguracion(actual.configuracion!);
+        }
+        if (actual.periodo != null) {
+          _aplicarPeriodo(actual.periodo!);
+        }
+      });
       bloc.add(const ConfiguracionSolicitada());
       bloc.add(PeriodoSolicitado(_periodoController.text));
     });
@@ -82,16 +85,22 @@ class _ConfiguracionGastoComunViewState
     _configuracionAplicada = configuracion;
 
     _diaGeneracionController.text = '${configuracion.diaGeneracion}';
-    _tasaFondoController.text = _porcentaje(configuracion.tasaFondoReserva);
-    _tasaMoraController.text = _porcentaje(configuracion.tasaInteresMora);
-    _tarifaM3Controller.text = configuracion.tarifaM3AguaCaliente.toString();
+    _tasaFondoController.text = formatearPorcentaje(
+      configuracion.tasaFondoReserva * 100,
+    );
+    _tasaMoraController.text = formatearPorcentaje(
+      configuracion.tasaInteresMora * 100,
+    );
+    _tarifaM3Controller.text = formatearDecimal(
+      configuracion.tarifaM3AguaCaliente,
+    );
 
     for (final tarifa in configuracion.tarifas) {
       final controller = _alicuotas.putIfAbsent(
         tarifa.clave,
         () => TextEditingController(),
       );
-      controller.text = _porcentajeAlicuota(tarifa.alicuota);
+      controller.text = formatearPorcentaje(tarifa.alicuota * 100);
     }
   }
 
@@ -102,32 +111,32 @@ class _ConfiguracionGastoComunViewState
     if (periodo.periodo.isNotEmpty) {
       _periodoController.text = periodo.periodo;
     }
-    _totalOrdinarioController.text = '${periodo.totalGastosOrdinarios}';
-    _totalExtraordinarioController.text = '${periodo.totalGastosExtraordinarios}';
+    _totalOrdinarioController.text = formatearMontoClp(
+      periodo.totalGastosOrdinarios,
+    );
+    _totalExtraordinarioController.text = formatearMontoClp(
+      periodo.totalGastosExtraordinarios,
+    );
   }
 
-  String _porcentaje(double valor) {
-    final porcentaje = valor * 100;
-    return porcentaje == porcentaje.roundToDouble()
-        ? porcentaje.toStringAsFixed(0)
-        : porcentaje.toStringAsFixed(2);
+  double _totalAlicuotasPorcentaje() {
+    final configuracion = _configuracionAplicada;
+    if (configuracion == null) return 0;
+
+    return configuracion.tarifas.fold<double>(0, (acumulado, tarifa) {
+      final porcentaje = parsePorcentaje(_alicuotas[tarifa.clave]?.text) ?? 0;
+      return acumulado + porcentaje * tarifa.unidades;
+    });
   }
 
-  String _porcentajeAlicuota(double valor) {
-    final porcentaje = valor * 100;
-    final texto = porcentaje
-        .toStringAsFixed(4)
-        .replaceFirst(RegExp(r'\.?0+$'), '');
-    return texto.isEmpty ? '0' : texto;
+  bool _alicuotasValidas() {
+    return (_totalAlicuotasPorcentaje() - 100).abs() <= 0.0001;
   }
 
-  double _decimal(String texto) {
-    return double.tryParse(texto.replaceAll(',', '.').trim()) ?? 0;
-  }
-
-  int _entero(String texto) {
-    final limpio = texto.replaceAll(RegExp(r'[^0-9]'), '');
-    return int.tryParse(limpio) ?? 0;
+  void _mostrarMensaje(String mensaje) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
   void _guardarConfiguracion() {
@@ -136,11 +145,19 @@ class _ConfiguracionGastoComunViewState
     final configuracion = _configuracionAplicada;
     if (configuracion == null) return;
 
+    if (!_alicuotasValidas()) {
+      _mostrarMensaje(
+        'La suma de alícuotas debe ser 100% para guardar la configuración.',
+      );
+      return;
+    }
+
     final tarifas = configuracion.tarifas
         .map(
           (tarifa) => (
             clasificacionId: tarifa.clasificacionId,
-            alicuota: _decimal(_alicuotas[tarifa.clave]?.text ?? '0') / 100,
+            alicuota:
+                (parsePorcentaje(_alicuotas[tarifa.clave]?.text) ?? 0) / 100,
           ),
         )
         .toList();
@@ -148,9 +165,10 @@ class _ConfiguracionGastoComunViewState
     context.read<ConfiguracionGastoComunBloc>().add(
       ConfiguracionGuardada(
         diaGeneracion: int.tryParse(_diaGeneracionController.text) ?? 1,
-        tasaFondoReserva: _decimal(_tasaFondoController.text) / 100,
-        tasaInteresMora: _decimal(_tasaMoraController.text) / 100,
-        tarifaM3AguaCaliente: _decimal(_tarifaM3Controller.text),
+        tasaFondoReserva:
+            (parsePorcentaje(_tasaFondoController.text) ?? 0) / 100,
+        tasaInteresMora: (parsePorcentaje(_tasaMoraController.text) ?? 0) / 100,
+        tarifaM3AguaCaliente: parseDecimal(_tarifaM3Controller.text) ?? 0,
         tarifas: tarifas,
       ),
     );
@@ -159,13 +177,21 @@ class _ConfiguracionGastoComunViewState
   void _guardarPeriodo() {
     if (!(_formPeriodoKey.currentState?.validate() ?? false)) return;
 
+    final totalOrdinario = parseMontoClp(_totalOrdinarioController.text);
+    final totalExtraordinario = parseMontoClp(
+      _totalExtraordinarioController.text,
+    );
+
+    if (totalOrdinario == null || totalExtraordinario == null) {
+      _mostrarMensaje('Ingresa montos válidos para el período.');
+      return;
+    }
+
     context.read<ConfiguracionGastoComunBloc>().add(
       PeriodoGuardado(
         periodo: _periodoController.text.trim(),
-        totalGastosOrdinarios: _entero(_totalOrdinarioController.text),
-        totalGastosExtraordinarios: _entero(
-          _totalExtraordinarioController.text,
-        ),
+        totalGastosOrdinarios: totalOrdinario,
+        totalGastosExtraordinarios: totalExtraordinario,
       ),
     );
   }
@@ -174,7 +200,9 @@ class _ConfiguracionGastoComunViewState
     final periodo = _periodoController.text.trim();
     if (!RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch(periodo)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Usa el formato YYYY-MM para el período.')),
+        const SnackBar(
+          content: Text('Usa el formato YYYY-MM para el período.'),
+        ),
       );
       return;
     }
@@ -214,7 +242,10 @@ class _ConfiguracionGastoComunViewState
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ConfiguracionGastoComunBloc, ConfiguracionGastoComunState>(
+    return BlocConsumer<
+      ConfiguracionGastoComunBloc,
+      ConfiguracionGastoComunState
+    >(
       listenWhen: (previous, current) =>
           previous.configuracion != current.configuracion ||
           previous.periodo != current.periodo ||
@@ -244,7 +275,8 @@ class _ConfiguracionGastoComunViewState
           return AppEmptyState(
             icon: Icons.cloud_off_rounded,
             title: 'No pudimos cargar la configuración',
-            message: state.mensaje ?? 'Revisa tu conexión e inténtalo de nuevo.',
+            message:
+                state.mensaje ?? 'Revisa tu conexión e inténtalo de nuevo.',
             actionLabel: 'Reintentar',
             onAction: () => context.read<ConfiguracionGastoComunBloc>().add(
               const ConfiguracionSolicitada(),
@@ -260,10 +292,7 @@ class _ConfiguracionGastoComunViewState
         }
 
         for (final tarifa in configuracion.tarifas) {
-          _alicuotas.putIfAbsent(
-            tarifa.clave,
-            () => TextEditingController(),
-          );
+          _alicuotas.putIfAbsent(tarifa.clave, () => TextEditingController());
         }
 
         return Column(
@@ -369,12 +398,19 @@ class _ConfiguracionGastoComunViewState
                   decoration: const InputDecoration(
                     labelText: 'Tarifa m³ agua caliente',
                     prefixText: r'$ ',
+                    helperText: 'Ej: 1500,50',
                   ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
                   validator: (value) {
-                    final numero = _decimal(value ?? '');
+                    final numero = parseDecimal(value);
+                    if (numero == null) {
+                      return 'Usa un número válido.';
+                    }
                     if (numero < 0) return 'No puede ser negativo.';
                     return null;
                   },
@@ -398,14 +434,8 @@ class _ConfiguracionGastoComunViewState
 
   Widget _cardAlicuotas(ConfiguracionGastoComun configuracion) {
     final p = context.palette;
-    final total = configuracion.tarifas.fold<double>(
-      0,
-      (acumulado, tarifa) =>
-          acumulado +
-          (_decimal(_alicuotas[tarifa.clave]?.text ?? '0') / 100) *
-              tarifa.unidades,
-    );
-    final valido = (total - 1).abs() <= 0.000001;
+    final totalPorcentaje = _totalAlicuotasPorcentaje();
+    final valido = (totalPorcentaje - 100).abs() <= 0.0001;
 
     return GlassCard(
       child: Column(
@@ -413,7 +443,8 @@ class _ConfiguracionGastoComunViewState
         children: [
           SectionHeader(
             title: 'Alícuotas por tipo de unidad',
-            subtitle: 'Porcentaje de prorrateo por unidad de cada clasificación',
+            subtitle:
+                'Porcentaje de prorrateo por unidad de cada clasificación',
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -425,7 +456,8 @@ class _ConfiguracionGastoComunViewState
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 StatusPill(
-                  label: '${(total * 100).toStringAsFixed(2)}%',
+                  label:
+                      '${totalPorcentaje.toStringAsFixed(2).replaceAll('.', ',')}%',
                   color: valido ? p.success : p.danger,
                   compact: true,
                 ),
@@ -439,9 +471,8 @@ class _ConfiguracionGastoComunViewState
             valido
                 ? 'La suma de alícuotas es 100%. Puedes generar boletas.'
                 : 'La suma debe ser 100% para poder generar boletas.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: valido ? p.success : p.danger,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: valido ? p.success : p.danger),
           ),
         ],
       ),
@@ -460,9 +491,8 @@ class _ConfiguracionGastoComunViewState
                 Text(tarifa.nombre),
                 Text(
                   '${tarifa.unidades} unidad(es)',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: context.palette.inkMuted,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: context.palette.inkMuted),
                 ),
               ],
             ),
@@ -470,8 +500,10 @@ class _ConfiguracionGastoComunViewState
           SizedBox(
             width: 140,
             child: _campoPorcentaje(
+              key: ValueKey('alicuota-${tarifa.clave}'),
               controller: _alicuotas[tarifa.clave],
               label: 'Alícuota',
+              onChanged: () => setState(() {}),
             ),
           ),
         ],
@@ -525,9 +557,8 @@ class _ConfiguracionGastoComunViewState
                     hintText: '2026-12',
                   ),
                   validator: (value) {
-                    if (!RegExp(
-                      r'^\d{4}-(0[1-9]|1[0-2])$',
-                    ).hasMatch(value?.trim() ?? '')) {
+                    if (!RegExp(r'^\d{4}-(0[1-9]|1[0-2])$')
+                        .hasMatch(value?.trim() ?? '')) {
                       return 'Usa YYYY-MM.';
                     }
                     return null;
@@ -553,12 +584,17 @@ class _ConfiguracionGastoComunViewState
                   decoration: const InputDecoration(
                     labelText: 'Gastos ordinarios',
                     prefixText: r'$ ',
+                    hintText: 'Ej: 1.973.335',
                   ),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: false,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
                   validator: (value) {
-                    if (_entero(value ?? '') < 0) {
-                      return 'No puede ser negativo.';
+                    if (parseMontoClp(value) == null) {
+                      return 'Ingresa un monto válido.';
                     }
                     return null;
                   },
@@ -571,12 +607,17 @@ class _ConfiguracionGastoComunViewState
                   decoration: const InputDecoration(
                     labelText: 'Gastos extraordinarios',
                     prefixText: r'$ ',
+                    hintText: 'Ej: 500.000',
                   ),
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: false,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  ],
                   validator: (value) {
-                    if (_entero(value ?? '') < 0) {
-                      return 'No puede ser negativo.';
+                    if (parseMontoClp(value) == null) {
+                      return 'Ingresa un monto válido.';
                     }
                     return null;
                   },
@@ -589,12 +630,20 @@ class _ConfiguracionGastoComunViewState
             Text(
               'Boletas generadas: ${periodo.boletasGeneradas}. '
               'Total ordinario: ${formatearPrecio(periodo.totalGastosOrdinarios)}.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: p.inkMuted,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: p.inkMuted),
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
+          if (!_alicuotasValidas())
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Text(
+                'Corrige la suma de alícuotas a 100% para poder generar.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: p.danger),
+              ),
+            ),
           Wrap(
             spacing: AppSpacing.md,
             runSpacing: AppSpacing.md,
@@ -607,7 +656,11 @@ class _ConfiguracionGastoComunViewState
               ),
               FilledButton.icon(
                 onPressed:
-                    state.generando || (periodo?.generado ?? false)
+                    state.generando ||
+                        !_alicuotasValidas() ||
+                        periodo == null ||
+                        !periodo.existe ||
+                        periodo.generado
                     ? null
                     : _generar,
                 icon: const Icon(Icons.receipt_long_outlined),
@@ -621,17 +674,27 @@ class _ConfiguracionGastoComunViewState
   }
 
   Widget _campoPorcentaje({
+    Key? key,
     required TextEditingController? controller,
     required String label,
+    VoidCallback? onChanged,
   }) {
     return TextFormField(
+      key: key,
       controller: controller,
-      decoration: InputDecoration(labelText: label, suffixText: '%'),
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: '%',
+        hintText: 'Ej: 2,3166',
+        helperText: 'Usa coma o punto',
+      ),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+      onChanged: onChanged == null ? null : (_) => onChanged(),
       validator: (value) {
-        final numero = _decimal(value ?? '');
-        if (numero < 0 || numero > 100) {
-          return 'Entre 0 y 100.';
+        final numero = parsePorcentaje(value);
+        if (numero == null) {
+          return 'Usa un número válido. Ej: 2,3166.';
         }
         return null;
       },

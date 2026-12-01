@@ -63,3 +63,16 @@
   despliegan al tocar el icono mediante `Tooltip` con `TooltipTriggerMode.tap`.
 - Se agregó una prueba que verifica los tres iconos y el despliegue del texto
   de ayuda.
+
+## Ajuste posterior: inputs numéricos robustos
+
+- Se agregó `numeros_gasto_comun.dart` con parsers para porcentajes y montos.
+- Alícuotas y tasas aceptan coma o punto como separador decimal.
+- Los montos CLP aceptan `1973335`, `1.973.335` o `1,973,335`; se normalizan
+  a dígitos antes de enviarlos.
+- El total de alícuotas se recalcula en vivo al escribir y se muestra con coma.
+- Se bloquea guardar la configuración y generar boletas si la suma de
+  alícuotas no es 100%.
+- Se agregaron formatters de entrada, textos de ayuda y validaciones más
+  claras.
+- Tests nuevos de parsers y de actualización en vivo del total.
