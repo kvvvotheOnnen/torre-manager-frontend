@@ -1,4 +1,5 @@
 import '../../domain/entities/cambio_gasto_comun.dart';
+import 'cambio_campo_gasto_comun_dto.dart';
 
 class CambioGastoComunDto {
   const CambioGastoComunDto({
@@ -7,15 +8,26 @@ class CambioGastoComunDto {
     required this.tipo,
     required this.resumen,
     required this.creadoEn,
+    this.cambios = const [],
   });
 
   factory CambioGastoComunDto.fromJson(Map<String, dynamic> json) {
+    final cambios = (json['cambios'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) => CambioCampoGastoComunDto.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList();
+
     return CambioGastoComunDto(
       id: '${json['id'] ?? ''}',
       usuario: json['usuario']?.toString(),
       tipo: '${json['tipo'] ?? ''}',
       resumen: '${json['resumen'] ?? ''}',
       creadoEn: _fecha(json['creado_en']),
+      cambios: cambios,
     );
   }
 
@@ -24,6 +36,7 @@ class CambioGastoComunDto {
   final String tipo;
   final String resumen;
   final DateTime? creadoEn;
+  final List<CambioCampoGastoComunDto> cambios;
 
   CambioGastoComun toEntity() {
     return CambioGastoComun(
@@ -32,6 +45,7 @@ class CambioGastoComunDto {
       tipo: tipo,
       resumen: resumen,
       creadoEn: creadoEn,
+      cambios: cambios.map((cambio) => cambio.toEntity()).toList(),
     );
   }
 }

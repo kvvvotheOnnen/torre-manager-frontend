@@ -76,3 +76,13 @@
 - Se agregaron formatters de entrada, textos de ayuda y validaciones más
   claras.
 - Tests nuevos de parsers y de actualización en vivo del total.
+
+## Ajuste posterior: historial con antes/después
+
+- `CambioGastoComun` ahora incluye `cambios` y se agregó la entidad
+  `CambioCampoGastoComun`.
+- El DTO tolera historiales antiguos sin detalle de cambios.
+- La tarjeta del historial muestra un botón expandible “Ver cambios (N)”.
+- Cada cambio se presenta como etiqueta, antes → después, formateando
+  porcentajes, montos y enteros.
+- Tests nuevos del DTO y del despliegue del detalle.

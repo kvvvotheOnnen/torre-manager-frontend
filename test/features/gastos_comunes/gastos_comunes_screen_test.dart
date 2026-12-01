@@ -9,6 +9,7 @@ import 'package:torre_manager_frontend/features/auth/domain/repositories/auth_re
 import 'package:torre_manager_frontend/features/auth/domain/usecases/login_usecase.dart';
 import 'package:torre_manager_frontend/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/boleta_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_campo_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/configuracion_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_gasto_comun.dart';
@@ -154,7 +155,31 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
 
   @override
   Future<Either<Failure, List<CambioGastoComun>>> listarHistorial() async {
-    return const Right([]);
+    return Right([
+      CambioGastoComun(
+        id: '1',
+        usuario: 'Admin Demo',
+        tipo: 'configuracion',
+        resumen: 'Actualizó la configuración general.',
+        creadoEn: DateTime(2026, 12, 1, 18, 40),
+        cambios: const [
+          CambioCampoGastoComun(
+            campo: 'dia_generacion',
+            etiqueta: 'Día de generación',
+            antes: 5,
+            despues: 10,
+            formato: 'entero',
+          ),
+          CambioCampoGastoComun(
+            campo: 'alicuota:estandar',
+            etiqueta: 'Alícuota Estándar',
+            antes: 2.3166,
+            despues: 2.5,
+            formato: 'porcentaje',
+          ),
+        ],
+      ),
+    ]);
   }
 
   @override
@@ -340,5 +365,42 @@ void main() {
       find.widgetWithText(FilledButton, 'Generar ahora'),
     );
     expect(generar.onPressed, isNull);
+  });
+
+  testWidgets('el historial despliega el antes y después de cada campo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authBloc = _authBloc();
+    final notificacionesBloc = _notificacionesBloc();
+    final configuracionBloc = _configuracionBloc();
+    addTearDown(authBloc.close);
+    addTearDown(notificacionesBloc.close);
+    addTearDown(configuracionBloc.close);
+
+    await tester.pumpWidget(
+      _app(authBloc, notificacionesBloc, configuracionBloc),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Historial de cambios').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Actualizó la configuración general.'), findsOneWidget);
+    expect(find.text('Ver cambios (2)'), findsOneWidget);
+
+    await tester.tap(find.text('Ver cambios (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Día de generación'), findsOneWidget);
+    expect(find.text('Alícuota Estándar'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('10'), findsOneWidget);
+    expect(find.text('2,3166%'), findsOneWidget);
+    expect(find.text('2,5%'), findsOneWidget);
   });
 }
