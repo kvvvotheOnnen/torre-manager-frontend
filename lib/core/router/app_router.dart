@@ -10,6 +10,7 @@ import '../../features/asistente/presentation/screens/asistente_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/modulo_proximamente_screen.dart';
+import '../../features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
 import '../../features/registro_residente/presentation/screens/registro_wizard_screen.dart';
 import '../../features/residente/presentation/screens/mi_informacion_screen.dart';
 import '../../features/paqueteria/presentation/screens/mis_paquetes_screen.dart';
@@ -38,7 +39,9 @@ class AppRoutes {
   static const String dashboard = '/dashboard';
   static const String residenteMiInformacion = '/residente/mi-informacion';
   static const String residenteAsistente = '/residente/ia';
+  static const String residenteGastos = '/residente/gastos-comunes';
   static const String adminAsistente = '/admin/modulos/asistente_ia_admin';
+  static const String gastosComunes = '/admin/modulos/gastos_comunes';
   static const String solicitudesResidente =
       '/admin/modulos/solicitudes_residente';
   static const String solicitudPendiente = '/solicitud-pendiente';
@@ -97,8 +100,11 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
 
           final esGestionResidentes =
               location == AppRoutes.solicitudesResidente;
+          final esGastosComunes = location == AppRoutes.gastosComunes;
           final esModuloProximamente =
-              location.startsWith('/admin/modulos') && !esGestionResidentes;
+              location.startsWith('/admin/modulos') &&
+              !esGestionResidentes &&
+              !esGastosComunes;
 
           if (esGestionResidentes &&
               rolActivo != Rol.administrador &&
@@ -216,6 +222,18 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
             const AppTitle(title: 'Marketplace', child: MarketplaceScreen()),
       ),
       GoRoute(
+        path: AppRoutes.gastosComunes,
+        builder: (context, state) {
+          final usuario = state.extra is Usuario
+              ? state.extra! as Usuario
+              : _usuarioDesdeBloc(context);
+          return AppTitle(
+            title: 'Gastos comunes',
+            child: GastosComunesScreen(usuario: usuario),
+          );
+        },
+      ),
+      GoRoute(
         path: '${AppRoutes.adminModulos}/:id',
         builder: (context, state) {
           final args = state.extra is ProximamenteArgs
@@ -243,6 +261,17 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
               : _usuarioDesdeBloc(context);
           return AppTitle(title: 'Mi información', child: MiInformacionScreen(usuario: usuario));
         },
+      ),
+      GoRoute(
+        path: AppRoutes.residenteGastos,
+        builder: (context, state) => const AppTitle(
+          title: 'Gastos comunes',
+          child: ModuloProximamenteScreen(
+            moduloId: 'gastos_comunes',
+            titulo: 'Gastos comunes',
+            descripcion: 'Consulta y pago de los gastos comunes de tu unidad.',
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.paqueteria,

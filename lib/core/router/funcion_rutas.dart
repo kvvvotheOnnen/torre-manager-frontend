@@ -24,6 +24,14 @@ void abrirFuncionDashboard(BuildContext context, FuncionDashboard funcion) {
       context.push(AppRoutes.adminAsistente);
     case AppRoutes.solicitudesResidente:
       context.push(AppRoutes.solicitudesResidente);
+    case AppRoutes.residenteGastos:
+      context.push(
+        AppRoutes.residenteGastos,
+        extra: ProximamenteArgs(
+          titulo: funcion.titulo,
+          descripcion: funcion.descripcion,
+        ),
+      );
     case AppRoutes.paqueteria:
       context.push(
         funcion.puede('gestionar')
