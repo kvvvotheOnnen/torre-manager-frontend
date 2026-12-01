@@ -1,0 +1,54 @@
+# 2026-12-01 — Gastos comunes: configuración y boletas del residente (task 15)
+
+## Contexto
+
+- **Branch:** `feature/koke/configuracion-gasto-comun/2026-12-01`
+- La task 15 pide configurar el cobro de gasto común, definir el día de
+  generación, guardar totales del período, generar boletas y mostrarlas al
+  residente.
+- Se mantuvo el shell del módulo creado en la task 14.
+
+## Cambios realizados
+
+- Feature `gastos_comunes`:
+  - Entidades, DTOs, DataSource, repositorio y casos de uso para configuración,
+    período, historial y boletas.
+  - `ConfiguracionGastoComunBloc` y `BoletasGastoComunBloc` registrados en
+    `main.dart`.
+- Pantalla administrativa:
+  - “Configuración del gasto común” ahora muestra:
+    - Configuración general: día de generación, fondo de reserva, interés por
+      mora y tarifa m³.
+    - Alícuotas por tipo de unidad con total acumulado y advertencia si no
+      suma 100%.
+    - Período mensual con totales, guardado y botón “Generar ahora” con
+      confirmación.
+  - “Historial de cambios” muestra usuario, fecha/hora y resumen.
+  - “Métricas” y “Visor de pagos” siguen como placeholder.
+- Pantalla del residente:
+  - `/residente/gastos-comunes` ahora muestra las boletas de sus unidades.
+  - Detalle de boleta con desglose y total a pagar, sin botón de pago.
+- Notificaciones: el tipo `gasto_comun` navega a la pantalla de gastos del
+  residente.
+- Rutas nuevas en `AppConfig`.
+
+## Decisiones de diseño
+
+- La UI trabaja con porcentajes (0-100) y convierte a decimal para la API.
+- La alícuota se muestra con hasta 4 decimales para no perder precisión.
+- La generación manual está deshabilitada si el período ya fue generado.
+- El formulario de configuración y el de período usan validaciones separadas.
+- Se mantiene el placeholder de métricas y visor de pagos hasta sus tasks.
+
+## Verificación
+
+- `flutter analyze`: sin problemas.
+- `flutter test`: 134/134 tests OK.
+- Tests nuevos de pantalla de configuración, historial y boletas del residente.
+
+## Pendientes
+
+- Cargos individuales, lecturas, multas, saldo e interés.
+- Pago de boletas.
+- Validación visual en runtime con datos reales.
+- Push manual de la rama.

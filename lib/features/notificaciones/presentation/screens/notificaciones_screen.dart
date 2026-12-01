@@ -206,6 +206,8 @@ class NotificacionesLista extends StatelessWidget {
         return AppRoutes.servicios;
       case 'solicitudes':
         return _esResidente(context) ? AppRoutes.solicitudPendiente : null;
+      case 'gasto_comun':
+        return AppRoutes.residenteGastos;
       default:
         return null;
     }

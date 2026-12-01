@@ -17,6 +17,8 @@ import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
+import '../widgets/configuracion_gasto_comun_view.dart';
+import '../widgets/historial_gasto_comun_view.dart';
 
 enum _SeccionGastosComunes {
   metricas('Métricas', Icons.insights_outlined),
@@ -134,10 +136,15 @@ class _ContenidoGastosComunes extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          if (seccion == _SeccionGastosComunes.metricas)
-            const _MetricasNoDisponibles()
-          else
-            _SeccionEnPreparacion(seccion: seccion),
+          switch (seccion) {
+            _SeccionGastosComunes.metricas => const _MetricasNoDisponibles(),
+            _SeccionGastosComunes.configuracion =>
+              const ConfiguracionGastoComunView(),
+            _SeccionGastosComunes.historial =>
+              const HistorialGastoComunView(),
+            _SeccionGastosComunes.visorPagos =>
+              _SeccionEnPreparacion(seccion: seccion),
+          },
         ],
       ),
     );

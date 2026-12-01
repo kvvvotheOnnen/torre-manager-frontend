@@ -8,6 +8,20 @@ import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dar
 import 'package:torre_manager_frontend/features/auth/domain/repositories/auth_repository.dart';
 import 'package:torre_manager_frontend/features/auth/domain/usecases/login_usecase.dart';
 import 'package:torre_manager_frontend/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/boleta_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/configuracion_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/resumen_alicuotas.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/tarifa_clasificacion_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/repositories/gastos_comunes_repository.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/generar_boletas_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/guardar_configuracion_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/guardar_periodo_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/listar_historial_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_configuracion_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_periodo_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
 import 'package:torre_manager_frontend/features/notificaciones/domain/entities/notificacion.dart';
 import 'package:torre_manager_frontend/features/notificaciones/domain/repositories/notificaciones_repository.dart';
@@ -51,6 +65,97 @@ class _FakeNotificacionesRepository
   Future<Either<Failure, int>> marcarTodasLeidas() async => const Right(0);
 }
 
+class _FakeGastosComunesRepository implements GastosComunesRepository {
+  static const configuracion = ConfiguracionGastoComun(
+    proyectoId: '1',
+    diaGeneracion: 5,
+    tasaFondoReserva: 0.05,
+    tasaInteresMora: 0.015,
+    tarifaM3AguaCaliente: 0,
+    configurada: true,
+    tarifas: [
+      TarifaClasificacionGastoComun(
+        clasificacionId: null,
+        nombre: 'Estándar',
+        unidades: 2,
+        alicuota: 0.4,
+      ),
+      TarifaClasificacionGastoComun(
+        clasificacionId: '1',
+        nombre: 'Grande',
+        unidades: 1,
+        alicuota: 0.6,
+      ),
+    ],
+    resumenAlicuotas: ResumenAlicuotas(total: 1, valido: true),
+  );
+
+  static const periodoDemo = PeriodoGastoComun(
+    id: null,
+    periodo: '2026-12',
+    periodoNombre: 'diciembre 2026',
+    totalGastosOrdinarios: 0,
+    totalGastosExtraordinarios: 0,
+    tasaFondoReserva: 0.05,
+    tasaInteresMora: 0.015,
+    tarifaM3AguaCaliente: 0,
+    estado: 'borrador',
+    generadoEn: null,
+    generadoPor: null,
+    boletasGeneradas: 0,
+    existe: false,
+  );
+
+  @override
+  Future<Either<Failure, ConfiguracionGastoComun>> obtenerConfiguracion() async {
+    return const Right(configuracion);
+  }
+
+  @override
+  Future<Either<Failure, ConfiguracionGastoComun>> guardarConfiguracion({
+    required int diaGeneracion,
+    required double tasaFondoReserva,
+    required double tasaInteresMora,
+    required double tarifaM3AguaCaliente,
+    required List<({String? clasificacionId, double alicuota})> tarifas,
+  }) async {
+    return const Right(configuracion);
+  }
+
+  @override
+  Future<Either<Failure, PeriodoGastoComun>> obtenerPeriodo(
+    String periodo,
+  ) async {
+    return const Right(periodoDemo);
+  }
+
+  @override
+  Future<Either<Failure, PeriodoGastoComun>> guardarPeriodo(
+    String periodo, {
+    required int totalGastosOrdinarios,
+    required int totalGastosExtraordinarios,
+  }) async {
+    return const Right(periodoDemo);
+  }
+
+  @override
+  Future<Either<Failure, PeriodoGastoComun>> generarPeriodo(
+    String periodo,
+  ) async {
+    return const Right(periodoDemo);
+  }
+
+  @override
+  Future<Either<Failure, List<CambioGastoComun>>> listarHistorial() async {
+    return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, List<BoletaGastoComun>>> listarBoletas() async {
+    return const Right([]);
+  }
+}
+
 const _usuario = Usuario(
   id: '1',
   nombre: 'Admin Demo',
@@ -58,7 +163,11 @@ const _usuario = Usuario(
   rol: Rol.administrador,
 );
 
-Widget _app(AuthBloc authBloc, NotificacionesBloc notificacionesBloc) {
+Widget _app(
+  AuthBloc authBloc,
+  NotificacionesBloc notificacionesBloc,
+  ConfiguracionGastoComunBloc configuracionBloc,
+) {
   final router = GoRouter(
     initialLocation: '/admin/modulos/gastos_comunes',
     routes: [
@@ -78,8 +187,44 @@ Widget _app(AuthBloc authBloc, NotificacionesBloc notificacionesBloc) {
     providers: [
       BlocProvider<AuthBloc>.value(value: authBloc),
       BlocProvider<NotificacionesBloc>.value(value: notificacionesBloc),
+      BlocProvider<ConfiguracionGastoComunBloc>.value(value: configuracionBloc),
     ],
     child: MaterialApp.router(routerConfig: router),
+  );
+}
+
+ConfiguracionGastoComunBloc _configuracionBloc() {
+  final repository = _FakeGastosComunesRepository();
+
+  return ConfiguracionGastoComunBloc(
+    obtenerConfiguracion: ObtenerConfiguracionGastoComunUseCase(repository),
+    guardarConfiguracion: GuardarConfiguracionGastoComunUseCase(repository),
+    obtenerPeriodo: ObtenerPeriodoGastoComunUseCase(repository),
+    guardarPeriodo: GuardarPeriodoGastoComunUseCase(repository),
+    generarBoletas: GenerarBoletasGastoComunUseCase(repository),
+    listarHistorial: ListarHistorialGastoComunUseCase(repository),
+  );
+}
+
+NotificacionesBloc _notificacionesBloc() {
+  return NotificacionesBloc(
+    listar: ListarNotificacionesUseCase(_FakeNotificacionesRepository()),
+    contarNoLeidas: ContarNotificacionesNoLeidasUseCase(
+      _FakeNotificacionesRepository(),
+    ),
+    marcarLeida: MarcarNotificacionLeidaUseCase(
+      _FakeNotificacionesRepository(),
+    ),
+    marcarTodas: MarcarTodasNotificacionesLeidasUseCase(
+      _FakeNotificacionesRepository(),
+    ),
+  );
+}
+
+AuthBloc _authBloc() {
+  return AuthBloc(
+    LoginUseCase(_FakeAuthRepository()),
+    _FakeAuthRepository(),
   );
 }
 
@@ -92,26 +237,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final authBloc = AuthBloc(
-      LoginUseCase(_FakeAuthRepository()),
-      _FakeAuthRepository(),
-    );
-    final notificacionesBloc = NotificacionesBloc(
-      listar: ListarNotificacionesUseCase(_FakeNotificacionesRepository()),
-      contarNoLeidas: ContarNotificacionesNoLeidasUseCase(
-        _FakeNotificacionesRepository(),
-      ),
-      marcarLeida: MarcarNotificacionLeidaUseCase(
-        _FakeNotificacionesRepository(),
-      ),
-      marcarTodas: MarcarTodasNotificacionesLeidasUseCase(
-        _FakeNotificacionesRepository(),
-      ),
-    );
+    final authBloc = _authBloc();
+    final notificacionesBloc = _notificacionesBloc();
+    final configuracionBloc = _configuracionBloc();
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
+    addTearDown(configuracionBloc.close);
 
-    await tester.pumpWidget(_app(authBloc, notificacionesBloc));
+    await tester.pumpWidget(
+      _app(authBloc, notificacionesBloc, configuracionBloc),
+    );
     await tester.pump();
 
     expect(find.text('Métricas no disponibles'), findsOneWidget);
@@ -120,7 +255,7 @@ void main() {
     expect(find.text('Visor de pagos'), findsWidgets);
   });
 
-  testWidgets('al seleccionar una sección muestra su estado de preparación', (
+  testWidgets('la sección de configuración muestra el formulario', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -128,37 +263,23 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final authBloc = AuthBloc(
-      LoginUseCase(_FakeAuthRepository()),
-      _FakeAuthRepository(),
-    );
-    final notificacionesBloc = NotificacionesBloc(
-      listar: ListarNotificacionesUseCase(_FakeNotificacionesRepository()),
-      contarNoLeidas: ContarNotificacionesNoLeidasUseCase(
-        _FakeNotificacionesRepository(),
-      ),
-      marcarLeida: MarcarNotificacionLeidaUseCase(
-        _FakeNotificacionesRepository(),
-      ),
-      marcarTodas: MarcarTodasNotificacionesLeidasUseCase(
-        _FakeNotificacionesRepository(),
-      ),
-    );
+    final authBloc = _authBloc();
+    final notificacionesBloc = _notificacionesBloc();
+    final configuracionBloc = _configuracionBloc();
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
+    addTearDown(configuracionBloc.close);
 
-    await tester.pumpWidget(_app(authBloc, notificacionesBloc));
+    await tester.pumpWidget(
+      _app(authBloc, notificacionesBloc, configuracionBloc),
+    );
     await tester.pump();
 
     await tester.tap(find.text('Configuración del gasto común').first);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text('EN PREPARACIÓN'), findsOneWidget);
-    expect(
-      find.text(
-        'Esta sección estará disponible en una próxima entrega del módulo.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('CONFIGURACIÓN GENERAL'), findsOneWidget);
+    expect(find.text('ALÍCUOTAS POR TIPO DE UNIDAD'), findsOneWidget);
+    expect(find.text('PERÍODO MENSUAL'), findsOneWidget);
   });
 }

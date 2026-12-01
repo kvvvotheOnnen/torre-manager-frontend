@@ -11,6 +11,7 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/modulo_proximamente_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
+import '../../features/gastos_comunes/presentation/screens/mis_gastos_comunes_screen.dart';
 import '../../features/registro_residente/presentation/screens/registro_wizard_screen.dart';
 import '../../features/residente/presentation/screens/mi_informacion_screen.dart';
 import '../../features/paqueteria/presentation/screens/mis_paquetes_screen.dart';
@@ -264,14 +265,15 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       ),
       GoRoute(
         path: AppRoutes.residenteGastos,
-        builder: (context, state) => const AppTitle(
-          title: 'Gastos comunes',
-          child: ModuloProximamenteScreen(
-            moduloId: 'gastos_comunes',
-            titulo: 'Gastos comunes',
-            descripcion: 'Consulta y pago de los gastos comunes de tu unidad.',
-          ),
-        ),
+        builder: (context, state) {
+          final usuario = state.extra is Usuario
+              ? state.extra! as Usuario
+              : _usuarioDesdeBloc(context);
+          return AppTitle(
+            title: 'Gastos comunes',
+            child: MisGastosComunesScreen(usuario: usuario),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.paqueteria,

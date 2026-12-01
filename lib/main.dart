@@ -39,6 +39,17 @@ import 'features/dashboard/data/datasources/funciones_dashboard_remote_data_sour
 import 'features/dashboard/data/repositories/funciones_dashboard_repository_impl.dart';
 import 'features/dashboard/domain/usecases/obtener_funciones_dashboard_usecase.dart';
 import 'features/dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import 'features/gastos_comunes/data/datasources/gastos_comunes_remote_data_source.dart';
+import 'features/gastos_comunes/data/repositories/gastos_comunes_repository_impl.dart';
+import 'features/gastos_comunes/domain/usecases/generar_boletas_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/guardar_configuracion_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/guardar_periodo_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/listar_boletas_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/listar_historial_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/obtener_configuracion_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/obtener_periodo_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
+import 'features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
 import 'features/infraestructura/domain/usecases/asignar_unidad_accesoria_usecase.dart';
@@ -142,6 +153,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final AdministradoresBloc _administradoresBloc;
   late final TenantBloc _tenantBloc;
   late final ModulosDashboardBloc _modulosDashboardBloc;
+  late final ConfiguracionGastoComunBloc _configuracionGastoComunBloc;
+  late final BoletasGastoComunBloc _boletasGastoComunBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
   late final ResidenteMiInformacionBloc _residenteMiInformacionBloc;
   late final AsistenteAdminBloc _asistenteAdminBloc;
@@ -258,6 +271,28 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       obtenerModulosUseCase: ObtenerModulosDashboardUseCase(
         dashboardRepository,
       ),
+    );
+
+    final gastosComunesDataSource = GastosComunesRemoteDataSource(apiClient);
+    final gastosComunesRepository = GastosComunesRepositoryImpl(
+      gastosComunesDataSource,
+    );
+    _configuracionGastoComunBloc = ConfiguracionGastoComunBloc(
+      obtenerConfiguracion: ObtenerConfiguracionGastoComunUseCase(
+        gastosComunesRepository,
+      ),
+      guardarConfiguracion: GuardarConfiguracionGastoComunUseCase(
+        gastosComunesRepository,
+      ),
+      obtenerPeriodo: ObtenerPeriodoGastoComunUseCase(gastosComunesRepository),
+      guardarPeriodo: GuardarPeriodoGastoComunUseCase(gastosComunesRepository),
+      generarBoletas: GenerarBoletasGastoComunUseCase(gastosComunesRepository),
+      listarHistorial: ListarHistorialGastoComunUseCase(
+        gastosComunesRepository,
+      ),
+    );
+    _boletasGastoComunBloc = BoletasGastoComunBloc(
+      listarBoletas: ListarBoletasGastoComunUseCase(gastosComunesRepository),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
@@ -426,6 +461,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _administradoresBloc.close();
     _tenantBloc.close();
     _modulosDashboardBloc.close();
+    _configuracionGastoComunBloc.close();
+    _boletasGastoComunBloc.close();
     _residenteMiInformacionBloc.close();
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
@@ -452,6 +489,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _administradoresBloc),
         BlocProvider.value(value: _tenantBloc),
         BlocProvider.value(value: _modulosDashboardBloc),
+        BlocProvider.value(value: _configuracionGastoComunBloc),
+        BlocProvider.value(value: _boletasGastoComunBloc),
         BlocProvider.value(value: _residenteMiInformacionBloc),
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),

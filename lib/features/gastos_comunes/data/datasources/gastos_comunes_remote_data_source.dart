@@ -1,0 +1,125 @@
+import '../../../../core/config/app_config.dart';
+import '../../../../core/network/api_client.dart';
+import '../models/boleta_gasto_comun_dto.dart';
+import '../models/cambio_gasto_comun_dto.dart';
+import '../models/configuracion_gasto_comun_dto.dart';
+import '../models/periodo_gasto_comun_dto.dart';
+
+class GastosComunesRemoteDataSource {
+  const GastosComunesRemoteDataSource(this._client);
+
+  final ApiClient _client;
+
+  Future<ConfiguracionGastoComunDto> obtenerConfiguracion() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesConfiguracionPath,
+    );
+    return _leerConfiguracion(response.data);
+  }
+
+  Future<ConfiguracionGastoComunDto> guardarConfiguracion({
+    required int diaGeneracion,
+    required double tasaFondoReserva,
+    required double tasaInteresMora,
+    required double tarifaM3AguaCaliente,
+    required List<({String? clasificacionId, double alicuota})> tarifas,
+  }) async {
+    final response = await _client.put<Map<String, dynamic>>(
+      AppConfig.gastosComunesConfiguracionPath,
+      data: {
+        'dia_generacion': diaGeneracion,
+        'tasa_fondo_reserva': tasaFondoReserva,
+        'tasa_interes_mora': tasaInteresMora,
+        'tarifa_m3_agua_caliente': tarifaM3AguaCaliente,
+        'tarifas': tarifas
+            .map(
+              (tarifa) => {
+                'clasificacion_id': tarifa.clasificacionId,
+                'alicuota': tarifa.alicuota,
+              },
+            )
+            .toList(),
+      },
+    );
+    return _leerConfiguracion(response.data);
+  }
+
+  Future<PeriodoGastoComunDto> obtenerPeriodo(String periodo) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesPeriodoPath(periodo),
+    );
+    return _leerPeriodo(response.data);
+  }
+
+  Future<PeriodoGastoComunDto> guardarPeriodo(
+    String periodo, {
+    required int totalGastosOrdinarios,
+    required int totalGastosExtraordinarios,
+  }) async {
+    final response = await _client.put<Map<String, dynamic>>(
+      AppConfig.gastosComunesPeriodoPath(periodo),
+      data: {
+        'total_gastos_ordinarios': totalGastosOrdinarios,
+        'total_gastos_extraordinarios': totalGastosExtraordinarios,
+      },
+    );
+    return _leerPeriodo(response.data);
+  }
+
+  Future<PeriodoGastoComunDto> generarPeriodo(String periodo) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.gastosComunesGenerarPath(periodo),
+    );
+    return _leerPeriodo(response.data);
+  }
+
+  Future<List<CambioGastoComunDto>> listarHistorial() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesHistorialPath,
+    );
+
+    final items = response.data?['cambios'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => CambioGastoComunDto.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList();
+  }
+
+  Future<List<BoletaGastoComunDto>> listarBoletas() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesBoletasPath,
+    );
+
+    final items = response.data?['boletas'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => BoletaGastoComunDto.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList();
+  }
+
+  ConfiguracionGastoComunDto _leerConfiguracion(Map<String, dynamic>? data) {
+    final configuracion = data?['configuracion'];
+    if (configuracion is! Map) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+    return ConfiguracionGastoComunDto.fromJson(
+      Map<String, dynamic>.from(configuracion),
+    );
+  }
+
+  PeriodoGastoComunDto _leerPeriodo(Map<String, dynamic>? data) {
+    final periodo = data?['periodo'];
+    if (periodo is! Map) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+    return PeriodoGastoComunDto.fromJson(Map<String, dynamic>.from(periodo));
+  }
+}
