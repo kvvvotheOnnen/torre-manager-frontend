@@ -5,6 +5,7 @@ import '../../../../core/errors/failures.dart';
 import '../../domain/entities/boleta_gasto_comun.dart';
 import '../../domain/entities/cambio_gasto_comun.dart';
 import '../../domain/entities/configuracion_gasto_comun.dart';
+import '../../domain/entities/metricas_gasto_comun.dart';
 import '../../domain/entities/periodo_gasto_comun.dart';
 import '../../domain/repositories/gastos_comunes_repository.dart';
 import '../datasources/gastos_comunes_remote_data_source.dart';
@@ -15,7 +16,8 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
   final GastosComunesRemoteDataSource _remoteDataSource;
 
   @override
-  Future<Either<Failure, ConfiguracionGastoComun>> obtenerConfiguracion() async {
+  Future<Either<Failure, ConfiguracionGastoComun>>
+  obtenerConfiguracion() async {
     try {
       final dto = await _remoteDataSource.obtenerConfiguracion();
       return Right(dto.toEntity());
@@ -127,6 +129,22 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
     try {
       final dtos = await _remoteDataSource.listarBoletas();
       return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, MetricasGastoComun>> obtenerMetricas({
+    String? periodo,
+  }) async {
+    try {
+      final dto = await _remoteDataSource.obtenerMetricas(periodo: periodo);
+      return Right(dto.toEntity());
     } on ApiException catch (error) {
       return Left(_failureDesde(error));
     } on FormatException {

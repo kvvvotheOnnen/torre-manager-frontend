@@ -93,12 +93,13 @@ class AppConfig {
       '${solicitudResidentePath(id)}/rechazar';
   static const String misSolicitudesResidentesPath =
       '/api/mis-solicitudes-residentes';
-  static const String gastosComunesAdminBasePath =
-      '/api/admin/gastos-comunes';
+  static const String gastosComunesAdminBasePath = '/api/admin/gastos-comunes';
   static const String gastosComunesConfiguracionPath =
       '$gastosComunesAdminBasePath/configuracion';
   static const String gastosComunesHistorialPath =
       '$gastosComunesAdminBasePath/historial';
+  static const String gastosComunesMetricasPath =
+      '$gastosComunesAdminBasePath/metricas';
   static String gastosComunesPeriodoPath(String periodo) =>
       '$gastosComunesAdminBasePath/periodos/${Uri.encodeComponent(periodo)}';
   static String gastosComunesGenerarPath(String periodo) =>

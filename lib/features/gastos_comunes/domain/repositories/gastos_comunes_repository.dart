@@ -4,6 +4,7 @@ import '../../../../core/errors/failures.dart';
 import '../entities/boleta_gasto_comun.dart';
 import '../entities/cambio_gasto_comun.dart';
 import '../entities/configuracion_gasto_comun.dart';
+import '../entities/metricas_gasto_comun.dart';
 import '../entities/periodo_gasto_comun.dart';
 
 abstract interface class GastosComunesRepository {
@@ -30,4 +31,8 @@ abstract interface class GastosComunesRepository {
   Future<Either<Failure, List<CambioGastoComun>>> listarHistorial();
 
   Future<Either<Failure, List<BoletaGastoComun>>> listarBoletas();
+
+  Future<Either<Failure, MetricasGastoComun>> obtenerMetricas({
+    String? periodo,
+  });
 }

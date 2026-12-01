@@ -19,6 +19,7 @@ import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../widgets/configuracion_gasto_comun_view.dart';
 import '../widgets/historial_gasto_comun_view.dart';
+import '../widgets/metricas_gasto_comun_view.dart';
 
 enum _SeccionGastosComunes {
   metricas('Métricas', Icons.insights_outlined),
@@ -137,65 +138,14 @@ class _ContenidoGastosComunes extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           switch (seccion) {
-            _SeccionGastosComunes.metricas => const _MetricasNoDisponibles(),
+            _SeccionGastosComunes.metricas => const MetricasGastoComunView(),
             _SeccionGastosComunes.configuracion =>
               const ConfiguracionGastoComunView(),
-            _SeccionGastosComunes.historial =>
-              const HistorialGastoComunView(),
-            _SeccionGastosComunes.visorPagos =>
-              _SeccionEnPreparacion(seccion: seccion),
+            _SeccionGastosComunes.historial => const HistorialGastoComunView(),
+            _SeccionGastosComunes.visorPagos => _SeccionEnPreparacion(
+              seccion: seccion,
+            ),
           },
-        ],
-      ),
-    );
-  }
-}
-
-class _MetricasNoDisponibles extends StatelessWidget {
-  const _MetricasNoDisponibles();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-
-    return GlassCard(
-      child: Column(
-        children: [
-          Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              gradient: p.brand,
-              borderRadius: AppRadii.lgAll,
-              boxShadow: AppShadows.glow(p.primary),
-            ),
-            child: const Icon(
-              Icons.insights_rounded,
-              size: 38,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          StatusPill(
-            label: 'PRÓXIMAMENTE',
-            color: p.accent,
-            icon: Icons.schedule_rounded,
-            compact: true,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Métricas no disponibles',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Estamos preparando las métricas del gasto común. Mientras tanto, '
-            'puedes acceder a las secciones del módulo desde el panel lateral.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(color: p.inkMuted),
-          ),
         ],
       ),
     );

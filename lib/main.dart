@@ -47,9 +47,11 @@ import 'features/gastos_comunes/domain/usecases/guardar_periodo_gasto_comun_usec
 import 'features/gastos_comunes/domain/usecases/listar_boletas_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/listar_historial_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_configuracion_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/obtener_metricas_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_periodo_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
+import 'features/gastos_comunes/presentation/bloc/metricas_gasto_comun_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
 import 'features/infraestructura/domain/usecases/asignar_unidad_accesoria_usecase.dart';
@@ -155,6 +157,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final ModulosDashboardBloc _modulosDashboardBloc;
   late final ConfiguracionGastoComunBloc _configuracionGastoComunBloc;
   late final BoletasGastoComunBloc _boletasGastoComunBloc;
+  late final MetricasGastoComunBloc _metricasGastoComunBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
   late final ResidenteMiInformacionBloc _residenteMiInformacionBloc;
   late final AsistenteAdminBloc _asistenteAdminBloc;
@@ -293,6 +296,11 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     );
     _boletasGastoComunBloc = BoletasGastoComunBloc(
       listarBoletas: ListarBoletasGastoComunUseCase(gastosComunesRepository),
+    );
+    _metricasGastoComunBloc = MetricasGastoComunBloc(
+      obtenerMetricas: ObtenerMetricasGastoComunUseCase(
+        gastosComunesRepository,
+      ),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
@@ -463,6 +471,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _modulosDashboardBloc.close();
     _configuracionGastoComunBloc.close();
     _boletasGastoComunBloc.close();
+    _metricasGastoComunBloc.close();
     _residenteMiInformacionBloc.close();
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
@@ -491,6 +500,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _modulosDashboardBloc),
         BlocProvider.value(value: _configuracionGastoComunBloc),
         BlocProvider.value(value: _boletasGastoComunBloc),
+        BlocProvider.value(value: _metricasGastoComunBloc),
         BlocProvider.value(value: _residenteMiInformacionBloc),
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),

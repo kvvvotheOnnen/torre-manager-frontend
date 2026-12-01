@@ -10,6 +10,7 @@ import 'package:torre_manager_frontend/features/auth/presentation/bloc/auth_bloc
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/boleta_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/configuracion_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/metricas_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/resumen_alicuotas.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/tarifa_clasificacion_gasto_comun.dart';
@@ -63,7 +64,8 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
   }
 
   @override
-  Future<Either<Failure, ConfiguracionGastoComun>> obtenerConfiguracion() async {
+  Future<Either<Failure, ConfiguracionGastoComun>>
+  obtenerConfiguracion() async {
     return const Right(
       ConfiguracionGastoComun(
         proyectoId: '1',
@@ -122,6 +124,13 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
   @override
   Future<Either<Failure, List<CambioGastoComun>>> listarHistorial() async {
     return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, MetricasGastoComun>> obtenerMetricas({
+    String? periodo,
+  }) async {
+    return const Left(ServerFailure('No disponible en la prueba.'));
   }
 }
 

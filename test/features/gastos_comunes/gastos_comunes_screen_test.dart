@@ -12,6 +12,9 @@ import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/b
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_campo_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/cambio_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/configuracion_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/metricas_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_metrica_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/punto_recaudacion_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/resumen_alicuotas.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/tarifa_clasificacion_gasto_comun.dart';
@@ -21,8 +24,10 @@ import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/g
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/guardar_periodo_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/listar_historial_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_configuracion_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_metricas_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_periodo_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/presentation/bloc/metricas_gasto_comun_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
 import 'package:torre_manager_frontend/features/notificaciones/domain/entities/notificacion.dart';
 import 'package:torre_manager_frontend/features/notificaciones/domain/repositories/notificaciones_repository.dart';
@@ -67,6 +72,9 @@ class _FakeNotificacionesRepository
 }
 
 class _FakeGastosComunesRepository implements GastosComunesRepository {
+  _FakeGastosComunesRepository({this.sinPeriodos = false});
+
+  final bool sinPeriodos;
   static const configuracion = ConfiguracionGastoComun(
     proyectoId: '1',
     diaGeneracion: 5,
@@ -186,6 +194,54 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
   Future<Either<Failure, List<BoletaGastoComun>>> listarBoletas() async {
     return const Right([]);
   }
+
+  @override
+  Future<Either<Failure, MetricasGastoComun>> obtenerMetricas({
+    String? periodo,
+  }) async {
+    if (sinPeriodos) {
+      return const Right(
+        MetricasGastoComun(
+          periodoSeleccionado: null,
+          periodoNombre: null,
+          totalUnidades: 42,
+          unidadesPagadas: 0,
+          porcentajePagado: 0,
+          montoRecaudado: 0,
+          montoEmitido: 0,
+          periodos: [],
+          recaudacion: [],
+        ),
+      );
+    }
+
+    return const Right(
+      MetricasGastoComun(
+        periodoSeleccionado: '2026-12',
+        periodoNombre: 'diciembre 2026',
+        totalUnidades: 42,
+        unidadesPagadas: 21,
+        porcentajePagado: 50,
+        montoRecaudado: 1050000,
+        montoEmitido: 2100000,
+        periodos: [
+          PeriodoMetricaGastoComun(
+            periodo: '2026-12',
+            nombre: 'diciembre 2026',
+          ),
+        ],
+        recaudacion: [
+          PuntoRecaudacionGastoComun(
+            periodo: '2026-12',
+            nombre: 'diciembre 2026',
+            montoRecaudado: 1050000,
+            unidadesPagadas: 21,
+            totalUnidades: 42,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 const _usuario = Usuario(
@@ -199,6 +255,7 @@ Widget _app(
   AuthBloc authBloc,
   NotificacionesBloc notificacionesBloc,
   ConfiguracionGastoComunBloc configuracionBloc,
+  MetricasGastoComunBloc metricasBloc,
 ) {
   final router = GoRouter(
     initialLocation: '/admin/modulos/gastos_comunes',
@@ -220,6 +277,7 @@ Widget _app(
       BlocProvider<AuthBloc>.value(value: authBloc),
       BlocProvider<NotificacionesBloc>.value(value: notificacionesBloc),
       BlocProvider<ConfiguracionGastoComunBloc>.value(value: configuracionBloc),
+      BlocProvider<MetricasGastoComunBloc>.value(value: metricasBloc),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -235,6 +293,14 @@ ConfiguracionGastoComunBloc _configuracionBloc() {
     guardarPeriodo: GuardarPeriodoGastoComunUseCase(repository),
     generarBoletas: GenerarBoletasGastoComunUseCase(repository),
     listarHistorial: ListarHistorialGastoComunUseCase(repository),
+  );
+}
+
+MetricasGastoComunBloc _metricasBloc({bool sinPeriodos = false}) {
+  return MetricasGastoComunBloc(
+    obtenerMetricas: ObtenerMetricasGastoComunUseCase(
+      _FakeGastosComunesRepository(sinPeriodos: sinPeriodos),
+    ),
   );
 }
 
@@ -258,7 +324,36 @@ AuthBloc _authBloc() {
 }
 
 void main() {
-  testWidgets('muestra métricas no disponibles y las secciones del panel', (
+  testWidgets('muestra métricas y las secciones del panel', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authBloc = _authBloc();
+    final notificacionesBloc = _notificacionesBloc();
+    final configuracionBloc = _configuracionBloc();
+    final metricasBloc = _metricasBloc();
+    addTearDown(authBloc.close);
+    addTearDown(notificacionesBloc.close);
+    addTearDown(configuracionBloc.close);
+    addTearDown(metricasBloc.close);
+
+    await tester.pumpWidget(
+      _app(authBloc, notificacionesBloc, configuracionBloc, metricasBloc),
+    );
+    await tester.pump();
+
+    expect(find.text('Unidades totales'), findsOneWidget);
+    expect(find.text('Unidades pagadas'), findsOneWidget);
+    expect(find.text('Monto recaudado'), findsOneWidget);
+    expect(find.text('DINERO RECAUDADO'), findsOneWidget);
+    expect(find.text('Configuración del gasto común'), findsWidgets);
+    expect(find.text('Historial de cambios'), findsWidgets);
+    expect(find.text('Visor de pagos'), findsWidgets);
+  });
+
+  testWidgets('muestra estado vacío cuando no hay períodos generados', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1400, 900);
@@ -269,19 +364,19 @@ void main() {
     final authBloc = _authBloc();
     final notificacionesBloc = _notificacionesBloc();
     final configuracionBloc = _configuracionBloc();
+    final metricasBloc = _metricasBloc(sinPeriodos: true);
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
     addTearDown(configuracionBloc.close);
+    addTearDown(metricasBloc.close);
 
     await tester.pumpWidget(
-      _app(authBloc, notificacionesBloc, configuracionBloc),
+      _app(authBloc, notificacionesBloc, configuracionBloc, metricasBloc),
     );
     await tester.pump();
 
-    expect(find.text('Métricas no disponibles'), findsOneWidget);
-    expect(find.text('Configuración del gasto común'), findsWidgets);
-    expect(find.text('Historial de cambios'), findsWidgets);
-    expect(find.text('Visor de pagos'), findsWidgets);
+    expect(find.text('Aún no hay boletas generadas'), findsOneWidget);
+    expect(find.textContaining('42 unidad'), findsOneWidget);
   });
 
   testWidgets('la sección de configuración muestra el formulario', (
@@ -295,12 +390,14 @@ void main() {
     final authBloc = _authBloc();
     final notificacionesBloc = _notificacionesBloc();
     final configuracionBloc = _configuracionBloc();
+    final metricasBloc = _metricasBloc();
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
     addTearDown(configuracionBloc.close);
+    addTearDown(metricasBloc.close);
 
     await tester.pumpWidget(
-      _app(authBloc, notificacionesBloc, configuracionBloc),
+      _app(authBloc, notificacionesBloc, configuracionBloc, metricasBloc),
     );
     await tester.pump();
 
@@ -329,12 +426,14 @@ void main() {
     final authBloc = _authBloc();
     final notificacionesBloc = _notificacionesBloc();
     final configuracionBloc = _configuracionBloc();
+    final metricasBloc = _metricasBloc();
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
     addTearDown(configuracionBloc.close);
+    addTearDown(metricasBloc.close);
 
     await tester.pumpWidget(
-      _app(authBloc, notificacionesBloc, configuracionBloc),
+      _app(authBloc, notificacionesBloc, configuracionBloc, metricasBloc),
     );
     await tester.pump();
 
@@ -378,12 +477,14 @@ void main() {
     final authBloc = _authBloc();
     final notificacionesBloc = _notificacionesBloc();
     final configuracionBloc = _configuracionBloc();
+    final metricasBloc = _metricasBloc();
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
     addTearDown(configuracionBloc.close);
+    addTearDown(metricasBloc.close);
 
     await tester.pumpWidget(
-      _app(authBloc, notificacionesBloc, configuracionBloc),
+      _app(authBloc, notificacionesBloc, configuracionBloc, metricasBloc),
     );
     await tester.pump();
 

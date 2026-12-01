@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../models/boleta_gasto_comun_dto.dart';
 import '../models/cambio_gasto_comun_dto.dart';
 import '../models/configuracion_gasto_comun_dto.dart';
+import '../models/metricas_gasto_comun_dto.dart';
 import '../models/periodo_gasto_comun_dto.dart';
 
 class GastosComunesRemoteDataSource {
@@ -82,11 +83,21 @@ class GastosComunesRemoteDataSource {
     return items
         .whereType<Map>()
         .map(
-          (item) => CambioGastoComunDto.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) =>
+              CambioGastoComunDto.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
+  }
+
+  Future<MetricasGastoComunDto> obtenerMetricas({String? periodo}) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesMetricasPath,
+      queryParameters: {
+        if (periodo != null && periodo.isNotEmpty) 'periodo': periodo,
+      },
+    );
+
+    return MetricasGastoComunDto.fromJson(response.data ?? const {});
   }
 
   Future<List<BoletaGastoComunDto>> listarBoletas() async {
@@ -98,9 +109,8 @@ class GastosComunesRemoteDataSource {
     return items
         .whereType<Map>()
         .map(
-          (item) => BoletaGastoComunDto.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) =>
+              BoletaGastoComunDto.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
   }
