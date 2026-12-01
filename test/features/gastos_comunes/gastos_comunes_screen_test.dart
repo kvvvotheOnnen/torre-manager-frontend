@@ -281,5 +281,14 @@ void main() {
     expect(find.text('CONFIGURACIÓN GENERAL'), findsOneWidget);
     expect(find.text('ALÍCUOTAS POR TIPO DE UNIDAD'), findsOneWidget);
     expect(find.text('PERÍODO MENSUAL'), findsOneWidget);
+    expect(find.byIcon(Icons.help_outline_rounded), findsNWidgets(3));
+
+    await tester.tap(find.byIcon(Icons.help_outline_rounded).first);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.textContaining('Aquí defines el día del mes'),
+      findsOneWidget,
+    );
   });
 }

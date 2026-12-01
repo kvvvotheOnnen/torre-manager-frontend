@@ -52,3 +52,14 @@
 - Pago de boletas.
 - Validación visual en runtime con datos reales.
 - Push manual de la rama.
+
+## Ajuste posterior: ayudas contextuales
+
+- Se agregaron iconos `?` en las tres secciones de configuración:
+  - Configuración general.
+  - Alícuotas por tipo de unidad.
+  - Período mensual.
+- En escritorio muestran la descripción al pasar el mouse; en móvil se
+  despliegan al tocar el icono mediante `Tooltip` con `TooltipTriggerMode.tap`.
+- Se agregó una prueba que verifica los tres iconos y el despliegue del texto
+  de ayuda.

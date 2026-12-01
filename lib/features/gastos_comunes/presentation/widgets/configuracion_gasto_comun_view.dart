@@ -296,12 +296,26 @@ class _ConfiguracionGastoComunViewState
           SectionHeader(
             title: 'Configuración general',
             subtitle: 'Parámetros permanentes del cobro',
-            trailing: StatusPill(
-              label: configuracion.configurada ? 'CONFIGURADA' : 'SIN GUARDAR',
-              color: configuracion.configurada
-                  ? context.palette.success
-                  : context.palette.accent,
-              compact: true,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _AyudaSeccion(
+                  mensaje:
+                      'Aquí defines el día del mes en que se generará el cobro '
+                      'y las tasas base, como el fondo de reserva y el interés '
+                      'por mora.',
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                StatusPill(
+                  label: configuracion.configurada
+                      ? 'CONFIGURADA'
+                      : 'SIN GUARDAR',
+                  color: configuracion.configurada
+                      ? context.palette.success
+                      : context.palette.accent,
+                  compact: true,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -400,10 +414,22 @@ class _ConfiguracionGastoComunViewState
           SectionHeader(
             title: 'Alícuotas por tipo de unidad',
             subtitle: 'Porcentaje de prorrateo por unidad de cada clasificación',
-            trailing: StatusPill(
-              label: '${(total * 100).toStringAsFixed(2)}%',
-              color: valido ? p.success : p.danger,
-              compact: true,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _AyudaSeccion(
+                  mensaje:
+                      'Aquí asignas el porcentaje de prorrateo por unidad a '
+                      'cada tipo de departamento. La suma ponderada debe ser '
+                      '100% para poder generar boletas.',
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                StatusPill(
+                  label: '${(total * 100).toStringAsFixed(2)}%',
+                  color: valido ? p.success : p.danger,
+                  compact: true,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -464,13 +490,25 @@ class _ConfiguracionGastoComunViewState
           SectionHeader(
             title: 'Período mensual',
             subtitle: 'Totales que se usarán para generar las boletas',
-            trailing: periodo == null
-                ? null
-                : StatusPill(
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _AyudaSeccion(
+                  mensaje:
+                      'Aquí eliges el mes, ingresas los gastos ordinarios y '
+                      'extraordinarios, guardas los totales y generas las '
+                      'boletas del período.',
+                ),
+                if (periodo != null) ...[
+                  const SizedBox(width: AppSpacing.xs),
+                  StatusPill(
                     label: periodo.generado ? 'GENERADO' : 'BORRADOR',
                     color: periodo.generado ? p.success : p.accent,
                     compact: true,
                   ),
+                ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Wrap(
@@ -597,6 +635,34 @@ class _ConfiguracionGastoComunViewState
         }
         return null;
       },
+    );
+  }
+}
+
+class _AyudaSeccion extends StatelessWidget {
+  const _AyudaSeccion({required this.mensaje});
+
+  final String mensaje;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: mensaje,
+      triggerMode: TooltipTriggerMode.tap,
+      showDuration: const Duration(seconds: 6),
+      preferBelow: false,
+      child: Semantics(
+        button: true,
+        label: 'Ayuda',
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Icon(
+            Icons.help_outline_rounded,
+            size: 18,
+            color: context.palette.inkMuted,
+          ),
+        ),
+      ),
     );
   }
 }
