@@ -15,6 +15,7 @@ void main() {
         'porcentaje_pagado': 50,
         'monto_recaudado': 1050000,
         'monto_emitido': 2100000,
+        'monto_gastos_ordinarios': 2000000,
       },
       'recaudacion': [
         {
@@ -33,6 +34,9 @@ void main() {
     expect(metricas.unidadesPendientes, 21);
     expect(metricas.porcentajePagado, 50);
     expect(metricas.montoRecaudado, 1050000);
+    expect(metricas.montoGastosOrdinarios, 2000000);
+    expect(metricas.porcentajeCoberturaGastos, 52.5);
+    expect(metricas.balanceGastos, -950000);
     expect(metricas.periodos, hasLength(1));
     expect(metricas.recaudacion, hasLength(1));
     expect(metricas.recaudacion.first.montoRecaudado, 1050000);
@@ -43,6 +47,8 @@ void main() {
 
     expect(metricas.periodoSeleccionado, isNull);
     expect(metricas.totalUnidades, 0);
+    expect(metricas.montoGastosOrdinarios, 0);
+    expect(metricas.porcentajeCoberturaGastos, 0);
     expect(metricas.periodos, isEmpty);
     expect(metricas.recaudacion, isEmpty);
   });

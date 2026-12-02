@@ -12,6 +12,7 @@ class MetricasGastoComun extends Equatable {
     required this.porcentajePagado,
     required this.montoRecaudado,
     required this.montoEmitido,
+    required this.montoGastosOrdinarios,
     required this.periodos,
     required this.recaudacion,
   });
@@ -23,10 +24,18 @@ class MetricasGastoComun extends Equatable {
   final double porcentajePagado;
   final int montoRecaudado;
   final int montoEmitido;
+  final int montoGastosOrdinarios;
   final List<PeriodoMetricaGastoComun> periodos;
   final List<PuntoRecaudacionGastoComun> recaudacion;
 
   int get unidadesPendientes => totalUnidades - unidadesPagadas;
+
+  int get balanceGastos => montoRecaudado - montoGastosOrdinarios;
+
+  double get porcentajeCoberturaGastos {
+    if (montoGastosOrdinarios <= 0) return 0;
+    return montoRecaudado / montoGastosOrdinarios * 100;
+  }
 
   @override
   List<Object?> get props => [
@@ -37,6 +46,7 @@ class MetricasGastoComun extends Equatable {
     porcentajePagado,
     montoRecaudado,
     montoEmitido,
+    montoGastosOrdinarios,
     periodos,
     recaudacion,
   ];

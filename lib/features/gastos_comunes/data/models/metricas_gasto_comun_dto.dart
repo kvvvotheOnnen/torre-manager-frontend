@@ -11,6 +11,7 @@ class MetricasGastoComunDto {
     required this.porcentajePagado,
     required this.montoRecaudado,
     required this.montoEmitido,
+    required this.montoGastosOrdinarios,
     required this.periodos,
     required this.recaudacion,
   });
@@ -52,6 +53,7 @@ class MetricasGastoComunDto {
       porcentajePagado: _decimal(metricasMap['porcentaje_pagado']),
       montoRecaudado: _entero(metricasMap['monto_recaudado']),
       montoEmitido: _entero(metricasMap['monto_emitido']),
+      montoGastosOrdinarios: _entero(metricasMap['monto_gastos_ordinarios']),
       periodos: periodos,
       recaudacion: recaudacion,
     );
@@ -64,6 +66,7 @@ class MetricasGastoComunDto {
   final double porcentajePagado;
   final int montoRecaudado;
   final int montoEmitido;
+  final int montoGastosOrdinarios;
   final List<PeriodoMetricaGastoComun> periodos;
   final List<PuntoRecaudacionGastoComun> recaudacion;
 
@@ -76,6 +79,7 @@ class MetricasGastoComunDto {
       porcentajePagado: porcentajePagado,
       montoRecaudado: montoRecaudado,
       montoEmitido: montoEmitido,
+      montoGastosOrdinarios: montoGastosOrdinarios,
       periodos: periodos,
       recaudacion: recaudacion,
     );
