@@ -212,6 +212,7 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
           porcentajePagado: 0,
           montoRecaudado: 0,
           montoEmitido: 0,
+          montoGastosOrdinarios: 0,
           periodos: [],
           recaudacion: [],
         ),
@@ -227,6 +228,7 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
         porcentajePagado: 50,
         montoRecaudado: 1050000,
         montoEmitido: 2100000,
+        montoGastosOrdinarios: 2000000,
         periodos: [
           PeriodoMetricaGastoComun(
             periodo: '2026-12',
@@ -371,6 +373,9 @@ void main() {
     expect(find.text('Unidades pagadas'), findsOneWidget);
     expect(find.text('Monto recaudado'), findsOneWidget);
     expect(find.text('DINERO RECAUDADO'), findsOneWidget);
+    expect(find.text('RECAUDADO VS GASTOS HECHOS'), findsOneWidget);
+    expect(find.text('Gastos hechos'), findsOneWidget);
+    expect(find.text('DÉFICIT'), findsOneWidget);
     expect(find.text('Configuración del gasto común'), findsWidgets);
     expect(find.text('Historial de cambios'), findsWidgets);
     expect(find.text('Visor de pagos'), findsWidgets);

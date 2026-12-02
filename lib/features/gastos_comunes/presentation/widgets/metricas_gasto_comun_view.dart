@@ -109,6 +109,8 @@ class _MetricasGastoComunViewState extends State<MetricasGastoComunView> {
               },
             ),
             const SizedBox(height: AppSpacing.lg),
+            _CardRecaudadoVsGastos(metricas: metricas),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               'Las métricas se actualizarán cuando se registren pagos de residentes.',
               textAlign: TextAlign.center,
@@ -276,6 +278,210 @@ class _TarjetaResumen extends StatelessWidget {
                   label,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: context.palette.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardRecaudadoVsGastos extends StatelessWidget {
+  const _CardRecaudadoVsGastos({required this.metricas});
+
+  final MetricasGastoComun metricas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+    final gastos = metricas.montoGastosOrdinarios;
+    final sinGastos = gastos <= 0;
+    final cobertura = metricas.porcentajeCoberturaGastos;
+    final barra = (cobertura / 100).clamp(0.0, 1.0);
+    final balance = metricas.balanceGastos;
+    final positivo = balance >= 0;
+    final colorBalance = positivo ? p.success : p.danger;
+    final etiquetaBalance = sinGastos
+        ? 'SIN GASTOS'
+        : positivo
+        ? 'SUPERÁVIT'
+        : 'DÉFICIT';
+
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Recaudado vs gastos hechos',
+            subtitle: 'Gasto ordinario del período',
+            trailing: StatusPill(
+              label: etiquetaBalance,
+              color: sinGastos ? p.inkMuted : colorBalance,
+              compact: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final recaudado = _DatoComparacion(
+                icon: Icons.payments_outlined,
+                label: 'Recaudado',
+                value: formatearPrecio(metricas.montoRecaudado),
+                color: p.success,
+              );
+              final gasto = _DatoComparacion(
+                icon: Icons.receipt_long_outlined,
+                label: 'Gastos hechos',
+                value: formatearPrecio(gastos),
+                color: p.primaryDeep,
+              );
+
+              if (constraints.maxWidth >= 520) {
+                return Row(
+                  children: [
+                    Expanded(child: recaudado),
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(child: gasto),
+                  ],
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  recaudado,
+                  const SizedBox(height: AppSpacing.md),
+                  gasto,
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (sinGastos)
+            Text(
+              'Sin gastos ordinarios registrados para este período.',
+              style: theme.textTheme.bodySmall?.copyWith(color: p.inkMuted),
+            )
+          else ...[
+            Row(
+              children: [
+                Text(
+                  'Cobertura de gastos',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.inkMuted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${cobertura.toStringAsFixed(1).replaceAll('.', ',')}%',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colorBalance,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: barra,
+                minHeight: 10,
+                backgroundColor: p.border.withValues(alpha: 0.5),
+                valueColor: AlwaysStoppedAnimation<Color>(colorBalance),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Icon(
+                  positivo
+                      ? Icons.trending_up_rounded
+                      : Icons.trending_down_rounded,
+                  size: 18,
+                  color: colorBalance,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  positivo ? 'Superávit' : 'Déficit',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorBalance,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  formatearPrecio(balance.abs()),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DatoComparacion extends StatelessWidget {
+  const _DatoComparacion({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = context.palette;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: AppRadii.mdAll,
+            ),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.inkMuted,
                   ),
                 ),
                 const SizedBox(height: 2),
