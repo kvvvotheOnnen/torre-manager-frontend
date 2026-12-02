@@ -35,3 +35,14 @@
 
 - Task 17: integración de pagos y actualización de boletas a `pagada`.
 - Nuevos gráficos en la sección de métricas.
+
+## Ajuste posterior: gráfico de recaudación
+
+- Se reemplazó el gráfico de barras por un gráfico de línea suave con área
+  degradada.
+- Se mantuvieron la tarjeta, el header, el monto total y la altura del gráfico.
+- Se agregaron puntos, etiquetas de monto, meses, tooltip y resaltado del
+  período seleccionado.
+- En móvil el gráfico permite desplazamiento horizontal cuando hay muchos
+  períodos.
+- `flutter analyze` limpio y `flutter test` 153/153 OK.

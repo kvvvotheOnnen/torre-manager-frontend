@@ -456,7 +456,7 @@ class _CardRecaudacion extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           SizedBox(
             height: 210,
-            child: _BarrasRecaudacion(
+            child: _LineaRecaudacion(
               puntos: metricas.recaudacion,
               periodoSeleccionado: metricas.periodoSeleccionado,
             ),
@@ -467,8 +467,8 @@ class _CardRecaudacion extends StatelessWidget {
   }
 }
 
-class _BarrasRecaudacion extends StatelessWidget {
-  const _BarrasRecaudacion({
+class _LineaRecaudacion extends StatelessWidget {
+  const _LineaRecaudacion({
     required this.puntos,
     required this.periodoSeleccionado,
   });
@@ -476,13 +476,13 @@ class _BarrasRecaudacion extends StatelessWidget {
   final List<PuntoRecaudacionGastoComun> puntos;
   final String? periodoSeleccionado;
 
+  static const double _paddingTop = 28;
+  static const double _paddingBottom = 24;
+  static const double _paddingHorizontal = 8;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final maximo = puntos.fold<int>(
-      0,
-      (actual, punto) => math.max(actual, punto.montoRecaudado),
-    );
 
     if (puntos.isEmpty) {
       return Center(
@@ -494,51 +494,218 @@ class _BarrasRecaudacion extends StatelessWidget {
       );
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: puntos
-          .map(
-            (punto) => Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Tooltip(
-                  message:
-                      '${_capitalizar(punto.nombre)}: ${formatearPrecio(punto.montoRecaudado)}',
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        _montoCompacto(punto.montoRecaudado),
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        height: maximo == 0
-                            ? 4
-                            : 8 + (140 * punto.montoRecaudado / maximo),
-                        decoration: BoxDecoration(
-                          color: punto.periodo == periodoSeleccionado
-                              ? p.primary
-                              : p.primary.withValues(alpha: 0.3),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(6),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _mesCorto(punto.nombre),
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ancho = constraints.maxWidth;
+        final alto = constraints.maxHeight;
+        final anchoContenido = math.max(ancho, puntos.length * 72.0);
+        final area = Rect.fromLTRB(
+          _paddingHorizontal,
+          _paddingTop,
+          anchoContenido - _paddingHorizontal,
+          alto - _paddingBottom,
+        );
+        final maximo = puntos.fold<int>(
+          0,
+          (actual, punto) => math.max(actual, punto.montoRecaudado),
+        );
+        final divisor = maximo == 0 ? 1 : maximo;
+        final puntosGrafico = <Offset>[];
+
+        for (var i = 0; i < puntos.length; i++) {
+          final x = puntos.length == 1
+              ? area.center.dx
+              : area.left + (area.width * i / (puntos.length - 1));
+          final y =
+              area.bottom - (puntos[i].montoRecaudado / divisor) * area.height;
+          puntosGrafico.add(Offset(x, y));
+        }
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: anchoContenido,
+            height: alto,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _LineaRecaudacionPainter(
+                      puntos: puntosGrafico,
+                      periodoSeleccionado: periodoSeleccionado,
+                      puntosData: puntos,
+                      area: area,
+                      lineColor: p.primary,
+                      accentColor: p.accent,
+                      gridColor: p.border,
+                      fillStart: p.primary.withValues(alpha: 0.24),
+                      fillEnd: p.primary.withValues(alpha: 0),
+                    ),
                   ),
                 ),
-              ),
+                for (var i = 0; i < puntos.length; i++) ...[
+                  Positioned(
+                    left: (puntosGrafico[i].dx - 40).clamp(
+                      0.0,
+                      anchoContenido - 80,
+                    ),
+                    top: (puntosGrafico[i].dy - 22).clamp(0.0, alto - 24),
+                    width: 80,
+                    child: Text(
+                      _montoCompacto(puntos[i].montoRecaudado),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                  Positioned(
+                    left: (puntosGrafico[i].dx - 30).clamp(
+                      0.0,
+                      anchoContenido - 60,
+                    ),
+                    top: alto - _paddingBottom + 4,
+                    width: 60,
+                    child: Text(
+                      _mesCorto(puntos[i].nombre),
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                  Positioned(
+                    left: puntosGrafico[i].dx - 16,
+                    top: puntosGrafico[i].dy - 16,
+                    width: 32,
+                    height: 32,
+                    child: Tooltip(
+                      message:
+                          '${_capitalizar(puntos[i].nombre)}: ${formatearPrecio(puntos[i].montoRecaudado)}',
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ],
+              ],
             ),
-          )
-          .toList(),
+          ),
+        );
+      },
     );
+  }
+}
+
+class _LineaRecaudacionPainter extends CustomPainter {
+  const _LineaRecaudacionPainter({
+    required this.puntos,
+    required this.periodoSeleccionado,
+    required this.puntosData,
+    required this.area,
+    required this.lineColor,
+    required this.accentColor,
+    required this.gridColor,
+    required this.fillStart,
+    required this.fillEnd,
+  });
+
+  final List<Offset> puntos;
+  final String? periodoSeleccionado;
+  final List<PuntoRecaudacionGastoComun> puntosData;
+  final Rect area;
+  final Color lineColor;
+  final Color accentColor;
+  final Color gridColor;
+  final Color fillStart;
+  final Color fillEnd;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = gridColor.withValues(alpha: 0.55)
+      ..strokeWidth = 1;
+
+    for (var i = 0; i <= 3; i++) {
+      final y = area.top + area.height * i / 3;
+      canvas.drawLine(Offset(area.left, y), Offset(area.right, y), gridPaint);
+    }
+
+    final linea = _construirLinea();
+
+    final areaPath = Path.from(linea)
+      ..lineTo(puntos.last.dx, area.bottom)
+      ..lineTo(puntos.first.dx, area.bottom)
+      ..close();
+
+    final relleno = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [fillStart, fillEnd],
+      ).createShader(area);
+    canvas.drawPath(areaPath, relleno);
+
+    final lineaPaint = Paint()
+      ..color = lineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(linea, lineaPaint);
+
+    for (var i = 0; i < puntos.length; i++) {
+      final seleccionado = puntosData[i].periodo == periodoSeleccionado;
+      if (seleccionado) {
+        canvas.drawCircle(
+          puntos[i],
+          8,
+          Paint()..color = accentColor.withValues(alpha: 0.22),
+        );
+      }
+      canvas.drawCircle(
+        puntos[i],
+        seleccionado ? 5 : 4,
+        Paint()..color = lineColor,
+      );
+      canvas.drawCircle(
+        puntos[i],
+        seleccionado ? 2.5 : 2,
+        Paint()..color = Colors.white,
+      );
+    }
+  }
+
+  Path _construirLinea() {
+    final path = Path();
+
+    if (puntos.length == 1) {
+      final y = puntos.first.dy;
+      path
+        ..moveTo(area.left, y)
+        ..lineTo(area.right, y);
+      return path;
+    }
+
+    path.moveTo(puntos.first.dx, puntos.first.dy);
+
+    for (var i = 0; i < puntos.length - 1; i++) {
+      final actual = puntos[i];
+      final siguiente = puntos[i + 1];
+      final medioX = (actual.dx + siguiente.dx) / 2;
+
+      path.cubicTo(
+        medioX,
+        actual.dy,
+        medioX,
+        siguiente.dy,
+        siguiente.dx,
+        siguiente.dy,
+      );
+    }
+
+    return path;
+  }
+
+  @override
+  bool shouldRepaint(covariant _LineaRecaudacionPainter oldDelegate) {
+    return true;
   }
 }
 
