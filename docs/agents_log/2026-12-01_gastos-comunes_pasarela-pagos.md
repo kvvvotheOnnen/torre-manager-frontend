@@ -40,3 +40,10 @@
 - Prueba manual con credenciales de integración Transbank y tarjetas de prueba.
 - Configurar `FRONTEND_URL` y credenciales `TBK_*` en backend.
 - Reembolsos y pagos parciales quedan fuera de alcance.
+
+## Mensajes de error de pago
+
+- El repositorio de gastos comunes ahora muestra el `message` enviado por el
+  backend también en respuestas 503/500. Así, si falta configuración de
+  Transbank, la UI indica el motivo real en vez de “Ocurrió un error en el
+  servidor”.

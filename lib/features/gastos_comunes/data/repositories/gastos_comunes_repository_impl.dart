@@ -221,7 +221,7 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
       );
     }
 
-    if ((statusCode == 404 || statusCode == 422) && data is Map) {
+    if (data is Map) {
       final mensaje = data['message'];
       if (mensaje is String && mensaje.isNotEmpty) {
         return ServerFailure(mensaje);
