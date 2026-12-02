@@ -22,6 +22,8 @@
 
 - Configuración de Compose, nginx y workflow validada localmente.
 - DNS del dominio apunta al VPS.
+- Servidor preparado con la estructura de despliegue del frontend.
+- Secrets de Actions configurados sin exponer valores.
 - Pendiente el push manual de `main` y el primer despliegue.
 
 ## Pendientes
