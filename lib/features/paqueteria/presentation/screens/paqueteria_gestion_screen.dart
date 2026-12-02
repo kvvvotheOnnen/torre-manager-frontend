@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
+import '../../../../core/widgets/buscador_unidad.dart';
 import '../../../auth/domain/entities/usuario.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../bloc/paqueteria_bloc.dart';
 import '../../domain/entities/paquete.dart';
 import '../../domain/entities/paquete_foto.dart';
@@ -40,6 +42,7 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
       if (!mounted) return;
       context.read<PaqueteriaBloc>().add(const PaqueteriaSolicitada());
       context.read<PaqueteriaBloc>().add(const PaqueteriaUnidadesSolicitadas());
+      context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
     });
   }
 
@@ -272,112 +275,15 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Paquetería del recinto'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const LogoutRequested()),
-          ),
-        ],
-      ),
-      body: BlocConsumer<PaqueteriaBloc, PaqueteriaState>(
-        listener: (context, state) {
-          if (state.status == PaqueteriaStatus.error && state.mensaje != null) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.mensaje!)));
-          }
-        },
-        builder: (context, state) {
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: AppFieldWidth(
-                  child: TextField(
-                    controller: _busquedaController,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar por descripción, remitente o fecha',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _busqueda.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _busquedaController.clear();
-                                setState(() => _busqueda = '');
-                              },
-                            )
-                          : null,
-                    ),
-                    onChanged: (v) => setState(() => _busqueda = v),
-                  ),
-                ),
-              ),
-              Expanded(
-                child:
-                    state.status == PaqueteriaStatus.cargando &&
-                        state.paquetes.isEmpty
-                    ? const Center(child: CircularProgressIndicator())
-                    : _paquetesFiltrados(state.paquetes).isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.inventory_2_outlined,
-                              size: 56,
-                              color: theme.colorScheme.outline,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              state.paquetes.isEmpty
-                                  ? 'No hay paquetes registrados.'
-                                  : 'Sin resultados para "$_busqueda".',
-                            ),
-                          ],
-                        ),
-                      )
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          final paquetes = _paquetesFiltrados(state.paquetes);
-                          return GridView.builder(
-                            padding: appScrollPadding(
-                              context,
-                              padding: const EdgeInsets.all(16),
-                            ),
-                            gridDelegate:
-                                const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 330,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent: 370,
-                                ),
-                            itemCount: paquetes.length,
-                            itemBuilder: (context, index) {
-                              final paquete = paquetes[index];
-                              return _TarjetaPaqueteGestion(
-                                paquete: paquete,
-                                onEditar: () =>
-                                    _mostrarEdicion(context, paquete),
-                                onRetirar: paquete.estaPendiente
-                                    ? () => _solicitarRetiro(context, paquete)
-                                    : null,
-                              );
-                            },
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
-      ),
+    return ShellFunciones(
+      usuario: widget.usuario,
+      funciones: funciones,
+      location: GoRouterState.of(context).matchedLocation,
+      titulo: 'Paquetería del recinto',
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'registrar-paquete',
         onPressed: () {
           context.read<PaqueteriaBloc>().add(
             const PaqueteriaUnidadesSolicitadas(),
@@ -386,6 +292,101 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
         },
         icon: const Icon(Icons.add),
         label: const Text('Registrar paquete'),
+      ),
+      body: AppContent(
+        child: BlocConsumer<PaqueteriaBloc, PaqueteriaState>(
+          listener: (context, state) {
+            if (state.status == PaqueteriaStatus.error &&
+                state.mensaje != null) {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(content: Text(state.mensaje!)));
+            }
+          },
+          builder: (context, state) {
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: AppFieldWidth(
+                    child: TextField(
+                      controller: _busquedaController,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar por descripción, remitente o fecha',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _busqueda.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _busquedaController.clear();
+                                  setState(() => _busqueda = '');
+                                },
+                              )
+                            : null,
+                      ),
+                      onChanged: (v) => setState(() => _busqueda = v),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child:
+                      state.status == PaqueteriaStatus.cargando &&
+                          state.paquetes.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : _paquetesFiltrados(state.paquetes).isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                size: 56,
+                                color: theme.colorScheme.outline,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                state.paquetes.isEmpty
+                                    ? 'No hay paquetes registrados.'
+                                    : 'Sin resultados para "$_busqueda".',
+                              ),
+                            ],
+                          ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            final paquetes = _paquetesFiltrados(state.paquetes);
+                            return GridView.builder(
+                              padding: appScrollPadding(
+                                context,
+                                padding: const EdgeInsets.all(16),
+                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                                    maxCrossAxisExtent: 330,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    mainAxisExtent: 370,
+                                  ),
+                              itemCount: paquetes.length,
+                              itemBuilder: (context, index) {
+                                final paquete = paquetes[index];
+                                return _TarjetaPaqueteGestion(
+                                  paquete: paquete,
+                                  onEditar: () =>
+                                      _mostrarEdicion(context, paquete),
+                                  onRetirar: paquete.estaPendiente
+                                      ? () => _solicitarRetiro(context, paquete)
+                                      : null,
+                                );
+                              },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -452,10 +453,18 @@ class _FormularioRegistro extends StatelessWidget {
                   : null,
             ),
             const SizedBox(height: 8),
-            _BuscadorDepartamento(
-              unidades: unidades,
+            BuscadorUnidad<UnidadGestionable>(
+              items: unidades,
               seleccionado: unidadSeleccionada,
               onSeleccionado: onUnidadSeleccionada,
+              etiqueta: (unidad) => unidad.identificador,
+              textoBusqueda: (unidad) => unidad.identificador,
+              label: 'Departamento destinatario *',
+              loadingMessage: 'Cargando departamentos...',
+              emptyMessage: 'Sin coincidencias',
+              contadorSuffix: 'departamentos cargados',
+              validator: (unidad) =>
+                  unidad == null ? 'Selecciona un departamento' : null,
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -505,212 +514,6 @@ class _FormularioRegistro extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _BuscadorDepartamento extends StatefulWidget {
-  const _BuscadorDepartamento({
-    required this.unidades,
-    required this.seleccionado,
-    required this.onSeleccionado,
-  });
-
-  final List<UnidadGestionable> unidades;
-  final UnidadGestionable? seleccionado;
-  final ValueChanged<UnidadGestionable?> onSeleccionado;
-
-  @override
-  State<_BuscadorDepartamento> createState() => _BuscadorDepartamentoState();
-}
-
-class _BuscadorDepartamentoState extends State<_BuscadorDepartamento> {
-  final LayerLink _layerLink = LayerLink();
-  final GlobalKey _fieldKey = GlobalKey();
-  final TextEditingController _controller = TextEditingController();
-  OverlayEntry? _overlayEntry;
-  UnidadGestionable? _seleccionado;
-
-  @override
-  void initState() {
-    super.initState();
-    _seleccionado = widget.seleccionado;
-    if (widget.seleccionado != null) {
-      _controller.text = widget.seleccionado!.identificador;
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _BuscadorDepartamento oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.seleccionado != oldWidget.seleccionado) {
-      _seleccionado = widget.seleccionado;
-      if (_seleccionado != null) {
-        _controller.text = _seleccionado!.identificador;
-      }
-    }
-    if (widget.unidades != oldWidget.unidades && _overlayEntry != null) {
-      _actualizarOverlay();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ocultarOverlay();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _ocultarOverlay() {
-    _overlayEntry?.remove();
-    _overlayEntry = null;
-  }
-
-  List<UnidadGestionable> _filtradas(String query) {
-    final q = query.toLowerCase().trim();
-    if (q.isEmpty) return widget.unidades;
-    return widget.unidades
-        .where((u) => u.identificador.toLowerCase().contains(q))
-        .toList();
-  }
-
-  void _seleccionar(UnidadGestionable unidad) {
-    setState(() => _seleccionado = unidad);
-    _controller.text = unidad.identificador;
-    widget.onSeleccionado(unidad);
-    _ocultarOverlay();
-  }
-
-  void _mostrarOverlay() {
-    if (_overlayEntry != null) return;
-    final fieldWidth = _fieldKey.currentContext?.size?.width ?? 300.0;
-    _overlayEntry = OverlayEntry(
-      builder: (context) => Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: _ocultarOverlay,
-              behavior: HitTestBehavior.translucent,
-              child: Container(color: Colors.transparent),
-            ),
-          ),
-          Positioned(
-            width: fieldWidth,
-            child: CompositedTransformFollower(
-              link: _layerLink,
-              showWhenUnlinked: false,
-              offset: const Offset(0, 56),
-              child: Material(
-                elevation: 4,
-                borderRadius: BorderRadius.circular(8),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 240),
-                  child: _buildLista(),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    Overlay.of(context).insert(_overlayEntry!);
-    setState(() {});
-  }
-
-  void _actualizarOverlay() {
-    _overlayEntry?.markNeedsBuild();
-  }
-
-  Widget _buildLista() {
-    final filtradas = _filtradas(_controller.text);
-    if (filtradas.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(10),
-        child: Text(
-          widget.unidades.isEmpty
-              ? 'Cargando departamentos...'
-              : 'Sin coincidencias',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      );
-    }
-    return ListView.builder(
-      padding: EdgeInsets.zero,
-      shrinkWrap: true,
-      itemCount: filtradas.length,
-      itemBuilder: (context, index) {
-        final unidad = filtradas[index];
-        final id = unidad.identificador;
-        return InkWell(
-          onTap: () => _seleccionar(unidad),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Text(id, style: Theme.of(context).textTheme.bodyMedium),
-          ),
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final seleccionado = _seleccionado;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CompositedTransformTarget(
-          key: _fieldKey,
-          link: _layerLink,
-          child: TextFormField(
-            controller: _controller,
-            decoration: InputDecoration(
-              labelText: 'Departamento destinatario *',
-              hintText: 'Toca para ver la lista o escribe para buscar',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: seleccionado != null
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _controller.clear();
-                        setState(() => _seleccionado = null);
-                        widget.onSeleccionado(null);
-                        _ocultarOverlay();
-                      },
-                    )
-                  : null,
-            ),
-            validator: (_) =>
-                seleccionado == null ? 'Selecciona un departamento' : null,
-            onTap: () {
-              _mostrarOverlay();
-            },
-            onChanged: (_) {
-              if (_seleccionado != null) {
-                setState(() => _seleccionado = null);
-              }
-              widget.onSeleccionado(null);
-              if (_overlayEntry != null) {
-                _actualizarOverlay();
-              } else {
-                _mostrarOverlay();
-              }
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            widget.unidades.isEmpty
-                ? 'Cargando departamentos...'
-                : '${widget.unidades.length} departamentos cargados',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: widget.unidades.isEmpty ? Colors.orange : Colors.green,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

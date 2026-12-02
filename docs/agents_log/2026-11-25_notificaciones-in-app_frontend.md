@@ -86,6 +86,20 @@ cuando exista la infraestructura.
   pantalla propia por ahora.
 - Verificación: `flutter analyze` sin issues; `flutter test` 110/110.
 
+## Ajuste posterior: optimización de cargas
+
+- Caché de funciones del dashboard: `FuncionesDashboardBloc` ya no consulta al
+  servidor si ya tiene datos; nuevo evento `FuncionesInvalidadas` para cambios de
+  proyecto y cierre de sesión.
+- Tenant: `TenantResuelto` acepta `forzar` y evita la petición de proyectos si el
+  contexto ya está resuelto; el refresco manual del panel del administrador fuerza
+  la recarga.
+- Polling de notificaciones: el ciclo de 30 segundos solo consulta el contador,
+  no la lista completa.
+- Marketplace: tras publicar o editar se refresca la vista actual en silencio y la
+  publicación propia recién creada aparece de inmediato en "Mis publicaciones".
+- Verificación: `flutter analyze` sin issues; `flutter test` 110/110.
+
 ## Pendientes
 
 - Listeners por módulo en el backend para que lleguen avisos reales.

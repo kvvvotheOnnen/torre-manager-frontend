@@ -1,0 +1,73 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../domain/entities/estado_dia.dart';
+import '../../domain/entities/reserva.dart';
+
+Color colorEstadoReserva(BuildContext context, EstadoReserva estado) {
+  final p = context.palette;
+  return switch (estado) {
+    EstadoReserva.pendiente => p.accent,
+    EstadoReserva.aprobada => p.success,
+    EstadoReserva.rechazada => p.danger,
+    EstadoReserva.cancelada => p.inkMuted,
+  };
+}
+
+Color colorEstadoDia(BuildContext context, EstadoDia estado) {
+  final p = context.palette;
+  return switch (estado) {
+    EstadoDia.disponible => p.surface,
+    EstadoDia.pendiente => p.accent,
+    EstadoDia.ocupado => p.danger,
+    EstadoDia.propio => p.success,
+  };
+}
+
+IconData iconoEstadoDia(EstadoDia estado) {
+  return switch (estado) {
+    EstadoDia.disponible => Icons.event_available_outlined,
+    EstadoDia.pendiente => Icons.hourglass_top_rounded,
+    EstadoDia.ocupado => Icons.block_rounded,
+    EstadoDia.propio => Icons.check_circle_outline_rounded,
+  };
+}
+
+class LeyendaCalendario extends StatelessWidget {
+  const LeyendaCalendario({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.md,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final estado in EstadoDia.values)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: colorEstadoDia(context, estado).withValues(
+                    alpha: estado == EstadoDia.disponible ? 1 : 0.85,
+                  ),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: context.palette.border),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                estado.etiqueta,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: context.palette.inkMuted,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}

@@ -484,29 +484,63 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
             foto: event.foto,
           );
 
-    resultado.fold(
-      (failure) => emit(
-        state.copyWith(
-          guardando: false,
-          limpiarProcesando: true,
-          mensaje: failure.message,
-        ),
-      ),
-      (publicacion) {
-        if (event.id == null) {
-          _aplicarCreada(publicacion, emit);
-          return;
-        }
-
+    final publicacion = await resultado.fold<Future<PublicacionMarketplace?>>(
+      (failure) async {
         emit(
           state.copyWith(
-            publicaciones: _reemplazar(event.id!, publicacion),
             guardando: false,
             limpiarProcesando: true,
-            mensaje: 'Publicación actualizada.',
+            mensaje: failure.message,
           ),
         );
+        return null;
       },
+      (publicacion) async => publicacion,
+    );
+
+    if (publicacion == null) {
+      return;
+    }
+
+    if (event.id == null) {
+      _aplicarCreada(publicacion, emit);
+    } else {
+      emit(
+        state.copyWith(
+          publicaciones: _reemplazar(event.id!, publicacion),
+          guardando: false,
+          limpiarProcesando: true,
+          mensaje: 'Publicación actualizada.',
+        ),
+      );
+    }
+
+    await _refrescarVistaActual(emit);
+  }
+
+  Future<void> _refrescarVistaActual(Emitter<MarketplaceState> emit) async {
+    final resultado = switch (state.vista) {
+      MarketplaceVista.catalogo => await _listar(todas: state.todas),
+      MarketplaceVista.mias => await _listarMias(),
+      MarketplaceVista.favoritos => await _listarFavoritos(),
+      MarketplaceVista.historial => await _listarHistorial(),
+      MarketplaceVista.eliminadas => await _listar(
+        todas: true,
+        estado: EstadoPublicacion.eliminada,
+      ),
+      MarketplaceVista.solicitudes => (await _listarSolicitudes()).map(
+        (solicitudes) => solicitudes.solicitudes,
+      ),
+    };
+
+    resultado.fold(
+      (_) {},
+      (publicaciones) => emit(
+        state.copyWith(
+          status: MarketplaceStatus.cargado,
+          publicaciones: publicaciones,
+        ),
+      ),
     );
   }
 
@@ -521,7 +555,7 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
         publicaciones: [
           publicacion,
           ...state.publicaciones.where(
-            (p) => p.esMia && p.estaDisponible && p.id != publicacion.id,
+            (p) => p.esMia && p.id != publicacion.id,
           ),
         ],
         guardando: false,

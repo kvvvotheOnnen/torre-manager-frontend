@@ -119,7 +119,12 @@ class NotificacionesBloc
     NotificacionesRefrescadas event,
     Emitter<NotificacionesState> emit,
   ) async {
-    await _cargar(emit, mostrarCargando: false);
+    final resultado = await _contarNoLeidas();
+
+    resultado.fold(
+      (_) {},
+      (noLeidas) => emit(state.copyWith(noLeidas: noLeidas)),
+    );
   }
 
   Future<void> _cargar(

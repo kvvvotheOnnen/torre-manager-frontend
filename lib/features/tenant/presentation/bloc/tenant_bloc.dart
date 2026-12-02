@@ -16,7 +16,12 @@ sealed class TenantEvent extends Equatable {
 
 /// Resuelve los proyectos del administrador y define el contexto de tenant.
 class TenantResuelto extends TenantEvent {
-  const TenantResuelto();
+  const TenantResuelto({this.forzar = false});
+
+  final bool forzar;
+
+  @override
+  List<Object?> get props => [forzar];
 }
 
 class TenantProyectoSeleccionado extends TenantEvent {
@@ -83,6 +88,12 @@ class TenantBloc extends Bloc<TenantEvent, TenantState> {
     TenantResuelto event,
     Emitter<TenantState> emit,
   ) async {
+    if (!event.forzar &&
+        state.status == TenantStatus.listo &&
+        state.proyectos.isNotEmpty) {
+      return;
+    }
+
     emit(const TenantState(status: TenantStatus.cargando));
 
     final result = await _listarMisProyectosUseCase();

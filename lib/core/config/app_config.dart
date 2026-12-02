@@ -15,6 +15,7 @@ class AppConfig {
 
   static const String loginPath = '/api/login';
   static const String userPath = '/api/user';
+  static const String misUnidadesPath = '/api/mis-unidades';
   static const String infraestructuraBasePath = '/api/infraestructura';
   static const String infraestructuraProyectoPath =
       '$infraestructuraBasePath/proyecto';
@@ -75,6 +76,50 @@ class AppConfig {
       '${marketplacePublicacionPath(id)}/aprobar';
   static String marketplaceRechazarPath(String id) =>
       '${marketplacePublicacionPath(id)}/rechazar';
+  static const String reservasBasePath = '/api/reservas';
+  static const String reservasEspaciosPath = '$reservasBasePath/espacios';
+  static String reservasCalendarioPath(String espacioId) =>
+      '$reservasEspaciosPath/${Uri.encodeComponent(espacioId)}/calendario';
+  static const String reservasMisUnidadesPath = '$reservasBasePath/mis-unidades';
+  static const String reservasMisReservasPath =
+      '$reservasBasePath/mis-reservas';
+  static const String reservasTerminosPath = '$reservasBasePath/terminos';
+  static String reservaAprobarPath(String id) =>
+      '$reservasBasePath/${Uri.encodeComponent(id)}/aprobar';
+  static String reservaRechazarPath(String id) =>
+      '$reservasBasePath/${Uri.encodeComponent(id)}/rechazar';
+  static String reservaCancelarPath(String id) =>
+      '$reservasBasePath/${Uri.encodeComponent(id)}/cancelar';
+  static const String controlAccesoBasePath = '/api/control-acceso';
+  static const String controlAccesoMisVisitasPath =
+      '$controlAccesoBasePath/mis-visitas';
+  static const String controlAccesoVisitasEsperadasPath =
+      '$controlAccesoBasePath/visitas-esperadas';
+  static const String controlAccesoUnidadesPath =
+      '$controlAccesoBasePath/unidades';
+  static const String controlAccesoBitacoraPath =
+      '$controlAccesoBasePath/bitacora';
+  static const String controlAccesoEstacionamientosPath =
+      '$controlAccesoBasePath/estacionamientos';
+  static const String controlAccesoConfiguracionPath =
+      '$controlAccesoBasePath/configuracion';
+  static const String controlAccesoAccesosPath =
+      '$controlAccesoBasePath/accesos';
+  static String controlAccesoCancelarVisitaPath(String id) =>
+      '$controlAccesoMisVisitasPath/${Uri.encodeComponent(id)}/cancelar';
+  static String controlAccesoSalidaPath(String id) =>
+      '$controlAccesoAccesosPath/${Uri.encodeComponent(id)}/salida';
+
+  static const String comunicadosBasePath = '/api/comunicados';
+  static const String comunicadosActivosPath = '$comunicadosBasePath/activos';
+  static const String comunicadosNoticiasPath = '$comunicadosBasePath/noticias';
+  static const String comunicadosAdminPath = '/api/admin/comunicados';
+  static const String comunicadosHistorialPath =
+      '$comunicadosAdminPath/historial';
+  static String comunicadoResolverPath(String id) =>
+      '$comunicadosAdminPath/${Uri.encodeComponent(id)}/resolver';
+  static String comunicadoEliminarPath(String id) =>
+      '$comunicadosAdminPath/${Uri.encodeComponent(id)}';
   static const String residenteMiInformacionPath =
       '/api/residente/mi-informacion';
   static const String residenteAsistenteConsultasPath =

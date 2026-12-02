@@ -240,7 +240,12 @@ class _FakeMarketplaceRepository implements MarketplaceRepositoryInterface {
     PublicacionFoto? foto,
   }) async {
     actualizo = true;
-    return Right(actualizada ?? _refrigerador);
+    final actualizadaFinal = actualizada ?? _refrigerador;
+    catalogo = [
+      for (final publicacion in catalogo)
+        publicacion.id == id ? actualizadaFinal : publicacion,
+    ];
+    return Right(actualizadaFinal);
   }
 
   @override
@@ -458,7 +463,7 @@ void main() {
   });
 
   test(
-    'crea una publicación y la muestra solo en mis publicaciones sin recargar',
+    'crea una publicación, la muestra en mis publicaciones y refresca la lista',
     () async {
       bloc.add(const MarketplaceSolicitadas());
       await pumpEventQueue();
@@ -479,16 +484,18 @@ void main() {
       expect(estados.last.mensaje, 'Publicación creada.');
       expect(estados.last.guardando, isFalse);
       expect(estados.last.procesandoId, isNull);
-      expect(repository.listados, listadosIniciales);
+      expect(repository.listados, greaterThan(listadosIniciales));
       expect(estados.last.vista, MarketplaceVista.mias);
       expect(estados.last.todas, isFalse);
-      expect(estados.last.publicaciones.length, 1);
-      expect(estados.last.publicaciones.first.titulo, 'Silla');
+      expect(
+        estados.last.publicaciones.any((p) => p.titulo == 'Silla'),
+        isTrue,
+      );
       expect(estados.last.publicaciones.every((p) => p.esMia), isTrue);
     },
   );
 
-  test('edita una publicación sin recargar el listado', () async {
+  test('edita una publicación y refresca el listado', () async {
     bloc.add(const MarketplaceSolicitadas());
     await pumpEventQueue();
     final listadosIniciales = repository.listados;
@@ -511,7 +518,7 @@ void main() {
     await pumpEventQueue();
 
     expect(repository.actualizo, isTrue);
-    expect(repository.listados, listadosIniciales);
+    expect(repository.listados, greaterThan(listadosIniciales));
     expect(estados.last.guardando, isFalse);
     expect(estados.last.procesandoId, isNull);
     expect(

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../auth/domain/entities/usuario.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../bloc/paqueteria_bloc.dart';
 import '../widgets/paquete_card_image.dart';
 import '../widgets/paquete_detalle_dialog.dart';
@@ -30,6 +31,9 @@ class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<PaqueteriaBloc>().add(const PaqueteriaSolicitada());
+      context.read<FuncionesDashboardBloc>().add(
+        const FuncionesSolicitadas(),
+      );
     });
   }
 
@@ -53,121 +57,117 @@ class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mis paquetes'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const LogoutRequested()),
-          ),
-        ],
-      ),
-      body: BlocBuilder<PaqueteriaBloc, PaqueteriaState>(
-        builder: (context, state) {
-          if (state.status == PaqueteriaStatus.cargando) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    return ShellFunciones(
+      usuario: widget.usuario,
+      funciones: funciones,
+      location: GoRouterState.of(context).matchedLocation,
+      titulo: 'Mis paquetes',
+      body: AppContent(
+        child: BlocBuilder<PaqueteriaBloc, PaqueteriaState>(
+          builder: (context, state) {
+            if (state.status == PaqueteriaStatus.cargando) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (state.status == PaqueteriaStatus.error &&
-              state.paquetes.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(state.mensaje ?? 'No fue posible cargar los paquetes.'),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () => context.read<PaqueteriaBloc>().add(
-                      const PaqueteriaSolicitada(),
+            if (state.status == PaqueteriaStatus.error &&
+                state.paquetes.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(state.mensaje ?? 'No fue posible cargar los paquetes.'),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () => context.read<PaqueteriaBloc>().add(
+                        const PaqueteriaSolicitada(),
+                      ),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Reintentar'),
                     ),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Reintentar'),
-                  ),
-                ],
-              ),
-            );
-          }
+                  ],
+                ),
+              );
+            }
 
-          final paquetesFiltrados = _filtrar(state.paquetes, _busqueda);
+            final paquetesFiltrados = _filtrar(state.paquetes, _busqueda);
 
-          if (state.paquetes.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('No tienes paquetes registrados.'),
-                ],
-              ),
-            );
-          }
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: AppFieldWidth(
-                  child: TextField(
-                    controller: _busquedaController,
-                    decoration: InputDecoration(
-                      hintText: 'Buscar por descripción, remitente o fecha',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _busqueda.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _busquedaController.clear();
-                                setState(() => _busqueda = '');
-                              },
-                            )
-                          : null,
+            if (state.paquetes.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.inventory_2_outlined,
+                      size: 56,
+                      color: theme.colorScheme.outline,
                     ),
-                    onChanged: (v) => setState(() => _busqueda = v),
+                    const SizedBox(height: 12),
+                    const Text('No tienes paquetes registrados.'),
+                  ],
+                ),
+              );
+            }
+
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: AppFieldWidth(
+                    child: TextField(
+                      controller: _busquedaController,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar por descripción, remitente o fecha',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _busqueda.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _busquedaController.clear();
+                                  setState(() => _busqueda = '');
+                                },
+                              )
+                            : null,
+                      ),
+                      onChanged: (v) => setState(() => _busqueda = v),
+                    ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: paquetesFiltrados.isEmpty
-                    ? Center(
-                        child: Text(
-                          'Sin resultados para "$_busqueda".',
-                          style: theme.textTheme.bodyMedium,
+                Expanded(
+                  child: paquetesFiltrados.isEmpty
+                      ? Center(
+                          child: Text(
+                            'Sin resultados para "$_busqueda".',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            return GridView.builder(
+                              padding: appScrollPadding(
+                                context,
+                                padding: const EdgeInsets.all(16),
+                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithMaxCrossAxisExtent(
+                                    maxCrossAxisExtent: 320,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    mainAxisExtent: 340,
+                                  ),
+                              itemCount: paquetesFiltrados.length,
+                              itemBuilder: (context, index) => _TarjetaPaquete(
+                                paquete: paquetesFiltrados[index],
+                              ),
+                            );
+                          },
                         ),
-                      )
-                    : LayoutBuilder(
-                        builder: (context, constraints) {
-                          return GridView.builder(
-                            padding: appScrollPadding(
-                              context,
-                              padding: const EdgeInsets.all(16),
-                            ),
-                            gridDelegate:
-                                const SliverGridDelegateWithMaxCrossAxisExtent(
-                                  maxCrossAxisExtent: 320,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  mainAxisExtent: 340,
-                                ),
-                            itemCount: paquetesFiltrados.length,
-                            itemBuilder: (context, index) => _TarjetaPaquete(
-                              paquete: paquetesFiltrados[index],
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

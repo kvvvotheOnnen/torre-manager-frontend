@@ -15,6 +15,9 @@ import '../../features/residente/presentation/screens/mi_informacion_screen.dart
 import '../../features/paqueteria/presentation/screens/mis_paquetes_screen.dart';
 import '../../features/paqueteria/presentation/screens/paqueteria_gestion_screen.dart';
 import '../../features/marketplace/presentation/screens/marketplace_screen.dart';
+import '../../features/reservas/presentation/screens/reservas_screen.dart';
+import '../../features/alertas_noticias/presentation/screens/alertas_noticias_screen.dart';
+import '../../features/control_acceso/presentation/screens/control_acceso_screen.dart';
 import '../../features/notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../features/servicios/presentation/screens/servicios_screen.dart';
 import '../../features/infraestructura/presentation/screens/infraestructura_screen.dart';
@@ -47,9 +50,12 @@ class AppRoutes {
   static const String paqueteriaGestion = '/paqueteria/gestion';
   static const String servicios = '/servicios';
   static const String marketplace = '/marketplace';
+  static const String reservas = '/reservas';
+  static const String alertasNoticias = '/alertas-noticias';
   static const String selectorProyecto = '/selector-proyecto';
   static const String superadminInfraestructura = '/superadmin/infraestructura';
   static const String adminModulos = '/admin/modulos';
+  static const String controlAcceso = '/admin/modulos/control_acceso';
   static String adminModulo(String id) =>
       '$adminModulos/${Uri.encodeComponent(id)}';
   static const String superadminProyectos = '/superadmin/proyectos';
@@ -97,8 +103,11 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
 
           final esGestionResidentes =
               location == AppRoutes.solicitudesResidente;
+          final esControlAcceso = location == AppRoutes.controlAcceso;
           final esModuloProximamente =
-              location.startsWith('/admin/modulos') && !esGestionResidentes;
+              location.startsWith('/admin/modulos') &&
+              !esGestionResidentes &&
+              !esControlAcceso;
 
           if (esGestionResidentes &&
               rolActivo != Rol.administrador &&
@@ -110,6 +119,7 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           if (isAdminRoute &&
               !esModuloProximamente &&
               !esGestionResidentes &&
+              !esControlAcceso &&
               rolActivo != Rol.administrador &&
               rolActivo != Rol.superadmin) {
             return AppRoutes.dashboard;
@@ -216,6 +226,18 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
             const AppTitle(title: 'Marketplace', child: MarketplaceScreen()),
       ),
       GoRoute(
+        path: AppRoutes.controlAcceso,
+        builder: (context, state) {
+          final vistaInicial = state.extra is String
+              ? state.extra! as String
+              : null;
+          return AppTitle(
+            title: 'Control de acceso',
+            child: ControlAccesoScreen(vistaInicial: vistaInicial),
+          );
+        },
+      ),
+      GoRoute(
         path: '${AppRoutes.adminModulos}/:id',
         builder: (context, state) {
           final args = state.extra is ProximamenteArgs
@@ -273,6 +295,20 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
         path: AppRoutes.marketplace,
         builder: (context, state) =>
             const AppTitle(title: 'Marketplace', child: MarketplaceScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.reservas,
+        builder: (context, state) => const AppTitle(
+          title: 'Reserva de espacios comunes',
+          child: ReservasScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.alertasNoticias,
+        builder: (context, state) => const AppTitle(
+          title: 'Alertas y noticias',
+          child: AlertasNoticiasScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.superadminProyectos,

@@ -204,6 +204,8 @@ class NotificacionesLista extends StatelessWidget {
         return AppRoutes.marketplace;
       case 'servicios':
         return AppRoutes.servicios;
+      case 'alertas_noticias':
+        return AppRoutes.alertasNoticias;
       case 'solicitudes':
         return _esResidente(context) ? AppRoutes.solicitudPendiente : null;
       default:

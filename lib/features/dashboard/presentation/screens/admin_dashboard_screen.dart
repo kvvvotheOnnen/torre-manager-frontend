@@ -79,8 +79,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     tenantState.mensaje ??
                     'No tienes proyectos asignados para administrar.',
                 actionLabel: 'Reintentar',
-                onAction: () =>
-                    context.read<TenantBloc>().add(const TenantResuelto()),
+                onAction: () => context
+                    .read<TenantBloc>()
+                    .add(const TenantResuelto(forzar: true)),
               ),
             );
           }
@@ -505,6 +506,14 @@ void _abrirModulo(BuildContext context, ModuloDashboard modulo) {
 String _rutaPara(ModuloDashboard modulo) {
   if (modulo.id == 'solicitudes_residente') {
     return AppRoutes.solicitudesResidente;
+  }
+
+  if (modulo.id == 'paqueteria') {
+    return AppRoutes.paqueteriaGestion;
+  }
+
+  if (modulo.id == 'alertas_noticias') {
+    return AppRoutes.alertasNoticias;
   }
 
   return AppRoutes.adminModulo(modulo.id);

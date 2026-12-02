@@ -114,6 +114,43 @@ import 'features/marketplace/domain/usecases/marcar_publicacion_vendida_usecase.
 import 'features/marketplace/domain/usecases/rechazar_solicitud_usecase.dart';
 import 'features/marketplace/domain/usecases/retirar_publicacion_usecase.dart';
 import 'features/marketplace/presentation/bloc/marketplace_bloc.dart';
+import 'features/reservas/data/datasources/reservas_remote_data_source.dart';
+import 'features/reservas/data/repositories/reservas_repository_impl.dart';
+import 'features/reservas/domain/usecases/aprobar_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/cancelar_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/crear_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/listar_espacios_reservables_usecase.dart';
+import 'features/reservas/domain/usecases/listar_mis_reservas_usecase.dart';
+import 'features/reservas/domain/usecases/listar_reservas_gestion_usecase.dart';
+import 'features/reservas/domain/usecases/listar_unidades_reservables_usecase.dart';
+import 'features/reservas/domain/usecases/obtener_calendario_espacio_usecase.dart';
+import 'features/reservas/domain/usecases/obtener_terminos_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/rechazar_reserva_usecase.dart';
+import 'features/reservas/presentation/bloc/reservas_bloc.dart';
+import 'features/control_acceso/data/datasources/control_acceso_remote_data_source.dart';
+import 'features/control_acceso/data/repositories/control_acceso_repository_impl.dart';
+import 'features/control_acceso/domain/usecases/actualizar_configuracion_usecase.dart';
+import 'features/control_acceso/domain/usecases/cancelar_visita_usecase.dart';
+import 'features/control_acceso/domain/usecases/crear_visita_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_bitacora_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_estacionamientos_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_mis_unidades_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_mis_visitas_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_unidades_control_acceso_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_visitas_esperadas_usecase.dart';
+import 'features/control_acceso/domain/usecases/obtener_configuracion_usecase.dart';
+import 'features/control_acceso/domain/usecases/registrar_acceso_usecase.dart';
+import 'features/control_acceso/domain/usecases/registrar_salida_usecase.dart';
+import 'features/control_acceso/presentation/bloc/control_acceso_bloc.dart';
+import 'features/alertas_noticias/data/datasources/comunicados_remote_data_source.dart';
+import 'features/alertas_noticias/data/repositories/comunicados_repository_impl.dart';
+import 'features/alertas_noticias/domain/usecases/crear_comunicado_usecase.dart';
+import 'features/alertas_noticias/domain/usecases/eliminar_comunicado_usecase.dart';
+import 'features/alertas_noticias/domain/usecases/listar_alertas_comunicados_usecase.dart';
+import 'features/alertas_noticias/domain/usecases/listar_historial_comunicados_usecase.dart';
+import 'features/alertas_noticias/domain/usecases/listar_noticias_comunicados_usecase.dart';
+import 'features/alertas_noticias/domain/usecases/resolver_comunicado_usecase.dart';
+import 'features/alertas_noticias/presentation/bloc/comunicados_bloc.dart';
 import 'features/notificaciones/data/datasources/notificaciones_remote_data_source.dart';
 import 'features/notificaciones/data/repositories/notificaciones_repository_impl.dart';
 import 'features/notificaciones/domain/usecases/contar_notificaciones_no_leidas_usecase.dart';
@@ -151,9 +188,14 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final MiSolicitudResidenteBloc _miSolicitudResidenteBloc;
   late final ServiciosBloc _serviciosBloc;
   late final MarketplaceBloc _marketplaceBloc;
+  late final ReservasBloc _reservasBloc;
+  late final ControlAccesoBloc _controlAccesoBloc;
+  late final ComunicadosBloc _comunicadosBloc;
   late final RegistroResidenteBloc _registroResidenteBloc;
   late final NotificacionesBloc _notificacionesBloc;
   late final GoRouter _router;
+
+  String? _ultimoProyectoId;
   late final ThemeModeController _themeModeController;
 
   @override
@@ -377,8 +419,62 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       ),
     );
 
-    final notificacionesDataSource = NotificacionesRemoteDataSource(apiClient);
-    final notificacionesRepository = NotificacionesRepositoryImpl(
+    final reservasDataSource = ReservasRemoteDataSource(apiClient);
+    final reservasRepository = ReservasRepositoryImpl(reservasDataSource);
+    _reservasBloc = ReservasBloc(
+      listarEspacios: ListarEspaciosReservablesUseCase(reservasRepository),
+      obtenerCalendario: ObtenerCalendarioEspacioUseCase(reservasRepository),
+      listarUnidades: ListarUnidadesReservablesUseCase(reservasRepository),
+      obtenerTerminos: ObtenerTerminosReservaUseCase(reservasRepository),
+      listarMisReservas: ListarMisReservasUseCase(reservasRepository),
+      listarGestion: ListarReservasGestionUseCase(reservasRepository),
+      crear: CrearReservaUseCase(reservasRepository),
+      aprobar: AprobarReservaUseCase(reservasRepository),
+      rechazar: RechazarReservaUseCase(reservasRepository),
+      cancelar: CancelarReservaUseCase(reservasRepository),
+    );
+
+    final controlAccesoDataSource = ControlAccesoRemoteDataSource(apiClient);
+    final controlAccesoRepository = ControlAccesoRepositoryImpl(
+      controlAccesoDataSource,
+    );
+    _controlAccesoBloc = ControlAccesoBloc(
+      listarMisVisitas: ListarMisVisitasUseCase(controlAccesoRepository),
+      crearVisita: CrearVisitaUseCase(controlAccesoRepository),
+      cancelarVisita: CancelarVisitaUseCase(controlAccesoRepository),
+      listarMisUnidades: ListarMisUnidadesUseCase(controlAccesoRepository),
+      listarVisitasEsperadas: ListarVisitasEsperadasUseCase(
+        controlAccesoRepository,
+      ),
+      listarUnidades: ListarUnidadesControlAccesoUseCase(
+        controlAccesoRepository,
+      ),
+      listarBitacora: ListarBitacoraUseCase(controlAccesoRepository),
+      listarEstacionamientos: ListarEstacionamientosUseCase(
+        controlAccesoRepository,
+      ),
+      registrarAcceso: RegistrarAccesoUseCase(controlAccesoRepository),
+      registrarSalida: RegistrarSalidaUseCase(controlAccesoRepository),
+      obtenerConfiguracion: ObtenerConfiguracionUseCase(controlAccesoRepository),
+      actualizarConfiguracion: ActualizarConfiguracionUseCase(
+        controlAccesoRepository,
+      ),
+    );
+
+    final comunicadosDataSource = ComunicadosRemoteDataSource(apiClient);
+    final comunicadosRepository = ComunicadosRepositoryImpl(
+      comunicadosDataSource,
+    );
+    _comunicadosBloc = ComunicadosBloc(
+      listarAlertas: ListarAlertasComunicadosUseCase(comunicadosRepository),
+      listarNoticias: ListarNoticiasComunicadosUseCase(comunicadosRepository),
+      listarHistorial: ListarHistorialComunicadosUseCase(comunicadosRepository),
+      crear: CrearComunicadoUseCase(comunicadosRepository),
+      resolver: ResolverComunicadoUseCase(comunicadosRepository),
+      eliminar: EliminarComunicadoUseCase(comunicadosRepository),
+    );
+
+    final notificacionesDataSource = NotificacionesRemoteDataSource(apiClient);    final notificacionesRepository = NotificacionesRepositoryImpl(
       notificacionesDataSource,
     );
     _notificacionesBloc = NotificacionesBloc(
@@ -400,6 +496,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
           (state is AuthSuccess && state.usuario.rol == Rol.superadmin)) {
         _notificacionesBloc.add(const NotificacionesLimpiadas());
       }
+      if (state is AuthUnauthenticated) {
+        _funcionesDashboardBloc.add(const FuncionesInvalidadas());
+      }
       if (state is AuthSuccess && state.usuario.rol != Rol.superadmin) {
         _tenantBloc.add(const TenantResuelto());
       } else if (state is AuthUnauthenticated) {
@@ -408,10 +507,18 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     });
 
     _tenantBloc.stream.listen((state) {
-      if (state.status == TenantStatus.listo &&
-          state.proyectoActivoId != null) {
-        _notificacionesBloc.add(const NotificacionesSolicitadas());
+      if (state.status != TenantStatus.listo || state.proyectoActivoId == null) {
+        _ultimoProyectoId = null;
+        return;
       }
+      if (_ultimoProyectoId == state.proyectoActivoId) {
+        return;
+      }
+
+      _ultimoProyectoId = state.proyectoActivoId;
+      _funcionesDashboardBloc.add(const FuncionesInvalidadas());
+      _funcionesDashboardBloc.add(const FuncionesSolicitadas());
+      _notificacionesBloc.add(const NotificacionesSolicitadas());
     });
 
     _router = buildRouter(_authBloc, _tenantBloc);
@@ -434,6 +541,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _funcionesDashboardBloc.close();
     _serviciosBloc.close();
     _marketplaceBloc.close();
+    _reservasBloc.close();
+    _controlAccesoBloc.close();
+    _comunicadosBloc.close();
     _notificacionesBloc.close();
     _miSolicitudResidenteBloc.close();
     _registroResidenteBloc.close();
@@ -462,6 +572,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _funcionesDashboardBloc),
         BlocProvider.value(value: _serviciosBloc),
         BlocProvider.value(value: _marketplaceBloc),
+        BlocProvider.value(value: _reservasBloc),
+        BlocProvider.value(value: _controlAccesoBloc),
+        BlocProvider.value(value: _comunicadosBloc),
         BlocProvider.value(value: _notificacionesBloc),
       ],
       child: ListenableBuilder(

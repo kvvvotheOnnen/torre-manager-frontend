@@ -16,6 +16,10 @@ final class FuncionesRefrescadas extends FuncionesDashboardEvent {
   const FuncionesRefrescadas();
 }
 
+final class FuncionesInvalidadas extends FuncionesDashboardEvent {
+  const FuncionesInvalidadas();
+}
+
 enum FuncionesDashboardStatus { inicial, cargando, cargado, error }
 
 class FuncionesDashboardState {
@@ -54,15 +58,39 @@ class FuncionesDashboardBloc
   }) : _obtenerFunciones = obtenerFunciones,
        super(const FuncionesDashboardState()) {
     on<FuncionesSolicitadas>(_onSolicitadas);
-    on<FuncionesRefrescadas>(_onSolicitadas);
+    on<FuncionesRefrescadas>(_onRefrescadas);
+    on<FuncionesInvalidadas>(_onInvalidadas);
   }
 
   final ObtenerFuncionesDashboardUseCase _obtenerFunciones;
 
   Future<void> _onSolicitadas(
-    FuncionesDashboardEvent event,
+    FuncionesSolicitadas event,
     Emitter<FuncionesDashboardState> emit,
   ) async {
+    if (state.status == FuncionesDashboardStatus.cargado &&
+        state.funciones.isNotEmpty) {
+      return;
+    }
+
+    await _cargar(emit);
+  }
+
+  Future<void> _onRefrescadas(
+    FuncionesRefrescadas event,
+    Emitter<FuncionesDashboardState> emit,
+  ) async {
+    await _cargar(emit);
+  }
+
+  void _onInvalidadas(
+    FuncionesInvalidadas event,
+    Emitter<FuncionesDashboardState> emit,
+  ) {
+    emit(const FuncionesDashboardState());
+  }
+
+  Future<void> _cargar(Emitter<FuncionesDashboardState> emit) async {
     emit(state.copyWith(status: FuncionesDashboardStatus.cargando, limpiarMensaje: true));
 
     final resultado = await _obtenerFunciones();

@@ -16,6 +16,17 @@ void abrirFuncionDashboard(BuildContext context, FuncionDashboard funcion) {
       context.push(AppRoutes.servicios);
     case AppRoutes.marketplace:
       context.push(AppRoutes.marketplace);
+    case AppRoutes.reservas:
+      context.push(AppRoutes.reservas);
+    case AppRoutes.alertasNoticias:
+      context.push(AppRoutes.alertasNoticias);
+    case AppRoutes.controlAcceso:
+      context.push(
+        AppRoutes.controlAcceso,
+        extra: funcion.id == 'control_acceso_propio'
+            ? 'mis_visitas'
+            : 'bitacora',
+      );
     case AppRoutes.residenteMiInformacion:
       context.push(AppRoutes.residenteMiInformacion);
     case AppRoutes.residenteAsistente:
