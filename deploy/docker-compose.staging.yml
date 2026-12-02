@@ -1,0 +1,33 @@
+name: torre-manager-staging-frontend
+
+services:
+  web-staging:
+    image: nginx:1.27-alpine
+    container_name: torre-staging-web
+    restart: unless-stopped
+    volumes:
+      - ./html:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      - coolify
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=coolify"
+      - "traefik.http.routers.torre-staging-web.rule=Host(`dev.torremanager.online`)"
+      - "traefik.http.routers.torre-staging-web.entrypoints=https"
+      - "traefik.http.routers.torre-staging-web.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.torre-staging-web.priority=10"
+      - "traefik.http.routers.torre-staging-web.middlewares=torre-staging-auth@file"
+      - "traefik.http.routers.torre-staging-web.service=torre-staging-web"
+      - "traefik.http.services.torre-staging-web.loadbalancer.server.port=80"
+      - "traefik.http.routers.torre-staging-web-http.rule=Host(`dev.torremanager.online`)"
+      - "traefik.http.routers.torre-staging-web-http.entrypoints=http"
+      - "traefik.http.routers.torre-staging-web-http.priority=10"
+      - "traefik.http.routers.torre-staging-web-http.middlewares=torre-staging-web-https"
+      - "traefik.http.middlewares.torre-staging-web-https.redirectscheme.scheme=https"
+
+networks:
+  coolify:
+    external: true
