@@ -24,9 +24,12 @@
 - DNS del dominio apunta al VPS.
 - Servidor preparado con la estructura de despliegue del frontend.
 - Secrets de Actions configurados sin exponer valores.
-- Pendiente el push manual de `main` y el primer despliegue.
+- Workflow de frontend completado correctamente.
+- Build web compilado con la URL pública de la API y desplegado.
+- HTTPS, assets y redirección de `www` verificados.
+- Login contra la API verificado con los usuarios demo.
 
 ## Pendientes
 
-- Push de `main` por el usuario.
-- Verificar la carga del frontend y el login contra la API en producción.
+- Sin bloqueos para producción.
+- La migración a S3 y los refuerzos de seguridad quedan para una fase posterior.
