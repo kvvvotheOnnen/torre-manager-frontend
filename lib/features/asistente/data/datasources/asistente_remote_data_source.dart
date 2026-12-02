@@ -12,6 +12,7 @@ class AsistenteRemoteDataSource {
     final response = await _client.post<Map<String, dynamic>>(
       AppConfig.residenteAsistenteConsultasPath,
       data: {'pregunta': pregunta},
+      receiveTimeout: const Duration(seconds: 180),
     );
 
     return RespuestaAsistenteDto.fromJson(
