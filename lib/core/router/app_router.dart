@@ -20,6 +20,7 @@ import '../../features/paqueteria/presentation/screens/paqueteria_gestion_screen
 import '../../features/marketplace/presentation/screens/marketplace_screen.dart';
 import '../../features/reservas/presentation/screens/reservas_screen.dart';
 import '../../features/alertas_noticias/presentation/screens/alertas_noticias_screen.dart';
+import '../../features/conserjes/presentation/screens/registro_conserjes_screen.dart';
 import '../../features/control_acceso/presentation/screens/control_acceso_screen.dart';
 import '../../features/notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../features/servicios/presentation/screens/servicios_screen.dart';
@@ -62,6 +63,7 @@ class AppRoutes {
   static const String superadminInfraestructura = '/superadmin/infraestructura';
   static const String adminModulos = '/admin/modulos';
   static const String controlAcceso = '/admin/modulos/control_acceso';
+  static const String registroConserjes = '/admin/modulos/registro_conserjes';
   static String adminModulo(String id) =>
       '$adminModulos/${Uri.encodeComponent(id)}';
   static const String superadminProyectos = '/superadmin/proyectos';
@@ -116,11 +118,19 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
               location == AppRoutes.solicitudesResidente;
           final esControlAcceso = location == AppRoutes.controlAcceso;
           final esGastosComunes = location == AppRoutes.gastosComunes;
+          final esRegistroConserjes = location == AppRoutes.registroConserjes;
           final esModuloProximamente =
               location.startsWith('/admin/modulos') &&
               !esGestionResidentes &&
               !esControlAcceso &&
-              !esGastosComunes;
+              !esGastosComunes &&
+              !esRegistroConserjes;
+
+          if (esRegistroConserjes &&
+              rolActivo != Rol.administrador &&
+              rolActivo != Rol.superadmin) {
+            return AppRoutes.dashboard;
+          }
 
           if (esGestionResidentes &&
               rolActivo != Rol.administrador &&
@@ -278,6 +288,13 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
             child: ControlAccesoScreen(vistaInicial: vistaInicial),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.registroConserjes,
+        builder: (context, state) => const AppTitle(
+          title: 'Registro de conserjes',
+          child: RegistroConserjesScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.gastosComunes,

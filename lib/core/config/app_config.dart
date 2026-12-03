@@ -43,6 +43,11 @@ class AppConfig {
   static const String misProyectosPath = '/api/mis-proyectos';
   static const String dashboardModulosPath = '/api/dashboard/modulos';
   static const String dashboardFuncionesPath = '/api/dashboard/funciones';
+  static const String adminConserjesPath = '/api/admin/conserjes';
+  static const String adminConserjesVincularPath =
+      '$adminConserjesPath/vincular';
+  static String adminConserjeEstadoPath(String id) =>
+      '$adminConserjesPath/${Uri.encodeComponent(id)}/estado';
   static const String notificacionesPath = '/api/notificaciones';
   static const String notificacionesNoLeidasPath =
       '$notificacionesPath/no-leidas';
@@ -80,7 +85,8 @@ class AppConfig {
   static const String reservasEspaciosPath = '$reservasBasePath/espacios';
   static String reservasCalendarioPath(String espacioId) =>
       '$reservasEspaciosPath/${Uri.encodeComponent(espacioId)}/calendario';
-  static const String reservasMisUnidadesPath = '$reservasBasePath/mis-unidades';
+  static const String reservasMisUnidadesPath =
+      '$reservasBasePath/mis-unidades';
   static const String reservasMisReservasPath =
       '$reservasBasePath/mis-reservas';
   static const String reservasTerminosPath = '$reservasBasePath/terminos';

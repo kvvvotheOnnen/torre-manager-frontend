@@ -18,6 +18,7 @@ import '../bloc/funciones_dashboard_bloc.dart';
 import '../widgets/icono_funcion.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
+import '../../../tenant/presentation/bloc/tenant_bloc.dart';
 
 /// Dashboard del conserje.
 ///
@@ -48,6 +49,7 @@ class _ConserjeDashboardScreenState extends State<ConserjeDashboardScreen> {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+    final tenant = context.watch<TenantBloc>().state;
 
     final sections = [
       AppNavSection(
@@ -80,6 +82,22 @@ class _ConserjeDashboardScreenState extends State<ConserjeDashboardScreen> {
             roleLabel: widget.usuario.rol.name,
             compact: !esEscritorio,
             showThemeToggle: !esEscritorio,
+            selector: tenant.proyectos.length > 1
+                ? AppProjectSelector(
+                    projects: tenant.proyectos
+                        .map(
+                          (proyecto) => ProjectOption(
+                            id: proyecto.id,
+                            nombre: proyecto.nombre,
+                          ),
+                        )
+                        .toList(),
+                    value: tenant.proyectoActivoId,
+                    onChanged: (id) => context.read<TenantBloc>().add(
+                      TenantProyectoSeleccionado(id),
+                    ),
+                  )
+                : null,
             onLogout: esEscritorio
                 ? null
                 : () => context.read<AuthBloc>().add(const LogoutRequested()),

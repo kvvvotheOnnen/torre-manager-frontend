@@ -157,6 +157,13 @@ import 'features/control_acceso/domain/usecases/listar_visitas_esperadas_usecase
 import 'features/control_acceso/domain/usecases/obtener_configuracion_usecase.dart';
 import 'features/control_acceso/domain/usecases/registrar_acceso_usecase.dart';
 import 'features/control_acceso/domain/usecases/registrar_salida_usecase.dart';
+import 'features/conserjes/data/datasources/conserjes_remote_data_source.dart';
+import 'features/conserjes/data/repositories/conserjes_repository_impl.dart';
+import 'features/conserjes/domain/usecases/cambiar_estado_conserje_usecase.dart';
+import 'features/conserjes/domain/usecases/crear_conserje_usecase.dart';
+import 'features/conserjes/domain/usecases/listar_conserjes_usecase.dart';
+import 'features/conserjes/domain/usecases/vincular_conserje_usecase.dart';
+import 'features/conserjes/presentation/bloc/conserjes_bloc.dart';
 import 'features/control_acceso/presentation/bloc/control_acceso_bloc.dart';
 import 'features/alertas_noticias/data/datasources/comunicados_remote_data_source.dart';
 import 'features/alertas_noticias/data/repositories/comunicados_repository_impl.dart';
@@ -207,6 +214,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final SolicitudesResidenteBloc _solicitudesResidenteBloc;
   late final MiSolicitudResidenteBloc _miSolicitudResidenteBloc;
   late final ServiciosBloc _serviciosBloc;
+  late final ConserjesBloc _conserjesBloc;
   late final MarketplaceBloc _marketplaceBloc;
   late final ReservasBloc _reservasBloc;
   late final ControlAccesoBloc _controlAccesoBloc;
@@ -448,6 +456,15 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       eliminar: EliminarTrabajadorUseCase(serviciosRepository),
     );
 
+    final conserjesDataSource = ConserjesRemoteDataSource(apiClient);
+    final conserjesRepository = ConserjesRepositoryImpl(conserjesDataSource);
+    _conserjesBloc = ConserjesBloc(
+      listarConserjes: ListarConserjesUseCase(conserjesRepository),
+      crearConserje: CrearConserjeUseCase(conserjesRepository),
+      vincularConserje: VincularConserjeUseCase(conserjesRepository),
+      cambiarEstadoConserje: CambiarEstadoConserjeUseCase(conserjesRepository),
+    );
+
     final marketplaceDataSource = MarketplaceRemoteDataSource(apiClient);
     final marketplaceRepository = MarketplaceRepositoryImpl(
       marketplaceDataSource,
@@ -508,7 +525,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       ),
       registrarAcceso: RegistrarAccesoUseCase(controlAccesoRepository),
       registrarSalida: RegistrarSalidaUseCase(controlAccesoRepository),
-      obtenerConfiguracion: ObtenerConfiguracionUseCase(controlAccesoRepository),
+      obtenerConfiguracion: ObtenerConfiguracionUseCase(
+        controlAccesoRepository,
+      ),
       actualizarConfiguracion: ActualizarConfiguracionUseCase(
         controlAccesoRepository,
       ),
@@ -527,7 +546,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       eliminar: EliminarComunicadoUseCase(comunicadosRepository),
     );
 
-    final notificacionesDataSource = NotificacionesRemoteDataSource(apiClient);    final notificacionesRepository = NotificacionesRepositoryImpl(
+    final notificacionesDataSource = NotificacionesRemoteDataSource(apiClient);
+    final notificacionesRepository = NotificacionesRepositoryImpl(
       notificacionesDataSource,
     );
     _notificacionesBloc = NotificacionesBloc(
@@ -560,7 +580,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     });
 
     _tenantBloc.stream.listen((state) {
-      if (state.status != TenantStatus.listo || state.proyectoActivoId == null) {
+      if (state.status != TenantStatus.listo ||
+          state.proyectoActivoId == null) {
         _ultimoProyectoId = null;
         return;
       }
@@ -597,6 +618,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _solicitudesResidenteBloc.close();
     _funcionesDashboardBloc.close();
     _serviciosBloc.close();
+    _conserjesBloc.close();
     _marketplaceBloc.close();
     _reservasBloc.close();
     _controlAccesoBloc.close();
@@ -632,6 +654,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _registroResidenteBloc),
         BlocProvider.value(value: _funcionesDashboardBloc),
         BlocProvider.value(value: _serviciosBloc),
+        BlocProvider.value(value: _conserjesBloc),
         BlocProvider.value(value: _marketplaceBloc),
         BlocProvider.value(value: _reservasBloc),
         BlocProvider.value(value: _controlAccesoBloc),
