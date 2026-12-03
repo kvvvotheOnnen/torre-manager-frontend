@@ -516,6 +516,10 @@ String _rutaPara(ModuloDashboard modulo) {
     return AppRoutes.alertasNoticias;
   }
 
+  if (modulo.id == 'instalaciones_extra') {
+    return AppRoutes.reservas;
+  }
+
   return AppRoutes.adminModulo(modulo.id);
 }
 
