@@ -1,29 +1,42 @@
-# Mejoras de diseño — hallazgos seleccionados
+# Hallazgos seleccionados — rediseño del wizard de creación de proyecto
 
-> Revisión de UI/UX del app Flutter (`torre_manager_frontend`). Solo se
-> seleccionaron las peticiones directas del desarrollador; no se eligieron
-> reglas del catálogo. Cada hallazgo tiene su plan en `plans/`.
+> Revisión de UI/UX del wizard de creación de proyecto (`torre_manager_frontend`),
+> usando el wizard de registro de residente como referencia visual. El plan
+> integrado vive en `plans/rediseno-creacion-proyecto.md`.
 
-**12. Botón "Siguiente" pegado al fondo de la pantalla (tu petición)**
+**1. Add haptic feedback to key moments**
 
-En el wizard de registro, la barra de navegación ("Atrás / Siguiente") queda anclada casi al borde inferior del eje Y, lejos del contenido, así que el pulgar o el cursor recorren un camino largo entre el último campo y la acción. La navegación debería quedar más cerca del contenido que el usuario acaba de llenar, con una separación visual coherente.
+The app feels flat when taps and results happen in silence. A subtle haptic vibration on a tab switch, a successful submit or an error makes the app feel responsive in the hand.
+
+- **Link:** https://flutterpro.design/details/md/haptic-feedback
+
+**2. Dismiss the keyboard when the user scrolls**
+
+The user finishes typing and scrolls to see the rest, but the keyboard stays covering half the screen. Scrolling means they're done with the field, so close it for them.
+
+- **Link:** https://flutterpro.design/details/md/dismiss-keyboard-on-scroll
+
+**3. Update the browser tab title per page**
+
+The tab title shows in the browser tab, history and bookmarks, and when it's the same on every page, a user with several tabs open can't tell them apart. Each page should say what it is.
+
+- **Link:** https://flutterpro.design/details/md/browser-tab-title
+
+**4. Unfocus the text field before opening a modal**
+
+Opening a modal while a text field is focused brings the keyboard back when the modal closes, even though the user was done typing. Unfocus before opening and it stays away.
+
+- **Link:** https://flutterpro.design/details/md/unfocus-before-modal
+
+**5. Give every text field the right keyboard action**
+
+Users should be able to fill a form and submit it with the keyboard's action key alone: it moves them to the next field, and on the last one, submits. No tapping each field by hand.
+
+- **Link:** https://flutterpro.design/details/md/text-input-action
+
+## Petición adicional: rediseño visual completo
+
+El wizard de creación de proyecto debe verse como el wizard de registro de residente: fondo de la app, encabezado de marca, mapa de pasos, tarjeta glass para el contenido, tipografía y espaciados compartidos, y una barra de navegación integrada al contenido. No debe cambiar ninguna validación, estado, llamada al backend ni lógica de pasos.
 
 - **Origen:** petición directa del desarrollador (no es una regla del catálogo).
-
-**13. Armonía de separaciones y centrado de componentes (tu petición)**
-
-Las pantallas mezclan valores de espaciado distintos entre componentes (márgenes, paddings y huecos que no siguen una misma escala), y el contenido no siempre queda centrado en pantalla: en algunas vistas se ve pegado a un lado o con anchos inconsistentes. Unificar la escala de separación y centrar los bloques de contenido da calma visual y consistencia entre pantallas.
-
-- **Origen:** petición directa del desarrollador (no es una regla del catálogo).
-
-**14. Mejora del aspecto visual general (tu petición)**
-
-El wizard y otras pantallas nuevas se ven funcionales pero planas comparadas con el login: jerarquía de títulos, peso de las tarjetas y acabado de los controles no siguen el mismo lenguaje visual. Un repaso general de aspecto (tarjetas, botones, cabeceras, estados vacíos) elevaría la percepción de calidad del resto del sistema.
-
-- **Origen:** petición directa del desarrollador (no es una regla del catálogo).
-
-**15. Quitar el fondo de cuadros de todo el sistema, salvo el login (tu petición)**
-
-El fondo con patrón de cuadros (grid) se usa actualmente en varias pantallas del sistema. Ese fondo debería existir únicamente en el login, como firma visual de entrada; el resto del sistema debería usar un fondo sobrio para no competir con el contenido.
-
-- **Origen:** petición directa del desarrollador (no es una regla del catálogo).
+- **Plan:** `plans/rediseno-creacion-proyecto.md`.
