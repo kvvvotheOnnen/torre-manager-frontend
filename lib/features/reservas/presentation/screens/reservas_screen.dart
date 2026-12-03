@@ -106,7 +106,10 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
   bool _resolverPuedeSolicitar(FuncionesDashboardState state) {
     if (state.status == FuncionesDashboardStatus.error) {
-      return _rol() != Rol.conserje;
+      final rol = _rol();
+      return rol == Rol.residente ||
+          rol == Rol.propietario ||
+          rol == Rol.superadmin;
     }
 
     return state.funciones.any(

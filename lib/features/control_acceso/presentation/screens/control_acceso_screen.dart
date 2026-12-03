@@ -96,7 +96,8 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
     if (state.status == FuncionesDashboardStatus.error) {
       final rol = _rol();
       return switch (rol) {
-        Rol.superadmin || Rol.administrador => (true, true, true, true),
+        Rol.superadmin => (true, true, true, true),
+        Rol.administrador => (false, true, true, true),
         Rol.conserje => (false, true, true, false),
         Rol.propietario || Rol.residente => (true, false, false, false),
         _ => (false, false, false, false),
