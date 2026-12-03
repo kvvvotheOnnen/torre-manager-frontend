@@ -533,7 +533,6 @@ IconData _iconoPara(String id) {
     'cambio_unidad_residente' => Icons.swap_horiz,
     'solicitudes_residente' => Icons.how_to_reg_outlined,
     'registro_empleados' => Icons.cleaning_services_outlined,
-    'personas_externas_oficios' => Icons.engineering_outlined,
     'alertas_noticias' => Icons.campaign_outlined,
     'asistente_ia_admin' => Icons.cloud_upload_outlined,
     'servicios_recomendados' => Icons.handyman_outlined,
