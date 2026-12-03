@@ -3,6 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_content.dart';
+import '../../../../core/widgets/app_scroll_view.dart';
+import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/section_header.dart';
+import '../../../../core/widgets/status_pill.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../infraestructura/domain/entities/arbol_infraestructura.dart';
 import '../../../infraestructura/domain/entities/tipo_agrupacion.dart';
 import '../../../infraestructura/domain/entities/tipo_unidad_accesoria.dart';
@@ -11,11 +21,12 @@ import '../../domain/entities/instalacion_extra.dart';
 import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
 import '../../domain/entities/proyecto_detalle.dart';
-import '../../domain/entities/resumen_proyecto.dart';
 import '../../domain/entities/tipo_condominio.dart';
 import '../bloc/administradores_bloc.dart';
 import '../bloc/superadmin_bloc.dart';
 import '../widgets/cantidad_accesorias_dialog.dart';
+import '../widgets/proyecto_card.dart';
+import '../widgets/superadmin_shell.dart';
 import 'accesorias_proyecto_screen.dart';
 import 'proyecto_wizard_screen.dart';
 
@@ -43,13 +54,16 @@ class _ProyectosScreenState extends State<ProyectosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Gestión de Proyectos')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _abrirFormulario(context),
-        icon: const Icon(Icons.add_business),
-        label: const Text('Proyecto'),
-      ),
+    final auth = context.watch<AuthBloc>().state;
+    final usuario = auth is AuthSuccess ? auth.usuario : null;
+
+    if (usuario == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return SuperadminShell(
+      usuario: usuario,
+      selectedRoute: AppRoutes.superadminProyectos,
       body: BlocConsumer<SuperadminBloc, SuperadminState>(
         listener: (context, state) {
           if (state.mensaje != null) {
@@ -83,27 +97,231 @@ class _ProyectosScreenState extends State<ProyectosScreen> {
             return const Center(child: CircularProgressIndicator());
           }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              context.read<SuperadminBloc>().add(const ProyectosSolicitados());
-            },
-            child: ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                if (state.cargando) const LinearProgressIndicator(),
-                if (state.proyectos.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Center(child: Text('No hay proyectos registrados.')),
-                  ),
-                ...state.proyectos.map(
-                  (proyecto) => _TarjetaProyecto(proyecto: proyecto),
-                ),
-              ],
+          return _ContenidoProyectos(state: state);
+        },
+      ),
+    );
+  }
+}
+
+class _ContenidoProyectos extends StatelessWidget {
+  const _ContenidoProyectos({required this.state});
+
+  final SuperadminState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final totalUnidades = state.proyectos.fold<int>(
+      0,
+      (total, proyecto) => total + proyecto.unidadesPrincipales,
+    );
+    final totalAccesorias = state.proyectos.fold<int>(
+      0,
+      (total, proyecto) => total + proyecto.unidadesAccesorias,
+    );
+
+    return AppContent(
+      child: RefreshIndicator(
+        onRefresh: () async {
+          context.read<SuperadminBloc>().add(const ProyectosSolicitados());
+        },
+        child: AppScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          children: [
+            _HeroProyectos(
+              totalProyectos: state.proyectos.length,
+              totalUnidades: totalUnidades,
+              totalAccesorias: totalAccesorias,
+              onCrear: () => _abrirFormulario(context),
             ),
+            const SizedBox(height: AppSpacing.xl),
+            SectionHeader(
+              title: 'Proyectos',
+              subtitle: 'Recintos registrados en la plataforma',
+              trailing: StatusPill(
+                label: '${state.proyectos.length}',
+                color: p.primary,
+                compact: true,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (state.cargando) const LinearProgressIndicator(),
+            if (state.proyectos.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: AppEmptyState(
+                  icon: Icons.apartment_outlined,
+                  title: 'Aún no hay proyectos',
+                  message:
+                      'Crea el primer recinto para empezar a administrar '
+                      'su estructura y sus módulos.',
+                  actionLabel: 'Crear proyecto',
+                  onAction: () => _abrirFormulario(context),
+                ),
+              )
+            else
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columnas = constraints.maxWidth >= 1180
+                      ? 3
+                      : constraints.maxWidth >= 760
+                      ? 2
+                      : 1;
+
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: state.proyectos.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columnas,
+                      mainAxisSpacing: AppSpacing.md,
+                      crossAxisSpacing: AppSpacing.md,
+                      mainAxisExtent: 320,
+                    ),
+                    itemBuilder: (context, index) {
+                      final proyecto = state.proyectos[index];
+                      return ProyectoCard(
+                        proyecto: proyecto,
+                        onTap: () =>
+                            _abrirFormulario(context, proyectoId: proyecto.id),
+                      );
+                    },
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroProyectos extends StatelessWidget {
+  const _HeroProyectos({
+    required this.totalProyectos,
+    required this.totalUnidades,
+    required this.totalAccesorias,
+    required this.onCrear,
+  });
+
+  final int totalProyectos;
+  final int totalUnidades;
+  final int totalAccesorias;
+  final VoidCallback onCrear;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+
+    final informacion = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StatusPill(
+          label: 'SUPERADMIN',
+          color: p.accent,
+          icon: Icons.workspace_premium_rounded,
+          compact: true,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Gestión de proyectos',
+          style: theme.textTheme.headlineLarge?.copyWith(color: Colors.white),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Crea, revisa y administra los recintos de la plataforma. '
+          'Cada proyecto define su estructura, sus módulos y sus administradores.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: Colors.white.withValues(alpha: 0.78),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Wrap(
+          spacing: AppSpacing.xl,
+          runSpacing: AppSpacing.sm,
+          children: [
+            _HeroDato(valor: '$totalProyectos', etiqueta: 'Proyectos'),
+            _HeroDato(valor: '$totalUnidades', etiqueta: 'Unidades'),
+            _HeroDato(valor: '$totalAccesorias', etiqueta: 'Accesorias'),
+          ],
+        ),
+      ],
+    );
+
+    final boton = FilledButton.icon(
+      onPressed: onCrear,
+      icon: const Icon(Icons.add_business_rounded),
+      label: const Text('Nuevo proyecto'),
+      style: FilledButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: p.primaryDeep,
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      decoration: BoxDecoration(
+        gradient: p.hero,
+        borderRadius: AppRadii.xlAll,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        boxShadow: AppShadows.glow(p.primary),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 620) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                informacion,
+                const SizedBox(height: AppSpacing.lg),
+                Align(alignment: Alignment.centerLeft, child: boton),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(child: informacion),
+              const SizedBox(width: AppSpacing.xl),
+              boton,
+            ],
           );
         },
       ),
+    );
+  }
+}
+
+class _HeroDato extends StatelessWidget {
+  const _HeroDato({required this.valor, required this.etiqueta});
+
+  final String valor;
+  final String etiqueta;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          valor,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        Text(
+          etiqueta,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: Colors.white.withValues(alpha: 0.72),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -133,47 +351,6 @@ Future<void> _abrirFormulario(
       builder: (_) => _ProyectoFormScreen(proyectoId: proyectoId),
     ),
   );
-}
-
-class _TarjetaProyecto extends StatelessWidget {
-  const _TarjetaProyecto({required this.proyecto});
-
-  final ResumenProyecto proyecto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.domain, size: 36),
-        title: Text(
-          proyecto.nombre,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(proyecto.descripcion ?? 'Proyecto (tenant)'),
-        onTap: () => _abrirFormulario(context, proyectoId: proyecto.id),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('${proyecto.agrupaciones} agrup.'),
-                Text('${proyecto.unidadesPrincipales} unidades'),
-                Text('${proyecto.unidadesAccesorias} accesorias'),
-              ],
-            ),
-            IconButton(
-              tooltip: 'Editar proyecto',
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: () =>
-                  _abrirFormulario(context, proyectoId: proyecto.id),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _ProyectoFormScreen extends StatefulWidget {
