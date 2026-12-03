@@ -14,56 +14,21 @@ import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../superadmin/presentation/widgets/superadmin_modulos.dart';
 import '../../../tenant/presentation/bloc/tenant_bloc.dart';
 import 'admin_dashboard_screen.dart';
 import 'conserje_dashboard_screen.dart';
 import 'resident_dashboard_screen.dart';
-
-/// Descriptor de un módulo visible en el dashboard.
-class _Modulo {
-  const _Modulo({
-    required this.titulo,
-    required this.descripcion,
-    required this.icono,
-    required this.ruta,
-  });
-
-  final String titulo;
-  final String descripcion;
-  final IconData icono;
-  final String ruta;
-}
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key, required this.usuario});
 
   final Usuario usuario;
 
-  /// Define qué módulos ve cada rol. Es el único punto a editar cuando se
-  /// agreguen módulos nuevos por perfil.
-  List<_Modulo> _modulosPara(Rol rol) {
-    const gestionProyectos = _Modulo(
-      titulo: 'Gestión de Proyectos',
-      descripcion:
-          'Crea recintos con su estructura (torres, casas, edificios), '
-          'módulos y administradores',
-      icono: Icons.apartment,
-      ruta: '/superadmin/proyectos',
-    );
-    const gestionAdministradores = _Modulo(
-      titulo: 'Administradores',
-      descripcion: 'Crea y lista las cuentas administradoras de recintos',
-      icono: Icons.manage_accounts,
-      ruta: '/superadmin/administradores',
-    );
-
-    return switch (rol) {
-      Rol.superadmin => const [gestionProyectos, gestionAdministradores],
-      Rol.administrador => const [],
-      Rol.residente => const [],
-      Rol.conserje => const [],
-      Rol.propietario => const [],
-    };
+  /// El superadmin consume el catálogo compartido; los demás roles no usan
+  /// esta lista porque tienen dashboards propios.
+  List<SuperadminModulo> _modulosPara(Rol rol) {
+    return rol == Rol.superadmin ? superadminModulos : const [];
   }
 
   @override
@@ -139,7 +104,7 @@ class _ContenidoSuperadmin extends StatelessWidget {
   const _ContenidoSuperadmin({required this.usuario, required this.modulos});
 
   final Usuario usuario;
-  final List<_Modulo> modulos;
+  final List<SuperadminModulo> modulos;
 
   @override
   Widget build(BuildContext context) {

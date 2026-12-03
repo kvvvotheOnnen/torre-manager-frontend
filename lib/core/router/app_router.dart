@@ -405,8 +405,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       ),
       GoRoute(
         path: AppRoutes.superadminProyectos,
-        builder: (context, state) =>
-            const AppTitle(title: 'Proyectos', child: ProyectosScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Gestión de proyectos',
+          child: ProyectosScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.superadminAdministradores,
