@@ -168,25 +168,26 @@ class _ContenidoProyectos extends StatelessWidget {
                       : constraints.maxWidth >= 760
                       ? 2
                       : 1;
+                  final ancho =
+                      (constraints.maxWidth - AppSpacing.md * (columnas - 1)) /
+                      columnas;
 
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: state.proyectos.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columnas,
-                      mainAxisSpacing: AppSpacing.md,
-                      crossAxisSpacing: AppSpacing.md,
-                      mainAxisExtent: 320,
-                    ),
-                    itemBuilder: (context, index) {
-                      final proyecto = state.proyectos[index];
-                      return ProyectoCard(
-                        proyecto: proyecto,
-                        onTap: () =>
-                            _abrirFormulario(context, proyectoId: proyecto.id),
-                      );
-                    },
+                  return Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.md,
+                    children: [
+                      for (final proyecto in state.proyectos)
+                        SizedBox(
+                          width: ancho,
+                          child: ProyectoCard(
+                            proyecto: proyecto,
+                            onTap: () => _abrirFormulario(
+                              context,
+                              proyectoId: proyecto.id,
+                            ),
+                          ),
+                        ),
+                    ],
                   );
                 },
               ),

@@ -22,10 +22,18 @@
 ## Verificación
 
 - `flutter analyze`: sin observaciones.
-- `flutter test`: 175 tests aprobados, incluido un test de la card a escala de texto 1.3.
+- `flutter test`: 176 tests aprobados, incluidos dos tests de la card a escala de texto 1.3 con descripción corta y larga.
 - `flutter build web --release --dart-define=API_BASE_URL=https://dev.torremanager.online --base-href /`: build correcto.
 - `dart format` aplicado a los archivos modificados.
 - `git diff --check`: sin errores.
+
+## Ajuste posterior de las cards
+
+- Se eliminó la altura fija del grid y el `Spacer` interno de la card.
+- Las cards ahora usan `Column(mainAxisSize: MainAxisSize.min)` y el grid pasó a un `Wrap` responsive, por lo que cada tarjeta crece según su contenido.
+- El encabezado se compactó: icono, título y descripción en la misma fila, con los conteos y el pie debajo.
+- Se redujo el padding vertical.
+- La prueba de la card ahora usa altura automática y cubre descripciones cortas y largas a escala de texto 1.3.
 
 ## Pendientes
 
