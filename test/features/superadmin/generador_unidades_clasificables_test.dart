@@ -17,10 +17,12 @@ void main() {
       ),
     );
 
-    expect(
-      unidades.map((unidad) => unidad.identificador),
-      ['Torre A-101', 'Torre A-102', 'Torre A-201', 'Torre A-202'],
-    );
+    expect(unidades.map((unidad) => unidad.identificador), [
+      'Torre A-101',
+      'Torre A-102',
+      'Torre A-201',
+      'Torre A-202',
+    ]);
     expect(unidades.every((unidad) => unidad.agrupacion == 'Torre A'), isTrue);
   });
 
@@ -51,14 +53,52 @@ void main() {
       ),
     );
 
-    expect(
-      unidades.map((unidad) => unidad.identificador),
-      ['Unidad-101', 'Unidad-102', 'Unidad-201'],
-    );
+    expect(unidades.map((unidad) => unidad.identificador), [
+      'Unidad-101',
+      'Unidad-102',
+      'Unidad-201',
+    ]);
     expect(
       unidades.map((unidad) => unidad.identificador),
       isNot(contains('Quincho')),
     );
+  });
+
+  test('respeta pisos con excepción en torres y usa la base de la torre', () {
+    final unidades = generador.paraAgrupacion(
+      const DefinicionAgrupacion(
+        nombre: 'Torre A',
+        tipo: TipoAgrupacion.torre,
+        pisoDesde: 1,
+        pisoHasta: 3,
+        unidadesPorPiso: 2,
+        pisosExcepcion: [
+          PisoExcepcion(
+            piso: 2,
+            unidades: [
+              UnidadExcepcion(
+                identificador: '',
+                tipo: TipoUnidadExcepcion.simple,
+              ),
+              UnidadExcepcion(
+                identificador: 'Quincho',
+                tipo: TipoUnidadExcepcion.instalacionExtra,
+                capacidad: 80,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    expect(unidades.map((unidad) => unidad.identificador), [
+      'Torre A-101',
+      'Torre A-102',
+      'Torre A-301',
+      'Torre A-302',
+      'Torre A-201',
+    ]);
+    expect(unidades.every((unidad) => unidad.agrupacion == 'Torre A'), isTrue);
   });
 
   test('un piso con excepción vacío salta la generación automática', () {
@@ -73,10 +113,12 @@ void main() {
       ),
     );
 
-    expect(
-      unidades.map((unidad) => unidad.identificador),
-      ['Unidad-101', 'Unidad-102', 'Unidad-301', 'Unidad-302'],
-    );
+    expect(unidades.map((unidad) => unidad.identificador), [
+      'Unidad-101',
+      'Unidad-102',
+      'Unidad-301',
+      'Unidad-302',
+    ]);
   });
 
   test('las manzanas usan la secuencia Casa', () {
@@ -88,10 +130,11 @@ void main() {
       ),
     );
 
-    expect(
-      unidades.map((unidad) => unidad.identificador),
-      ['Casa 1', 'Casa 2', 'Casa 3'],
-    );
+    expect(unidades.map((unidad) => unidad.identificador), [
+      'Casa 1',
+      'Casa 2',
+      'Casa 3',
+    ]);
   });
 
   test('devuelve vacío si el rango de pisos no es válido', () {

@@ -210,10 +210,20 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     return [...manuales, ..._instalacionesDeExcepciones()];
   }
 
-  List<InstalacionExtra> _instalacionesDeExcepciones() {
-    if (_tipo != TipoCondominio.edificio) return const [];
+  List<_AgrupacionPisosForm> _formulariosConExcepciones() {
+    return switch (_tipo) {
+      TipoCondominio.torres => _torres,
+      TipoCondominio.edificio => [_edificio],
+      _ => const [],
+    };
+  }
 
-    return instalacionesDePisosExcepcion(_edificio.toPisosExcepcion());
+  List<InstalacionExtra> _instalacionesDeExcepciones() {
+    return _formulariosConExcepciones()
+        .expand(
+          (form) => instalacionesDePisosExcepcion(form.toPisosExcepcion()),
+        )
+        .toList();
   }
 
   String _identificadorUnidad(String prefijo, int piso, int numero) {
@@ -221,43 +231,52 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     return '$base$piso${numero.toString().padLeft(2, '0')}';
   }
 
-  String? _validarExcepcionesEdificio() {
-    if (_tipo != TipoCondominio.edificio) return null;
+  String? _validarExcepcionesEstructura() {
+    for (final form in _formulariosConExcepciones()) {
+      final error = _validarExcepcionesFormulario(form);
+      if (error != null) return error;
+    }
 
-    final desde = int.tryParse(_edificio.pisoDesde.text.trim());
-    final hasta = int.tryParse(_edificio.pisoHasta.text.trim());
+    return null;
+  }
+
+  String? _validarExcepcionesFormulario(_AgrupacionPisosForm form) {
+    final desde = int.tryParse(form.pisoDesde.text.trim());
+    final hasta = int.tryParse(form.pisoHasta.text.trim());
     if (desde == null || hasta == null || hasta < desde) return null;
 
+    final nombreAgrupacion = form.nombre.text.trim();
+    final ubicacion = nombreAgrupacion.isEmpty ? '' : " de '$nombreAgrupacion'";
     final pisos = <int>{};
 
-    for (final excepcion in _edificio.excepciones) {
+    for (final excepcion in form.excepciones) {
       if (excepcion.piso < desde || excepcion.piso > hasta) {
-        return 'El piso ${excepcion.piso} está fuera del rango configurado.';
+        return 'El piso ${excepcion.piso}$ubicacion está fuera del rango configurado.';
       }
 
       if (!pisos.add(excepcion.piso)) {
-        return 'El piso ${excepcion.piso} está repetido en las excepciones.';
+        return 'El piso ${excepcion.piso}$ubicacion está repetido en las excepciones.';
       }
 
       for (final unidad in excepcion.unidades) {
         if (unidad.tipo == null) {
-          return 'Selecciona unidad simple o instalación extra en el piso ${excepcion.piso}.';
+          return 'Selecciona unidad simple o instalación extra en el piso ${excepcion.piso}$ubicacion.';
         }
 
         if (unidad.tipo == TipoUnidadExcepcion.simple) continue;
 
-        final nombre = unidad.identificador.text.trim();
-        if (nombre.isEmpty) {
-          return 'Completa el nombre de la instalación del piso ${excepcion.piso}.';
+        final nombreInstalacion = unidad.identificador.text.trim();
+        if (nombreInstalacion.isEmpty) {
+          return 'Completa el nombre de la instalación del piso ${excepcion.piso}$ubicacion.';
         }
 
         final capacidad = int.tryParse(unidad.capacidad.text.trim());
         if (capacidad == null || capacidad < 1 || capacidad > 500) {
-          return 'La capacidad de "$nombre" debe estar entre 1 y 500.';
+          return 'La capacidad de "$nombreInstalacion" debe estar entre 1 y 500.';
         }
 
         if (unidad.descripcion.text.trim().length > 100) {
-          return 'La descripción de "$nombre" no puede superar 100 caracteres.';
+          return 'La descripción de "$nombreInstalacion" no puede superar 100 caracteres.';
         }
       }
     }
@@ -354,7 +373,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         return;
       case 2:
         if (!(_formEstructuraKey.currentState?.validate() ?? false)) return;
-        final errorExcepciones = _validarExcepcionesEdificio();
+        final errorExcepciones = _validarExcepcionesEstructura();
         if (errorExcepciones != null) {
           _snack(errorExcepciones);
           return;
@@ -754,6 +773,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         return _seccionPisos(
           titulo: 'Torres / bloques',
           formularios: _torres,
+          permiteExcepciones: true,
           onAgregar: _agregarTorre,
           onQuitar: (index) {
             HapticFeedback.selectionClick();
@@ -769,6 +789,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
             _edificio,
             onQuitar: null,
             permiteExcepciones: true,
+            baseUnidades: 'Unidad',
           ),
         ];
       case TipoCondominio.mixto:
@@ -791,6 +812,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   List<Widget> _seccionPisos({
     required String titulo,
     required List<_AgrupacionPisosForm> formularios,
+    bool permiteExcepciones = false,
     required VoidCallback onAgregar,
     required void Function(int) onQuitar,
   }) {
@@ -812,6 +834,10 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           null,
           formularios[index],
           onQuitar: formularios.length > 1 ? () => onQuitar(index) : null,
+          permiteExcepciones: permiteExcepciones,
+          baseUnidades: permiteExcepciones
+              ? formularios[index].nombre.text.trim()
+              : null,
         ),
       ),
     ];
@@ -1059,6 +1085,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     _AgrupacionPisosForm form, {
     VoidCallback? onQuitar,
     bool permiteExcepciones = false,
+    String? baseUnidades,
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -1087,6 +1114,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                     ),
                     validator: (value) =>
                         (value?.trim().isEmpty ?? true) ? 'Requerido' : null,
+                    onChanged: (_) => setState(() {}),
                   ),
                 ),
                 if (onQuitar != null)
@@ -1146,14 +1174,18 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                 ),
               ],
             ),
-            if (permiteExcepciones) _seccionExcepciones(form),
+            if (permiteExcepciones)
+              _seccionExcepciones(
+                form,
+                baseUnidades ?? form.nombre.text.trim(),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _seccionExcepciones(_AgrupacionPisosForm form) {
+  Widget _seccionExcepciones(_AgrupacionPisosForm form, String baseUnidades) {
     if (!_formPisosListo(form)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1234,7 +1266,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
             child: Text('Sin pisos con excepción.'),
           ),
         ...form.excepciones.map(
-          (excepcion) => _cardPisoExcepcion(form, excepcion),
+          (excepcion) => _cardPisoExcepcion(form, excepcion, baseUnidades),
         ),
       ],
     );
@@ -1243,6 +1275,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   Widget _cardPisoExcepcion(
     _AgrupacionPisosForm form,
     _PisoExcepcionForm excepcion,
+    String baseUnidades,
   ) {
     return Card(
       key: ObjectKey(excepcion),
@@ -1305,7 +1338,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                         'unidad si quieres usar este piso.',
                       ),
                     ),
-                  ..._cardsUnidadesExcepcion(excepcion),
+                  ..._cardsUnidadesExcepcion(excepcion, baseUnidades),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -1327,7 +1360,10 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     );
   }
 
-  List<Widget> _cardsUnidadesExcepcion(_PisoExcepcionForm excepcion) {
+  List<Widget> _cardsUnidadesExcepcion(
+    _PisoExcepcionForm excepcion,
+    String baseUnidades,
+  ) {
     var secuenciaSimple = 0;
     final cards = <Widget>[];
 
@@ -1338,7 +1374,9 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         secuenciaSimple++;
       }
 
-      cards.add(_cardUnidadExcepcion(excepcion, index, secuenciaSimple));
+      cards.add(
+        _cardUnidadExcepcion(excepcion, index, secuenciaSimple, baseUnidades),
+      );
     }
 
     return cards;
@@ -1348,14 +1386,15 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     _PisoExcepcionForm excepcion,
     int index,
     int secuenciaSimple,
+    String baseUnidades,
   ) {
     final unidad = excepcion.unidades[index];
     final esInstalacion = unidad.tipo == TipoUnidadExcepcion.instalacionExtra;
     final esSimple = unidad.tipo == TipoUnidadExcepcion.simple;
-    // Las excepciones solo existen para el edificio; sus unidades se
-    // identifican como "Unidad-<piso><n>".
+    // Unidades excepcionales usan la base de su agrupación: "Torre A-201"
+    // para torres y "Unidad-201" para el edificio.
     final identificadorSugerido = _identificadorUnidad(
-      'Unidad',
+      baseUnidades,
       excepcion.piso,
       secuenciaSimple,
     );
