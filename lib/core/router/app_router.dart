@@ -8,6 +8,7 @@ import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/asistente/presentation/screens/asistente_admin_screen.dart';
 import '../../features/asistente/presentation/screens/asistente_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/cambio_unidad_residente/presentation/screens/cambio_unidad_residente_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/modulo_proximamente_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
@@ -62,6 +63,8 @@ class AppRoutes {
   static const String pagoResultado = '/pago/resultado';
   static const String superadminInfraestructura = '/superadmin/infraestructura';
   static const String adminModulos = '/admin/modulos';
+  static const String cambioUnidadResidente =
+      '/admin/modulos/cambio_unidad_residente';
   static const String controlAcceso = '/admin/modulos/control_acceso';
   static const String registroConserjes = '/admin/modulos/registro_conserjes';
   static String adminModulo(String id) =>
@@ -119,12 +122,14 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final esControlAcceso = location == AppRoutes.controlAcceso;
           final esGastosComunes = location == AppRoutes.gastosComunes;
           final esRegistroConserjes = location == AppRoutes.registroConserjes;
+          final esCambioUnidad = location == AppRoutes.cambioUnidadResidente;
           final esModuloProximamente =
               location.startsWith('/admin/modulos') &&
               !esGestionResidentes &&
               !esControlAcceso &&
               !esGastosComunes &&
-              !esRegistroConserjes;
+              !esRegistroConserjes &&
+              !esCambioUnidad;
 
           if (esRegistroConserjes &&
               rolActivo != Rol.administrador &&
@@ -307,6 +312,13 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
             child: GastosComunesScreen(usuario: usuario),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.cambioUnidadResidente,
+        builder: (context, state) => const AppTitle(
+          title: 'Cambio de unidad de residente',
+          child: CambioUnidadResidenteScreen(),
+        ),
       ),
       GoRoute(
         path: '${AppRoutes.adminModulos}/:id',

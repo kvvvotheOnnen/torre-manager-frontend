@@ -31,6 +31,14 @@ import 'features/auth/data/repositories/auth_repository_impl.dart';
 import 'features/auth/domain/usecases/login_usecase.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
+import 'features/cambio_unidad_residente/data/datasources/cambio_unidad_residente_remote_data_source.dart';
+import 'features/cambio_unidad_residente/data/repositories/cambio_unidad_residente_repository_impl.dart';
+import 'features/cambio_unidad_residente/domain/usecases/liberar_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/listar_historial_cambio_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/listar_ocupantes_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/listar_unidades_cambio_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/mover_residente_usecase.dart';
+import 'features/cambio_unidad_residente/presentation/bloc/cambio_unidad_residente_bloc.dart';
 import 'features/dashboard/data/datasources/dashboard_remote_data_source.dart';
 import 'features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'features/dashboard/domain/usecases/obtener_modulos_dashboard_usecase.dart';
@@ -218,6 +226,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final MarketplaceBloc _marketplaceBloc;
   late final ReservasBloc _reservasBloc;
   late final ControlAccesoBloc _controlAccesoBloc;
+  late final CambioUnidadResidenteBloc _cambioUnidadResidenteBloc;
   late final ComunicadosBloc _comunicadosBloc;
   late final RegistroResidenteBloc _registroResidenteBloc;
   late final NotificacionesBloc _notificacionesBloc;
@@ -533,6 +542,20 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       ),
     );
 
+    final cambioUnidadDataSource = CambioUnidadResidenteRemoteDataSource(
+      apiClient,
+    );
+    final cambioUnidadRepository = CambioUnidadResidenteRepositoryImpl(
+      cambioUnidadDataSource,
+    );
+    _cambioUnidadResidenteBloc = CambioUnidadResidenteBloc(
+      listarOcupantes: ListarOcupantesUseCase(cambioUnidadRepository),
+      listarUnidades: ListarUnidadesCambioUnidadUseCase(cambioUnidadRepository),
+      listarHistorial: ListarHistorialCambioUnidadUseCase(cambioUnidadRepository),
+      mover: MoverResidenteUseCase(cambioUnidadRepository),
+      liberar: LiberarUnidadUseCase(cambioUnidadRepository),
+    );
+
     final comunicadosDataSource = ComunicadosRemoteDataSource(apiClient);
     final comunicadosRepository = ComunicadosRepositoryImpl(
       comunicadosDataSource,
@@ -622,6 +645,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _marketplaceBloc.close();
     _reservasBloc.close();
     _controlAccesoBloc.close();
+    _cambioUnidadResidenteBloc.close();
     _comunicadosBloc.close();
     _notificacionesBloc.close();
     _miSolicitudResidenteBloc.close();
@@ -658,6 +682,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _marketplaceBloc),
         BlocProvider.value(value: _reservasBloc),
         BlocProvider.value(value: _controlAccesoBloc),
+        BlocProvider.value(value: _cambioUnidadResidenteBloc),
         BlocProvider.value(value: _comunicadosBloc),
         BlocProvider.value(value: _notificacionesBloc),
       ],

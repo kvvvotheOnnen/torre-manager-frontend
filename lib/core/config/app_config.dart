@@ -164,6 +164,16 @@ class AppConfig {
   static const String gastosComunesPagosAdminPath =
       '$gastosComunesAdminBasePath/pagos';
 
+  static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
+  static const String cambioUnidadOcupantesPath =
+      '$cambioUnidadBasePath/ocupantes';
+  static const String cambioUnidadUnidadesPath = '$cambioUnidadBasePath/unidades';
+  static const String cambioUnidadHistorialPath = '$cambioUnidadBasePath/historial';
+  static String cambioUnidadMoverPath(String vinculoId) =>
+      '$cambioUnidadBasePath/vinculos/${Uri.encodeComponent(vinculoId)}/mover';
+  static String cambioUnidadLiberarPath(String unidadId) =>
+      '$cambioUnidadBasePath/unidades/${Uri.encodeComponent(unidadId)}/liberar';
+
   static const String registroProyectosPath = '/api/registro/proyectos';
   static String registroUnidadesPath(String proyectoId) =>
       '$registroProyectosPath/${Uri.encodeComponent(proyectoId)}/unidades';
