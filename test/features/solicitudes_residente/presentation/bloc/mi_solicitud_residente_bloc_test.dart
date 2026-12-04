@@ -72,4 +72,27 @@ void main() {
     await esperado;
     await bloc.close();
   });
+
+  test('limpia la solicitud al cerrar sesión', () async {
+    final bloc = MiSolicitudResidenteBloc(
+      ListarMisSolicitudesUseCase(_FakeRepository()),
+    );
+
+    bloc.add(const MiSolicitudCargada());
+    await pumpEventQueue();
+    expect(bloc.state.ultima?.estado, EstadoSolicitud.pendiente);
+
+    final esperado = expectLater(
+      bloc.stream,
+      emits(
+        isA<MiSolicitudState>()
+            .having((s) => s.status, 'status', MiSolicitudStatus.inicial)
+            .having((s) => s.ultima, 'ultima', isNull),
+      ),
+    );
+
+    bloc.add(const MiSolicitudLimpiada());
+    await esperado;
+    await bloc.close();
+  });
 }

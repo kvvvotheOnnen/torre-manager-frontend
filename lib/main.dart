@@ -594,6 +594,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       }
       if (state is AuthUnauthenticated) {
         _funcionesDashboardBloc.add(const FuncionesInvalidadas());
+        _miSolicitudResidenteBloc.add(const MiSolicitudLimpiada());
       }
       if (state is AuthSuccess && state.usuario.rol != Rol.superadmin) {
         _tenantBloc.add(const TenantResuelto());
