@@ -3,10 +3,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/formato_telefono.dart';
 import '../../../../core/utils/formato_texto.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
+import '../../../../core/widgets/app_shell.dart';
+import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/glass_card.dart';
+import '../../../../core/widgets/section_header.dart';
+import '../../../../core/widgets/status_pill.dart';
+import '../../../../core/widgets/top_bar.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
+import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/solicitud_residente.dart';
 import '../bloc/solicitudes_residente_bloc.dart';
 import '../utils/solicitud_busqueda.dart';
@@ -45,278 +58,257 @@ class _GestionResidentesScreenState extends State<GestionResidentesScreen> {
     setState(() => _busqueda = '');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Gestión de residentes'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go(AppRoutes.dashboard),
-        ),
-      ),
-      body: BlocConsumer<SolicitudesResidenteBloc, SolicitudesResidenteState>(
-        listener: (context, state) {
-          final mensaje = state.mensaje;
-          if (mensaje == null) return;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(mensaje)));
-          context.read<SolicitudesResidenteBloc>().add(
-            const MensajeSolicitudesLimpiado(),
-          );
-        },
-        builder: (context, state) {
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: AppFieldWidth(
-                  child: TextField(
-                    controller: _busquedaController,
-                    onChanged: (value) => setState(() => _busqueda = value),
-                    decoration: InputDecoration(
-                      hintText:
-                          'Buscar por nombre, RUT, correo, teléfono, unidad...',
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _busqueda.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Limpiar búsqueda',
-                              icon: const Icon(Icons.clear),
-                              onPressed: _limpiarBusqueda,
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final esDesktop = constraints.maxWidth >= 900;
-
-                    if (!esDesktop) {
-                      return Column(
-                        children: [
-                          _SelectorVista(state: state),
-                          Expanded(
-                            child: _Contenido(
-                              state: state,
-                              busqueda: _busqueda,
-                              onLimpiarBusqueda: _limpiarBusqueda,
-                            ),
-                          ),
-                        ],
-                      );
-                    }
-
-                    return Row(
-                      children: [
-                        SizedBox(width: 260, child: _Sidebar(state: state)),
-                        const VerticalDivider(width: 1),
-                        Expanded(
-                          child: _Contenido(
-                            state: state,
-                            busqueda: _busqueda,
-                            onLimpiarBusqueda: _limpiarBusqueda,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.state});
-
-  final SolicitudesResidenteState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        _OpcionVista(
-          icono: Icons.pending_actions_outlined,
-          titulo: 'Pendientes',
-          cantidad: state.pendientes.length,
-          seleccionada: state.vista == VistaSolicitudes.pendientes,
-          onTap: () => _cambiarVista(context, VistaSolicitudes.pendientes),
-        ),
-        _OpcionVista(
-          icono: Icons.history,
-          titulo: 'Historial',
-          cantidad: state.historial.length,
-          seleccionada: state.vista == VistaSolicitudes.historial,
-          onTap: () => _cambiarVista(context, VistaSolicitudes.historial),
-        ),
-      ],
-    );
+  void _notificaciones() {
+    NotificacionesDialog.mostrar(context);
   }
 
-  void _cambiarVista(BuildContext context, VistaSolicitudes vista) {
+  void _cambiarVista(VistaSolicitudes vista) {
     context.read<SolicitudesResidenteBloc>().add(
       VistaSolicitudesCambiada(vista),
     );
   }
-}
-
-class _OpcionVista extends StatelessWidget {
-  const _OpcionVista({
-    required this.icono,
-    required this.titulo,
-    required this.cantidad,
-    required this.seleccionada,
-    required this.onTap,
-  });
-
-  final IconData icono;
-  final String titulo;
-  final int cantidad;
-  final bool seleccionada;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final auth = context.watch<AuthBloc>().state;
+    final usuario = auth is AuthSuccess ? auth.usuario : null;
 
-    return Card(
-      color: seleccionada ? theme.colorScheme.secondaryContainer : null,
-      child: ListTile(
-        leading: Icon(icono),
-        title: Text(titulo),
-        trailing: Badge(label: Text('$cantidad')),
-        onTap: onTap,
-      ),
+    if (usuario == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return BlocConsumer<SolicitudesResidenteBloc, SolicitudesResidenteState>(
+      listenWhen: (anterior, actual) =>
+          actual.mensaje != null && actual.mensaje != anterior.mensaje,
+      listener: (context, state) {
+        final mensaje = state.mensaje;
+        if (mensaje == null) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(mensaje)));
+        context.read<SolicitudesResidenteBloc>().add(
+          const MensajeSolicitudesLimpiado(),
+        );
+      },
+      builder: (context, state) {
+        final noLeidas = context.watch<NotificacionesBloc>().state.noLeidas;
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final esEscritorio = constraints.maxWidth >= 900;
+
+            return AppShell(
+              sections: _construirSecciones(state),
+              userName: usuario.nombre,
+              roleLabel: usuario.rol.name,
+              onLogout: () =>
+                  context.read<AuthBloc>().add(const LogoutRequested()),
+              topBar: AppTopBar(
+                greeting: 'Gestión de residentes',
+                avatarName: usuario.nombre,
+                roleLabel: usuario.rol.name,
+                compact: !esEscritorio,
+                showThemeToggle: !esEscritorio,
+                leading: IconButton(
+                  tooltip: 'Volver al panel',
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => context.go(AppRoutes.dashboard),
+                ),
+                notificationsCount: noLeidas,
+                onNotifications: _notificaciones,
+                onLogout: esEscritorio
+                    ? null
+                    : () =>
+                          context.read<AuthBloc>().add(const LogoutRequested()),
+              ),
+              body: _Contenido(
+                state: state,
+                busquedaController: _busquedaController,
+                busqueda: _busqueda,
+                onBusquedaCambiada: (value) =>
+                    setState(() => _busqueda = value),
+                onLimpiarBusqueda: _limpiarBusqueda,
+              ),
+            );
+          },
+        );
+      },
     );
   }
-}
 
-class _SelectorVista extends StatelessWidget {
-  const _SelectorVista({required this.state});
-
-  final SolicitudesResidenteState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: SegmentedButton<VistaSolicitudes>(
-        segments: [
-          ButtonSegment(
-            value: VistaSolicitudes.pendientes,
-            label: Text('Pendientes (${state.pendientes.length})'),
-            icon: const Icon(Icons.pending_actions_outlined),
-          ),
-          ButtonSegment(
-            value: VistaSolicitudes.historial,
-            label: Text('Historial (${state.historial.length})'),
-            icon: const Icon(Icons.history),
+  List<AppNavSection> _construirSecciones(SolicitudesResidenteState state) {
+    return [
+      AppNavSection(
+        title: 'Navegación',
+        items: [
+          AppNavItem(
+            label: 'Panel',
+            icon: Icons.space_dashboard_outlined,
+            onTap: () => context.go(AppRoutes.dashboard),
           ),
         ],
-        selected: {state.vista},
-        onSelectionChanged: (seleccion) {
-          context.read<SolicitudesResidenteBloc>().add(
-            VistaSolicitudesCambiada(seleccion.first),
-          );
-        },
       ),
-    );
+      AppNavSection(
+        title: 'Gestión de residentes',
+        subtitle: 'Solicitudes de ingreso del proyecto',
+        items: [
+          AppNavItem(
+            label: 'Pendientes',
+            icon: Icons.pending_actions_outlined,
+            selected: state.vista == VistaSolicitudes.pendientes,
+            onTap: () => _cambiarVista(VistaSolicitudes.pendientes),
+          ),
+          AppNavItem(
+            label: 'Historial',
+            icon: Icons.history_rounded,
+            selected: state.vista == VistaSolicitudes.historial,
+            onTap: () => _cambiarVista(VistaSolicitudes.historial),
+          ),
+        ],
+      ),
+    ];
   }
 }
 
 class _Contenido extends StatelessWidget {
   const _Contenido({
     required this.state,
+    required this.busquedaController,
     required this.busqueda,
+    required this.onBusquedaCambiada,
     required this.onLimpiarBusqueda,
   });
 
   final SolicitudesResidenteState state;
+  final TextEditingController busquedaController;
   final String busqueda;
+  final ValueChanged<String> onBusquedaCambiada;
   final VoidCallback onLimpiarBusqueda;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final esPendientes = state.vista == VistaSolicitudes.pendientes;
     final todas = esPendientes ? state.pendientes : state.historial;
     final solicitudes = todas
         .where((solicitud) => solicitudCoincide(solicitud, busqueda))
         .toList();
     final cargando = state.status == SolicitudesResidenteStatus.cargando;
+    final conError = state.status == SolicitudesResidenteStatus.error;
+
+    void refrescar() {
+      context.read<SolicitudesResidenteBloc>().add(
+        esPendientes
+            ? const SolicitudesPendientesSolicitadas()
+            : const HistorialSolicitudesSolicitado(),
+      );
+    }
+
+    final children = <Widget>[
+      SectionHeader(
+        title: esPendientes
+            ? 'Solicitudes pendientes'
+            : 'Historial de solicitudes',
+        subtitle: esPendientes
+            ? 'Nuevos residentes esperando aprobación o rechazo'
+            : 'Solicitudes decididas recientemente',
+        trailing: StatusPill(
+          label: esPendientes
+              ? '${todas.length} PENDIENTES'
+              : '${todas.length} REGISTROS',
+          color: p.accent,
+          compact: true,
+        ),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SectionHeader(
+              title: 'Buscar solicitudes',
+              subtitle: 'Nombre, RUT, correo, teléfono o unidad',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: busquedaController,
+              onChanged: onBusquedaCambiada,
+              decoration: InputDecoration(
+                hintText: 'Buscar por nombre, RUT, correo, teléfono, unidad...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: busqueda.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Limpiar búsqueda',
+                        icon: const Icon(Icons.clear_rounded),
+                        onPressed: onLimpiarBusqueda,
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.lg),
+    ];
 
     if (cargando && todas.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (state.status == SolicitudesResidenteStatus.error && todas.isEmpty) {
-      return _EstadoVacio(
-        icono: Icons.error_outline,
-        mensaje: state.mensaje ?? 'No fue posible cargar las solicitudes.',
-        accion: FilledButton.icon(
-          onPressed: () {
-            final bloc = context.read<SolicitudesResidenteBloc>();
-            bloc.add(
-              esPendientes
-                  ? const SolicitudesPendientesSolicitadas()
-                  : const HistorialSolicitudesSolicitado(),
-            );
-          },
-          icon: const Icon(Icons.refresh),
-          label: const Text('Reintentar'),
+      children.add(
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+          child: Center(child: CircularProgressIndicator()),
         ),
       );
-    }
-
-    if (todas.isEmpty) {
-      return _EstadoVacio(
-        icono: esPendientes ? Icons.inbox_outlined : Icons.history,
-        mensaje: esPendientes
-            ? 'No hay solicitudes pendientes.'
-            : 'Aún no hay solicitudes decididas.',
-      );
-    }
-
-    if (solicitudes.isEmpty) {
-      return _EstadoVacio(
-        icono: Icons.search_off,
-        mensaje: 'No hay solicitudes que coincidan con la búsqueda.',
-        accion: TextButton.icon(
-          onPressed: onLimpiarBusqueda,
-          icon: const Icon(Icons.clear),
-          label: const Text('Limpiar búsqueda'),
+    } else if (conError && todas.isEmpty) {
+      children.add(
+        AppEmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: 'No pudimos cargar las solicitudes',
+          message: state.mensaje ?? 'Revisa tu conexión e inténtalo de nuevo.',
+          actionLabel: 'Reintentar',
+          onAction: refrescar,
         ),
       );
-    }
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        final bloc = context.read<SolicitudesResidenteBloc>();
-        bloc.add(
-          esPendientes
-              ? const SolicitudesPendientesSolicitadas()
-              : const HistorialSolicitudesSolicitado(),
-        );
-      },
-      child: ListView.separated(
-        padding: appScrollPadding(context, padding: const EdgeInsets.all(16)),
-        itemCount: solicitudes.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final solicitud = solicitudes[index];
-          return _TarjetaSolicitud(
+    } else if (todas.isEmpty) {
+      children.add(
+        AppEmptyState(
+          icon: esPendientes ? Icons.inbox_outlined : Icons.history_rounded,
+          title: esPendientes
+              ? 'No hay solicitudes pendientes'
+              : 'Aún no hay solicitudes decididas',
+          message: esPendientes
+              ? 'Cuando un residente solicite ingreso aparecerá aquí.'
+              : 'Las solicitudes aprobadas o rechazadas se mostrarán aquí.',
+        ),
+      );
+    } else if (solicitudes.isEmpty) {
+      children.add(
+        AppEmptyState(
+          icon: Icons.search_off_rounded,
+          title: 'Sin resultados',
+          message: 'No hay solicitudes que coincidan con la búsqueda.',
+          actionLabel: 'Limpiar búsqueda',
+          actionIcon: Icons.clear_rounded,
+          onAction: onLimpiarBusqueda,
+        ),
+      );
+    } else {
+      children.addAll(
+        solicitudes.map(
+          (solicitud) => _TarjetaSolicitud(
             solicitud: solicitud,
             esPendiente: esPendientes,
-          );
-        },
+          ),
+        ),
+      );
+    }
+
+    return AppContent(
+      child: RefreshIndicator(
+        onRefresh: () async => refrescar(),
+        child: AppScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: children,
+        ),
       ),
     );
   }
@@ -330,136 +322,130 @@ class _TarjetaSolicitud extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final theme = Theme.of(context);
     final principal = solicitud.personaPrincipal;
+    final color = solicitud.estado.color(context);
+    final identificador = esPendiente
+        ? 'Solicitud de ingreso'
+        : 'Solicitud decidida';
 
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassCard(
         onTap: () => _abrirDetalle(context, solicitud),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Icon(
-                      esPendiente ? Icons.person_add_alt_1 : Icons.history,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: AppRadii.mdAll,
+                    border: Border.all(color: color.withValues(alpha: 0.25)),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          principal?.nombre ?? 'Sin persona principal',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                  child: Icon(solicitud.estado.icono, color: color),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        principal?.nombre ?? 'Sin persona principal',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                        Text(
-                          'RUT ${principal?.rut ?? '—'} · ${solicitud.unidad}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'RUT ${principal?.rut.orPlaceholder() ?? '—'} · '
+                        '${solicitud.unidad}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.inkMuted,
                         ),
-                      ],
-                    ),
-                  ),
-                  _EstadoChip(estado: solicitud.estado),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Chip(label: Text(solicitud.tipoSolicitud.name)),
-                  Chip(label: Text('${solicitud.personas.length} persona(s)')),
-                  Chip(label: Text(solicitud.agrupacion)),
-                ],
-              ),
-              if (solicitud.motivoRechazo != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Motivo: ${solicitud.motivoRechazo}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.sm),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      identificador,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: p.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    StatusPill(
+                      label: solicitud.estado.etiqueta,
+                      color: color,
+                      compact: true,
+                    ),
+                  ],
+                ),
               ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.lg,
+              runSpacing: AppSpacing.sm,
+              children: [
+                _dato(
+                  context,
+                  'Tipo',
+                  _etiquetaTipoSolicitud(solicitud.tipoSolicitud),
+                ),
+                _dato(context, 'Personas', '${solicitud.personas.length}'),
+                _dato(context, 'Agrupación', solicitud.agrupacion),
+                _dato(context, 'Solicitada', _fechaCorta(solicitud.createdAt)),
+                if (solicitud.solicitadoPorNombre != null)
+                  _dato(
+                    context,
+                    'Solicitada por',
+                    solicitud.solicitadoPorNombre!,
+                  ),
+              ],
+            ),
+            if (solicitud.motivoRechazo != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: p.danger.withValues(alpha: 0.08),
+                  borderRadius: AppRadii.smAll,
+                  border: Border.all(color: p.danger.withValues(alpha: 0.25)),
+                ),
+                child: Text(
+                  'Motivo: ${solicitud.motivoRechazo}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: p.danger),
+                ),
+              ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EstadoChip extends StatelessWidget {
-  const _EstadoChip({required this.estado});
-
-  final EstadoSolicitud estado;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (color, icono) = switch (estado) {
-      EstadoSolicitud.pendiente => (Colors.orange, Icons.schedule),
-      EstadoSolicitud.aprobada => (Colors.green, Icons.check_circle),
-      EstadoSolicitud.rechazada => (theme.colorScheme.error, Icons.cancel),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icono, size: 14, color: color),
-          const SizedBox(width: 4),
-          Text(
-            estado.name,
-            style: theme.textTheme.labelSmall?.copyWith(color: color),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EstadoVacio extends StatelessWidget {
-  const _EstadoVacio({required this.icono, required this.mensaje, this.accion});
-
-  final IconData icono;
-  final String mensaje;
-  final Widget? accion;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icono, size: 56, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 12),
-            Text(mensaje, textAlign: TextAlign.center),
-            if (accion != null) ...[const SizedBox(height: 16), accion!],
           ],
         ),
       ),
+    );
+  }
+
+  Widget _dato(BuildContext context, String label, String value) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: context.palette.inkMuted,
+          ),
+        ),
+        Text(value, style: theme.textTheme.bodySmall),
+      ],
     );
   }
 }
@@ -503,28 +489,56 @@ class _DetalleSolicitudDialogState extends State<_DetalleSolicitudDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final theme = Theme.of(context);
     final solicitud = widget.solicitud;
     final pendiente = solicitud.estado == EstadoSolicitud.pendiente;
+    final color = solicitud.estado.color(context);
 
     return AlertDialog(
       title: Text(
         'Solicitud de ${solicitud.personaPrincipal?.nombre ?? 'residente'}',
       ),
-      content: SizedBox(
-        width: 560,
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: SectionHeader(
+                      title: 'Resumen de la solicitud',
+                      subtitle: 'Datos generales del ingreso',
+                    ),
+                  ),
+                  StatusPill(
+                    label: solicitud.estado.etiqueta,
+                    color: color,
+                    compact: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
               _FilaDato(etiqueta: 'Unidad', valor: solicitud.unidad),
               _FilaDato(etiqueta: 'Agrupación', valor: solicitud.agrupacion),
-              _FilaDato(etiqueta: 'Tipo', valor: solicitud.tipoSolicitud.name),
-              _FilaDato(etiqueta: 'Estado', valor: solicitud.estado.name),
+              _FilaDato(
+                etiqueta: 'Tipo',
+                valor: _etiquetaTipoSolicitud(solicitud.tipoSolicitud),
+              ),
+              _FilaDato(
+                etiqueta: 'Origen',
+                valor: _etiquetaOrigenSolicitud(solicitud.origen),
+              ),
+              _FilaDato(
+                etiqueta: 'Solicitada',
+                valor: _fechaHora(solicitud.createdAt),
+              ),
               if (solicitud.solicitadoPorNombre != null)
                 _FilaDato(
-                  etiqueta: 'Solicitado por',
+                  etiqueta: 'Solicitada por',
                   valor: solicitud.solicitadoPorNombre!,
                 ),
               if (solicitud.decididoPorNombre != null)
@@ -532,66 +546,91 @@ class _DetalleSolicitudDialogState extends State<_DetalleSolicitudDialog> {
                   etiqueta: 'Decidido por',
                   valor: solicitud.decididoPorNombre!,
                 ),
+              if (solicitud.decididoAt != null)
+                _FilaDato(
+                  etiqueta: 'Decidida',
+                  valor: _fechaHora(solicitud.decididoAt),
+                ),
               if (solicitud.motivoRechazo != null)
-                _FilaDato(etiqueta: 'Motivo', valor: solicitud.motivoRechazo!),
-              const Divider(height: 24),
-              Text('Personas', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 8),
+                _FilaDato(
+                  etiqueta: 'Motivo',
+                  valor: solicitud.motivoRechazo!,
+                  color: p.danger,
+                ),
+              const SizedBox(height: AppSpacing.md),
+              SectionHeader(
+                title: 'Personas',
+                subtitle: '${solicitud.personas.length} registradas',
+              ),
+              const SizedBox(height: AppSpacing.sm),
               ...solicitud.personas.map(
-                (persona) => Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                persona.nombre,
-                                style: theme.textTheme.titleSmall,
+                (persona) => Container(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: p.surfaceAlt,
+                    borderRadius: AppRadii.mdAll,
+                    border: Border.all(color: p.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              persona.nombre,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            if (persona.esPrincipal)
-                              const Chip(label: Text('Principal')),
-                          ],
-                        ),
-                        _FilaDato(
-                          etiqueta: 'RUT',
-                          valor: persona.rut.orPlaceholder(),
-                        ),
-                        _FilaDato(
-                          etiqueta: 'Correo',
-                          valor: persona.email.orPlaceholder(),
-                        ),
-                        _FilaDato(
-                          etiqueta: 'Teléfono',
-                          valor: formatearTelefono(persona.telefono),
-                        ),
-                        _FilaDato(
-                          etiqueta: 'Emergencia',
-                          valor:
-                              '${persona.nombreEmergencia.orPlaceholder()} · '
-                              '${formatearTelefono(persona.telefonoEmergencia)}',
-                        ),
-                        _FilaDato(
-                          etiqueta: 'Vínculo',
-                          valor: persona.tipoVinculo,
-                        ),
-                      ],
-                    ),
+                          ),
+                          if (persona.esPrincipal)
+                            StatusPill(
+                              label: 'PRINCIPAL',
+                              color: p.primary,
+                              compact: true,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      _FilaDato(
+                        etiqueta: 'RUT',
+                        valor: persona.rut.orPlaceholder(),
+                      ),
+                      _FilaDato(
+                        etiqueta: 'Correo',
+                        valor: persona.email.orPlaceholder(),
+                      ),
+                      _FilaDato(
+                        etiqueta: 'Teléfono',
+                        valor: formatearTelefono(persona.telefono),
+                      ),
+                      _FilaDato(
+                        etiqueta: 'Emergencia',
+                        valor:
+                            '${persona.nombreEmergencia.orPlaceholder()} · '
+                            '${formatearTelefono(persona.telefonoEmergencia)}',
+                      ),
+                      _FilaDato(
+                        etiqueta: 'Vínculo',
+                        valor: persona.tipoVinculo,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const Divider(height: 24),
-              Text(
-                'Instalaciones de la unidad',
-                style: theme.textTheme.titleSmall,
+              const SizedBox(height: AppSpacing.md),
+              const SectionHeader(
+                title: 'Instalaciones de la unidad',
+                subtitle: 'Bodegas y estacionamientos asociados',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.sm),
               if (solicitud.instalaciones.isEmpty)
-                const Text('La unidad no tiene bodegas ni estacionamientos.')
+                Text(
+                  'La unidad no tiene bodegas ni estacionamientos.',
+                  style: theme.textTheme.bodySmall?.copyWith(color: p.inkMuted),
+                )
               else
                 ...solicitud.instalaciones.map(
                   (instalacion) => ListTile(
@@ -601,15 +640,17 @@ class _DetalleSolicitudDialogState extends State<_DetalleSolicitudDialog> {
                       instalacion.tipo == 'bodega'
                           ? Icons.warehouse_outlined
                           : Icons.local_parking_outlined,
+                      color: p.primary,
                     ),
                     title: Text(instalacion.identificador),
                     subtitle: Text(
-                      '${instalacion.tipo}${instalacion.asignacion != null ? ' · ${instalacion.asignacion}' : ''}',
+                      '${_capitalizar(instalacion.tipo)}'
+                      '${instalacion.asignacion != null ? ' · ${instalacion.asignacion}' : ''}',
                     ),
                   ),
                 ),
               if (_mostrarRechazo) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: _motivoController,
                   maxLength: 500,
@@ -647,9 +688,7 @@ class _DetalleSolicitudDialogState extends State<_DetalleSolicitudDialog> {
           ),
           FilledButton(
             onPressed: () => _rechazar(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: theme.colorScheme.error,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: p.danger),
             child: const Text('Rechazar'),
           ),
         ],
@@ -700,10 +739,11 @@ class _DetalleSolicitudDialogState extends State<_DetalleSolicitudDialog> {
 }
 
 class _FilaDato extends StatelessWidget {
-  const _FilaDato({required this.etiqueta, required this.valor});
+  const _FilaDato({required this.etiqueta, required this.valor, this.color});
 
   final String etiqueta;
   final String valor;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -718,14 +758,85 @@ class _FilaDato extends StatelessWidget {
             width: 120,
             child: Text(
               etiqueta,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: context.palette.inkMuted,
               ),
             ),
           ),
-          Expanded(child: Text(valor, style: theme.textTheme.bodyMedium)),
+          Expanded(
+            child: Text(
+              valor,
+              style: theme.textTheme.bodyMedium?.copyWith(color: color),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+extension _EstadoSolicitudUi on EstadoSolicitud {
+  String get etiqueta => switch (this) {
+    EstadoSolicitud.pendiente => 'PENDIENTE',
+    EstadoSolicitud.aprobada => 'APROBADA',
+    EstadoSolicitud.rechazada => 'RECHAZADA',
+  };
+
+  IconData get icono => switch (this) {
+    EstadoSolicitud.pendiente => Icons.schedule_rounded,
+    EstadoSolicitud.aprobada => Icons.check_circle_outline_rounded,
+    EstadoSolicitud.rechazada => Icons.cancel_outlined,
+  };
+
+  Color color(BuildContext context) => switch (this) {
+    EstadoSolicitud.pendiente => context.palette.accent,
+    EstadoSolicitud.aprobada => context.palette.success,
+    EstadoSolicitud.rechazada => context.palette.danger,
+  };
+}
+
+String _etiquetaTipoSolicitud(TipoSolicitud tipo) {
+  return switch (tipo) {
+    TipoSolicitud.propietario => 'Propietario',
+    TipoSolicitud.arrendatario => 'Arrendatario',
+    TipoSolicitud.residente => 'Residente',
+  };
+}
+
+String _etiquetaOrigenSolicitud(OrigenSolicitud origen) {
+  return switch (origen) {
+    OrigenSolicitud.autoregistro => 'Autoregistro',
+    OrigenSolicitud.conserje => 'Conserje',
+    OrigenSolicitud.administrador => 'Administrador',
+    OrigenSolicitud.importacion => 'Importación',
+    OrigenSolicitud.seeder => 'Seeder',
+  };
+}
+
+String _capitalizar(String texto) {
+  if (texto.isEmpty) return texto;
+  return '${texto[0].toUpperCase()}${texto.substring(1)}';
+}
+
+String _fechaCorta(String? raw) {
+  final fecha = _parseFecha(raw);
+  if (fecha == null) return raw ?? '';
+  final dia = fecha.day.toString().padLeft(2, '0');
+  final mes = fecha.month.toString().padLeft(2, '0');
+  return '$dia/$mes/${fecha.year}';
+}
+
+String _fechaHora(String? raw) {
+  final fecha = _parseFecha(raw);
+  if (fecha == null) return raw ?? '';
+  final dia = fecha.day.toString().padLeft(2, '0');
+  final mes = fecha.month.toString().padLeft(2, '0');
+  final hora = fecha.hour.toString().padLeft(2, '0');
+  final minuto = fecha.minute.toString().padLeft(2, '0');
+  return '$dia/$mes/${fecha.year} $hora:$minuto';
+}
+
+DateTime? _parseFecha(String? raw) {
+  if (raw == null || raw.isEmpty) return null;
+  return DateTime.tryParse(raw)?.toLocal();
 }
