@@ -141,12 +141,31 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   void _agregarTorre() {
+    if (_tipo == TipoCondominio.torres) {
+      final error = _primerErrorTorre();
+      if (error != null) {
+        HapticFeedback.mediumImpact();
+        setState(() => _expandirTorre(error.form));
+        _snack(error.mensaje);
+        return;
+      }
+    }
+
     HapticFeedback.selectionClick();
-    setState(
-      () => _torres.add(
-        _AgrupacionPisosForm(nombre: 'Torre ${_torres.length + 1}'),
-      ),
-    );
+    setState(() {
+      final colapsable = _tipo == TipoCondominio.torres;
+      if (colapsable) {
+        for (final torre in _torres) {
+          torre.expandido = false;
+        }
+      }
+      _torres.add(
+        _AgrupacionPisosForm(
+          nombre: 'Torre ${_torres.length + 1}',
+          expandido: colapsable,
+        ),
+      );
+    });
   }
 
   void _agregarManzana() {
@@ -347,6 +366,84 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         unidades >= 1;
   }
 
+  void _expandirTorre(_AgrupacionPisosForm form) {
+    for (final torre in _torres) {
+      torre.expandido = identical(torre, form);
+    }
+  }
+
+  ({String mensaje, _AgrupacionPisosForm form})? _primerErrorTorre() {
+    for (final form in _torres) {
+      final nombre = form.nombre.text.trim();
+
+      if (nombre.isEmpty) {
+        return (mensaje: 'Ingresa el nombre de la torre.', form: form);
+      }
+
+      final desde = int.tryParse(form.pisoDesde.text.trim());
+      final hasta = int.tryParse(form.pisoHasta.text.trim());
+
+      if (desde == null || hasta == null) {
+        return (
+          mensaje: 'Completa el rango de pisos de "$nombre".',
+          form: form,
+        );
+      }
+
+      if (hasta < desde) {
+        return (
+          mensaje:
+              'El piso hasta de "$nombre" debe ser mayor o igual al piso desde.',
+          form: form,
+        );
+      }
+
+      final unidades = int.tryParse(form.unidadesPorPiso.text.trim());
+
+      if (unidades == null || unidades < 1) {
+        return (
+          mensaje: 'Indica al menos una unidad por piso en "$nombre".',
+          form: form,
+        );
+      }
+
+      final errorExcepciones = _validarExcepcionesFormulario(form);
+
+      if (errorExcepciones != null) {
+        return (mensaje: errorExcepciones, form: form);
+      }
+    }
+
+    return null;
+  }
+
+  String _resumenTorre(_AgrupacionPisosForm form) {
+    final partes = <String>[];
+    final desde = form.pisoDesde.text.trim();
+    final hasta = form.pisoHasta.text.trim();
+
+    if (desde.isNotEmpty && hasta.isNotEmpty) {
+      partes.add('Pisos $desde-$hasta');
+    }
+
+    final unidades = form.unidadesPorPiso.text.trim();
+
+    if (unidades.isNotEmpty) {
+      partes.add('$unidades unid./piso');
+    }
+
+    if (form.excepciones.isNotEmpty) {
+      final cantidad = form.excepciones.length;
+      partes.add(
+        cantidad == 1
+            ? '1 piso con excepción'
+            : '$cantidad pisos con excepción',
+      );
+    }
+
+    return partes.isEmpty ? 'Sin datos' : partes.join(' · ');
+  }
+
   void _siguiente(ProyectoWizardState state) {
     FocusManager.instance.primaryFocus?.unfocus();
     switch (state.pasoActual) {
@@ -372,6 +469,14 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         _bloc.add(WizardTipoGuardado(_tipo!));
         return;
       case 2:
+        if (_tipo == TipoCondominio.torres) {
+          final errorTorre = _primerErrorTorre();
+          if (errorTorre != null) {
+            setState(() => _expandirTorre(errorTorre.form));
+            _snack(errorTorre.mensaje);
+            return;
+          }
+        }
         if (!(_formEstructuraKey.currentState?.validate() ?? false)) return;
         final errorExcepciones = _validarExcepcionesEstructura();
         if (errorExcepciones != null) {
@@ -774,10 +879,20 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           titulo: 'Torres / bloques',
           formularios: _torres,
           permiteExcepciones: true,
+          colapsable: true,
           onAgregar: _agregarTorre,
           onQuitar: (index) {
             HapticFeedback.selectionClick();
-            setState(() => _torres.removeAt(index).dispose());
+            setState(() {
+              final eraExpandida = _torres[index].expandido;
+              _torres.removeAt(index).dispose();
+              if (eraExpandida && _torres.isNotEmpty) {
+                for (final torre in _torres) {
+                  torre.expandido = false;
+                }
+                _torres.last.expandido = true;
+              }
+            });
           },
         );
       case TipoCondominio.casas:
@@ -813,6 +928,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     required String titulo,
     required List<_AgrupacionPisosForm> formularios,
     bool permiteExcepciones = false,
+    bool colapsable = false,
     required VoidCallback onAgregar,
     required void Function(int) onQuitar,
   }) {
@@ -828,18 +944,33 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           ),
         ],
       ),
-      ...List.generate(
-        formularios.length,
-        (index) => _cardPisos(
+      ...List.generate(formularios.length, (index) {
+        final form = formularios[index];
+
+        return _cardPisos(
           null,
-          formularios[index],
+          form,
           onQuitar: formularios.length > 1 ? () => onQuitar(index) : null,
           permiteExcepciones: permiteExcepciones,
-          baseUnidades: permiteExcepciones
-              ? formularios[index].nombre.text.trim()
+          baseUnidades: permiteExcepciones ? form.nombre.text.trim() : null,
+          expandido: colapsable ? form.expandido : null,
+          resumen: colapsable ? _resumenTorre(form) : null,
+          onToggle: colapsable
+              ? () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    final abrir = !form.expandido;
+                    if (abrir) {
+                      for (final torre in formularios) {
+                        torre.expandido = false;
+                      }
+                    }
+                    form.expandido = abrir;
+                  });
+                }
               : null,
-        ),
-      ),
+        );
+      }),
     ];
   }
 
@@ -1086,101 +1217,156 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     VoidCallback? onQuitar,
     bool permiteExcepciones = false,
     String? baseUnidades,
+    bool? expandido,
+    String? resumen,
+    VoidCallback? onToggle,
   }) {
+    final colapsable = onToggle != null;
+    final abierto = !colapsable || (expandido ?? true);
+    final nombre = form.nombre.text.trim();
+
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (titulo != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  titulo,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (colapsable)
+            InkWell(
+              onTap: onToggle,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Icon(abierto ? Icons.expand_less : Icons.expand_more),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nombre.isEmpty ? 'Torre sin nombre' : nombre,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (!abierto && resumen != null)
+                            Text(
+                              resumen,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (onQuitar != null)
+                      IconButton(
+                        tooltip: 'Eliminar torre',
+                        onPressed: onQuitar,
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                  ],
                 ),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: form.nombre,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre (ej. Torre A)',
-                      isDense: true,
-                    ),
-                    validator: (value) =>
-                        (value?.trim().isEmpty ?? true) ? 'Requerido' : null,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                if (onQuitar != null)
-                  IconButton(
-                    onPressed: onQuitar,
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-              ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: form.pisoDesde,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Piso desde',
-                      isDense: true,
+          if (abierto)
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, colapsable ? 0 : 12, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (titulo != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        titulo,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
-                    validator: (value) =>
-                        int.tryParse(value ?? '') == null ? 'Inválido' : null,
-                    onChanged: (_) => setState(() {}),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.nombre,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre (ej. Torre A)',
+                            isDense: true,
+                          ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Requerido'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      if (onQuitar != null && !colapsable)
+                        IconButton(
+                          onPressed: onQuitar,
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    controller: form.pisoHasta,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Piso hasta',
-                      isDense: true,
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.pisoDesde,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Piso desde',
+                            isDense: true,
+                          ),
+                          validator: (value) =>
+                              int.tryParse(value ?? '') == null
+                              ? 'Inválido'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.pisoHasta,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Piso hasta',
+                            isDense: true,
+                          ),
+                          validator: (value) =>
+                              int.tryParse(value ?? '') == null
+                              ? 'Inválido'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.unidadesPorPiso,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                          decoration: const InputDecoration(
+                            labelText: 'Unid./piso',
+                            isDense: true,
+                          ),
+                          validator: (value) =>
+                              (int.tryParse(value ?? '') ?? 0) < 1
+                              ? 'Mín. 1'
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (permiteExcepciones)
+                    _seccionExcepciones(
+                      form,
+                      baseUnidades ?? form.nombre.text.trim(),
                     ),
-                    validator: (value) =>
-                        int.tryParse(value ?? '') == null ? 'Inválido' : null,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    controller: form.unidadesPorPiso,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) =>
-                        FocusManager.instance.primaryFocus?.unfocus(),
-                    decoration: const InputDecoration(
-                      labelText: 'Unid./piso',
-                      isDense: true,
-                    ),
-                    validator: (value) =>
-                        (int.tryParse(value ?? '') ?? 0) < 1 ? 'Mín. 1' : null,
-                  ),
-                ),
-              ],
-            ),
-            if (permiteExcepciones)
-              _seccionExcepciones(
-                form,
-                baseUnidades ?? form.nombre.text.trim(),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -1925,6 +2111,7 @@ class _AgrupacionPisosForm {
     String pisoDesde = '1',
     String pisoHasta = '1',
     String unidadesPorPiso = '4',
+    this.expandido = true,
   }) : nombre = TextEditingController(text: nombre),
        pisoDesde = TextEditingController(text: pisoDesde),
        pisoHasta = TextEditingController(text: pisoHasta),
@@ -1935,6 +2122,7 @@ class _AgrupacionPisosForm {
   final TextEditingController pisoHasta;
   final TextEditingController unidadesPorPiso;
   final List<_PisoExcepcionForm> excepciones = [];
+  bool expandido;
 
   DefinicionAgrupacion toDefinicion(TipoAgrupacion tipo) {
     return DefinicionAgrupacion(
