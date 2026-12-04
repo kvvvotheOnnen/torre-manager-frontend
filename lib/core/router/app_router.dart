@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/domain/entities/usuario.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/asistente/presentation/screens/asistente_admin_screen.dart';
 import '../../features/asistente/presentation/screens/asistente_screen.dart';
@@ -80,6 +81,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
   return GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: _AuthStateListenable(authBloc, tenantBloc),
+    errorBuilder: (context, state) => AppTitle(
+      title: 'Pantalla no disponible',
+      child: _RutaErrorScreen(ubicacion: state.uri.toString()),
+    ),
     redirect: (context, state) {
       final authState = authBloc.state;
       final tenantState = tenantBloc.state;
@@ -105,9 +110,28 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final rolActivo = rol == Rol.superadmin
               ? rol
               : (tenantState.rolActivo ?? rol);
-          if (isSplash || isLogin || isRegistro) return AppRoutes.dashboard;
 
           if (isPagoResultado) return null;
+
+          if (isSplash || isLogin || isRegistro) {
+            if (rol == Rol.superadmin) return AppRoutes.dashboard;
+
+            switch (tenantState.status) {
+              case TenantStatus.inicial:
+              case TenantStatus.cargando:
+                return isSplash ? null : AppRoutes.splash;
+              case TenantStatus.seleccionPendiente:
+                return AppRoutes.selectorProyecto;
+              case TenantStatus.sinProyectos:
+                if (rolActivo == Rol.residente ||
+                    rolActivo == Rol.propietario) {
+                  return AppRoutes.solicitudPendiente;
+                }
+                return AppRoutes.dashboard;
+              case TenantStatus.listo:
+                return AppRoutes.dashboard;
+            }
+          }
 
           final esSolicitudPendiente = location == AppRoutes.solicitudPendiente;
 
@@ -437,6 +461,67 @@ Usuario _usuarioDesdeBloc(BuildContext context) {
   final state = context.read<AuthBloc>().state;
   if (state is AuthSuccess) return state.usuario;
   throw StateError('Usuario no autenticado.');
+}
+
+class _RutaErrorScreen extends StatelessWidget {
+  const _RutaErrorScreen({required this.ubicacion});
+
+  final String ubicacion;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.explore_off_rounded, size: 64, color: p.primary),
+                const SizedBox(height: 16),
+                Text(
+                  'No pudimos abrir esta pantalla',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'La dirección solicitada no está disponible o el flujo de '
+                  'navegación se interrumpió.\n\n$ubicacion',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: p.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(const LogoutRequested()),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Volver al inicio de sesión'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.dashboard),
+                  child: const Text('Ir al panel'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SplashScreen extends StatelessWidget {
