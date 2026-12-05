@@ -4,6 +4,7 @@ class Empleado extends Equatable {
   const Empleado({
     required this.id,
     required this.nombreCompleto,
+    required this.ocupacion,
     required this.rut,
     required this.telefono,
     required this.telefonoEmergencia,
@@ -14,6 +15,7 @@ class Empleado extends Equatable {
 
   final String id;
   final String nombreCompleto;
+  final String ocupacion;
   final String rut;
   final String telefono;
   final String telefonoEmergencia;
@@ -27,6 +29,7 @@ class Empleado extends Equatable {
   List<Object?> get props => [
     id,
     nombreCompleto,
+    ocupacion,
     rut,
     telefono,
     telefonoEmergencia,

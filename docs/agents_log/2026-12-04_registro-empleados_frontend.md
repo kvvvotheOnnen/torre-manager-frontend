@@ -25,8 +25,9 @@ aparecía en el dashboard del administrador, pero abría la pantalla de
   - Historial con altas, cambios de sueldo y eliminaciones, incluyendo usuario y
     fecha.
   - Estados de carga, error y vacío con `AppEmptyState`.
-- Formulario de alta de trabajador con nombre, RUT validado, teléfono y teléfono
-  de emergencia.
+- Formulario de alta de trabajador con nombre, ocupación, RUT validado, teléfono
+  y teléfono de emergencia.
+- Se dejó un único botón centrado para agregar trabajadores.
 - `EmpleadosBloc` con carga, alta, actualización de sueldo, eliminación, cambio
   de vista y mensajes.
 - Endpoints agregados en `AppConfig`.

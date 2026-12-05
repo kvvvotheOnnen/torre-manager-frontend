@@ -38,6 +38,7 @@ class _FakeRepository implements EmpleadosRepository {
   @override
   Future<Either<Failure, Empleado>> crear({
     required String nombreCompleto,
+    required String ocupacion,
     required String rut,
     required String telefono,
     required String telefonoEmergencia,
@@ -49,6 +50,7 @@ class _FakeRepository implements EmpleadosRepository {
     final empleado = Empleado(
       id: '$_secuencia',
       nombreCompleto: nombreCompleto,
+      ocupacion: ocupacion,
       rut: rut,
       telefono: telefono,
       telefonoEmergencia: telefonoEmergencia,
@@ -87,6 +89,7 @@ class _FakeRepository implements EmpleadosRepository {
     final actualizado = Empleado(
       id: anterior.id,
       nombreCompleto: anterior.nombreCompleto,
+      ocupacion: anterior.ocupacion,
       rut: anterior.rut,
       telefono: anterior.telefono,
       telefonoEmergencia: anterior.telefonoEmergencia,
@@ -186,6 +189,7 @@ void main() {
     bloc.add(
       const CrearEmpleadoSolicitado(
         nombreCompleto: 'María Pérez',
+        ocupacion: 'Personal de limpieza',
         rut: '12345678-5',
         telefono: '999999999',
         telefonoEmergencia: '888888888',
@@ -224,6 +228,7 @@ void main() {
     bloc.add(
       const CrearEmpleadoSolicitado(
         nombreCompleto: 'María Pérez',
+        ocupacion: 'Personal de limpieza',
         rut: '12345678-5',
         telefono: '999999999',
         telefonoEmergencia: '888888888',
@@ -273,6 +278,7 @@ void main() {
     bloc.add(
       const CrearEmpleadoSolicitado(
         nombreCompleto: 'María Pérez',
+        ocupacion: 'Personal de limpieza',
         rut: '12345678-5',
         telefono: '999999999',
         telefonoEmergencia: '888888888',

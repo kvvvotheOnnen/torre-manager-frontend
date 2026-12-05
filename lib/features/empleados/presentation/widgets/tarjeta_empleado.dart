@@ -153,6 +153,7 @@ class _TarjetaEmpleadoState extends State<TarjetaEmpleado> {
                         spacing: AppSpacing.lg,
                         runSpacing: AppSpacing.xs,
                         children: [
+                          _dato(context, 'Ocupación', empleado.ocupacion),
                           _dato(
                             context,
                             'Teléfono',

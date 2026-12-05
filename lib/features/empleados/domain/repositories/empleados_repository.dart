@@ -9,6 +9,7 @@ abstract interface class EmpleadosRepository {
 
   Future<Either<Failure, Empleado>> crear({
     required String nombreCompleto,
+    required String ocupacion,
     required String rut,
     required String telefono,
     required String telefonoEmergencia,

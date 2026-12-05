@@ -4,6 +4,7 @@ class EmpleadoDto {
   const EmpleadoDto({
     required this.id,
     required this.nombreCompleto,
+    required this.ocupacion,
     required this.rut,
     required this.telefono,
     required this.telefonoEmergencia,
@@ -16,6 +17,7 @@ class EmpleadoDto {
     return EmpleadoDto(
       id: '${json['id'] ?? ''}',
       nombreCompleto: '${json['nombre_completo'] ?? ''}',
+      ocupacion: '${json['ocupacion'] ?? ''}',
       rut: '${json['rut'] ?? ''}',
       telefono: '${json['telefono'] ?? ''}',
       telefonoEmergencia: '${json['telefono_emergencia'] ?? ''}',
@@ -27,6 +29,7 @@ class EmpleadoDto {
 
   final String id;
   final String nombreCompleto;
+  final String ocupacion;
   final String rut;
   final String telefono;
   final String telefonoEmergencia;
@@ -38,6 +41,7 @@ class EmpleadoDto {
     return Empleado(
       id: id,
       nombreCompleto: nombreCompleto,
+      ocupacion: ocupacion,
       rut: rut,
       telefono: telefono,
       telefonoEmergencia: telefonoEmergencia,

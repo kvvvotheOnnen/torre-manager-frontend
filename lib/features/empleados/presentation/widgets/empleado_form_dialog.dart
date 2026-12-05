@@ -6,12 +6,14 @@ import '../../../../core/utils/rut_validator.dart';
 class DatosEmpleado {
   const DatosEmpleado({
     required this.nombreCompleto,
+    required this.ocupacion,
     required this.rut,
     required this.telefono,
     required this.telefonoEmergencia,
   });
 
   final String nombreCompleto;
+  final String ocupacion;
   final String rut;
   final String telefono;
   final String telefonoEmergencia;
@@ -34,6 +36,7 @@ class EmpleadoFormDialog extends StatefulWidget {
 class _EmpleadoFormDialogState extends State<EmpleadoFormDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nombre = TextEditingController();
+  final _ocupacion = TextEditingController();
   final _rut = TextEditingController();
   final _telefono = TextEditingController();
   final _telefonoEmergencia = TextEditingController();
@@ -41,6 +44,7 @@ class _EmpleadoFormDialogState extends State<EmpleadoFormDialog> {
   @override
   void dispose() {
     _nombre.dispose();
+    _ocupacion.dispose();
     _rut.dispose();
     _telefono.dispose();
     _telefonoEmergencia.dispose();
@@ -53,6 +57,7 @@ class _EmpleadoFormDialogState extends State<EmpleadoFormDialog> {
     Navigator.of(context).pop(
       DatosEmpleado(
         nombreCompleto: _nombre.text.trim(),
+        ocupacion: _ocupacion.text.trim(),
         rut: RutValidator.formatear(_rut.text),
         telefono: _telefono.text.trim(),
         telefonoEmergencia: _telefonoEmergencia.text.trim(),
@@ -94,6 +99,19 @@ class _EmpleadoFormDialogState extends State<EmpleadoFormDialog> {
                   ),
                   validator: (valor) => (valor == null || valor.trim().isEmpty)
                       ? 'Ingresa el nombre completo.'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _ocupacion,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Ocupación *',
+                    hintText: 'Ej. Personal de limpieza',
+                  ),
+                  validator: (valor) => (valor == null || valor.trim().isEmpty)
+                      ? 'Ingresa la ocupación.'
                       : null,
                 ),
                 const SizedBox(height: 12),

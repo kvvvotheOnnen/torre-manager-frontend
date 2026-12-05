@@ -35,12 +35,14 @@ final class VistaEmpleadosCambiada extends EmpleadosEvent {
 final class CrearEmpleadoSolicitado extends EmpleadosEvent {
   const CrearEmpleadoSolicitado({
     required this.nombreCompleto,
+    required this.ocupacion,
     required this.rut,
     required this.telefono,
     required this.telefonoEmergencia,
   });
 
   final String nombreCompleto;
+  final String ocupacion;
   final String rut;
   final String telefono;
   final String telefonoEmergencia;
@@ -48,6 +50,7 @@ final class CrearEmpleadoSolicitado extends EmpleadosEvent {
   @override
   List<Object?> get props => [
     nombreCompleto,
+    ocupacion,
     rut,
     telefono,
     telefonoEmergencia,
@@ -216,6 +219,7 @@ class EmpleadosBloc extends Bloc<EmpleadosEvent, EmpleadosState> {
 
     final result = await _crear(
       nombreCompleto: event.nombreCompleto,
+      ocupacion: event.ocupacion,
       rut: event.rut,
       telefono: event.telefono,
       telefonoEmergencia: event.telefonoEmergencia,

@@ -37,6 +37,7 @@ class EmpleadosRemoteDataSource {
 
   Future<EmpleadoDto> crear({
     required String nombreCompleto,
+    required String ocupacion,
     required String rut,
     required String telefono,
     required String telefonoEmergencia,
@@ -45,6 +46,7 @@ class EmpleadosRemoteDataSource {
       AppConfig.empleadosPath,
       data: {
         'nombre_completo': nombreCompleto,
+        'ocupacion': ocupacion,
         'rut': rut,
         'telefono': telefono,
         'telefono_emergencia': telefonoEmergencia,

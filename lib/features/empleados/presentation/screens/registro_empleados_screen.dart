@@ -53,6 +53,7 @@ class _RegistroEmpleadosScreenState extends State<RegistroEmpleadosScreen> {
     context.read<EmpleadosBloc>().add(
       CrearEmpleadoSolicitado(
         nombreCompleto: datos.nombreCompleto,
+        ocupacion: datos.ocupacion,
         rut: datos.rut,
         telefono: datos.telefono,
         telefonoEmergencia: datos.telefonoEmergencia,
@@ -207,7 +208,10 @@ class _RegistroEmpleadosScreenState extends State<RegistroEmpleadosScreen> {
         subtitle:
             '${state.empleados.length} trabajadores · Personal de aseo, '
             'jardinería y otros servicios',
-        trailing: FilledButton.icon(
+      ),
+      const SizedBox(height: AppSpacing.lg),
+      Center(
+        child: FilledButton.icon(
           onPressed: state.ocupado ? null : _abrirFormulario,
           icon: const Icon(Icons.add_rounded),
           label: const Text('Agregar trabajador'),
@@ -245,10 +249,9 @@ class _RegistroEmpleadosScreenState extends State<RegistroEmpleadosScreen> {
         AppEmptyState(
           icon: Icons.cleaning_services_outlined,
           title: 'Aún no hay trabajadores registrados',
-          message: 'Agrega al personal de aseo, jardinería u otros empleados del recinto.',
-          actionLabel: 'Agregar trabajador',
-          actionIcon: Icons.add_rounded,
-          onAction: _abrirFormulario,
+          message:
+              'Agrega al personal de aseo, jardinería u otros empleados del '
+              'recinto con el botón superior.',
         ),
       );
       return children;

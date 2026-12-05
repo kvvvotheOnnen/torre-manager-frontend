@@ -6,6 +6,7 @@ import 'package:torre_manager_frontend/features/empleados/presentation/widgets/t
 const _empleado = Empleado(
   id: '1',
   nombreCompleto: 'María Pérez',
+  ocupacion: 'Personal de limpieza',
   rut: '12345678-5',
   telefono: '999999999',
   telefonoEmergencia: '888888888',
@@ -54,6 +55,7 @@ void main() {
     const conSueldo = Empleado(
       id: '1',
       nombreCompleto: 'María Pérez',
+      ocupacion: 'Personal de limpieza',
       rut: '12345678-5',
       telefono: '999999999',
       telefonoEmergencia: '888888888',
@@ -62,6 +64,7 @@ void main() {
 
     await tester.pumpWidget(_app(conSueldo, onSueldo: (_) {}));
 
+    expect(find.text('Personal de limpieza'), findsOneWidget);
     expect(find.text('\$600.000'), findsOneWidget);
     expect(find.text('Editar sueldo'), findsOneWidget);
 

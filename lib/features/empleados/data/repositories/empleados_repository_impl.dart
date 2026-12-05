@@ -43,6 +43,7 @@ class EmpleadosRepositoryImpl implements EmpleadosRepository {
   @override
   Future<Either<Failure, Empleado>> crear({
     required String nombreCompleto,
+    required String ocupacion,
     required String rut,
     required String telefono,
     required String telefonoEmergencia,
@@ -50,6 +51,7 @@ class EmpleadosRepositoryImpl implements EmpleadosRepository {
     try {
       final dto = await _remoteDataSource.crear(
         nombreCompleto: nombreCompleto,
+        ocupacion: ocupacion,
         rut: rut,
         telefono: telefono,
         telefonoEmergencia: telefonoEmergencia,

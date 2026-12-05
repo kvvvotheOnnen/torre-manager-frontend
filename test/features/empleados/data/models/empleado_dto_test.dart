@@ -8,6 +8,7 @@ void main() {
     final dto = EmpleadoDto.fromJson(const {
       'id': 7,
       'nombre_completo': 'María Pérez',
+      'ocupacion': 'Personal de limpieza',
       'rut': '12345678-5',
       'telefono': '+56 9 1234 5678',
       'telefono_emergencia': '+56 9 8765 4321',
@@ -20,6 +21,7 @@ void main() {
 
     expect(empleado.id, '7');
     expect(empleado.nombreCompleto, 'María Pérez');
+    expect(empleado.ocupacion, 'Personal de limpieza');
     expect(empleado.sueldoBruto, isNull);
     expect(empleado.tieneSueldo, isFalse);
     expect(empleado.creadoEn, isNotNull);
@@ -29,6 +31,7 @@ void main() {
     final dto = EmpleadoDto.fromJson(const {
       'id': 7,
       'nombre_completo': 'María Pérez',
+      'ocupacion': 'Personal de limpieza',
       'rut': '12345678-5',
       'telefono': '999999999',
       'telefono_emergencia': '888888888',
