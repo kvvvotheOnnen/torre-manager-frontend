@@ -58,6 +58,11 @@ class AppConfig {
   static const String serviciosPath = '/api/servicios';
   static String servicioPath(String id) =>
       '$serviciosPath/${Uri.encodeComponent(id)}';
+  static const String empleadosPath = '/api/empleados';
+  static const String empleadosHistorialPath = '$empleadosPath/historial';
+  static String empleadoPath(String id) =>
+      '$empleadosPath/${Uri.encodeComponent(id)}';
+  static String empleadoSueldoPath(String id) => '${empleadoPath(id)}/sueldo';
   static const String marketplaceBasePath = '/api/marketplace';
   static const String marketplacePublicacionesPath =
       '$marketplaceBasePath/publicaciones';

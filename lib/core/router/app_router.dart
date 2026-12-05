@@ -24,6 +24,7 @@ import '../../features/reservas/presentation/screens/reservas_screen.dart';
 import '../../features/alertas_noticias/presentation/screens/alertas_noticias_screen.dart';
 import '../../features/conserjes/presentation/screens/registro_conserjes_screen.dart';
 import '../../features/control_acceso/presentation/screens/control_acceso_screen.dart';
+import '../../features/empleados/presentation/screens/registro_empleados_screen.dart';
 import '../../features/notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../features/servicios/presentation/screens/servicios_screen.dart';
 import '../../features/infraestructura/presentation/screens/infraestructura_screen.dart';
@@ -68,6 +69,7 @@ class AppRoutes {
       '/admin/modulos/cambio_unidad_residente';
   static const String controlAcceso = '/admin/modulos/control_acceso';
   static const String registroConserjes = '/admin/modulos/registro_conserjes';
+  static const String registroEmpleados = '/admin/modulos/registro_empleados';
   static String adminModulo(String id) =>
       '$adminModulos/${Uri.encodeComponent(id)}';
   static const String superadminProyectos = '/superadmin/proyectos';
@@ -146,6 +148,7 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final esControlAcceso = location == AppRoutes.controlAcceso;
           final esGastosComunes = location == AppRoutes.gastosComunes;
           final esRegistroConserjes = location == AppRoutes.registroConserjes;
+          final esRegistroEmpleados = location == AppRoutes.registroEmpleados;
           final esCambioUnidad = location == AppRoutes.cambioUnidadResidente;
           final esModuloProximamente =
               location.startsWith('/admin/modulos') &&
@@ -153,6 +156,7 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
               !esControlAcceso &&
               !esGastosComunes &&
               !esRegistroConserjes &&
+              !esRegistroEmpleados &&
               !esCambioUnidad;
 
           if (esRegistroConserjes &&
@@ -323,6 +327,13 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
         builder: (context, state) => const AppTitle(
           title: 'Registro de conserjes',
           child: RegistroConserjesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.registroEmpleados,
+        builder: (context, state) => const AppTitle(
+          title: 'Registro de otros empleados',
+          child: RegistroEmpleadosScreen(),
         ),
       ),
       GoRoute(

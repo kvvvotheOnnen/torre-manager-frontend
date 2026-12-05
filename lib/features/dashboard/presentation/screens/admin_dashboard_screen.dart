@@ -520,6 +520,10 @@ String _rutaPara(ModuloDashboard modulo) {
     return AppRoutes.reservas;
   }
 
+  if (modulo.id == 'registro_empleados') {
+    return AppRoutes.registroEmpleados;
+  }
+
   return AppRoutes.adminModulo(modulo.id);
 }
 

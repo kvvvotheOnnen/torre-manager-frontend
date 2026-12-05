@@ -109,6 +109,14 @@ import 'features/solicitudes_residente/domain/usecases/rechazar_solicitud_usecas
 import 'features/solicitudes_residente/presentation/bloc/mi_solicitud_residente_bloc.dart';
 import 'features/solicitudes_residente/presentation/bloc/solicitudes_residente_bloc.dart';
 import 'features/superadmin/presentation/bloc/superadmin_bloc.dart';
+import 'features/empleados/data/datasources/empleados_remote_data_source.dart';
+import 'features/empleados/data/repositories/empleados_repository_impl.dart';
+import 'features/empleados/domain/usecases/actualizar_sueldo_empleado_usecase.dart';
+import 'features/empleados/domain/usecases/crear_empleado_usecase.dart';
+import 'features/empleados/domain/usecases/eliminar_empleado_usecase.dart';
+import 'features/empleados/domain/usecases/listar_empleados_usecase.dart';
+import 'features/empleados/domain/usecases/listar_historial_empleados_usecase.dart';
+import 'features/empleados/presentation/bloc/empleados_bloc.dart';
 import 'features/servicios/data/datasources/servicios_remote_data_source.dart';
 import 'features/servicios/data/repositories/servicios_repository_impl.dart';
 import 'features/servicios/domain/usecases/actualizar_trabajador_usecase.dart';
@@ -222,6 +230,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final SolicitudesResidenteBloc _solicitudesResidenteBloc;
   late final MiSolicitudResidenteBloc _miSolicitudResidenteBloc;
   late final ServiciosBloc _serviciosBloc;
+  late final EmpleadosBloc _empleadosBloc;
   late final ConserjesBloc _conserjesBloc;
   late final MarketplaceBloc _marketplaceBloc;
   late final ReservasBloc _reservasBloc;
@@ -465,6 +474,16 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       eliminar: EliminarTrabajadorUseCase(serviciosRepository),
     );
 
+    final empleadosDataSource = EmpleadosRemoteDataSource(apiClient);
+    final empleadosRepository = EmpleadosRepositoryImpl(empleadosDataSource);
+    _empleadosBloc = EmpleadosBloc(
+      listar: ListarEmpleadosUseCase(empleadosRepository),
+      crear: CrearEmpleadoUseCase(empleadosRepository),
+      actualizarSueldo: ActualizarSueldoEmpleadoUseCase(empleadosRepository),
+      eliminar: EliminarEmpleadoUseCase(empleadosRepository),
+      listarHistorial: ListarHistorialEmpleadosUseCase(empleadosRepository),
+    );
+
     final conserjesDataSource = ConserjesRemoteDataSource(apiClient);
     final conserjesRepository = ConserjesRepositoryImpl(conserjesDataSource);
     _conserjesBloc = ConserjesBloc(
@@ -642,6 +661,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _solicitudesResidenteBloc.close();
     _funcionesDashboardBloc.close();
     _serviciosBloc.close();
+    _empleadosBloc.close();
     _conserjesBloc.close();
     _marketplaceBloc.close();
     _reservasBloc.close();
@@ -679,6 +699,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _registroResidenteBloc),
         BlocProvider.value(value: _funcionesDashboardBloc),
         BlocProvider.value(value: _serviciosBloc),
+        BlocProvider.value(value: _empleadosBloc),
         BlocProvider.value(value: _conserjesBloc),
         BlocProvider.value(value: _marketplaceBloc),
         BlocProvider.value(value: _reservasBloc),
