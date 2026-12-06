@@ -5,6 +5,7 @@ IconData iconoDeFuncion(String nombre) {
   return switch (nombre) {
     'badge' => Icons.badge_outlined,
     'campaign' => Icons.campaign_outlined,
+    'cleaning' => Icons.cleaning_services_outlined,
     'domain' => Icons.domain_outlined,
     'event' => Icons.event_available_outlined,
     'handyman' => Icons.handyman_outlined,

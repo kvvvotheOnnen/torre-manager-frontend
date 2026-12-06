@@ -141,6 +141,7 @@ String rutaAdminModulo(ModuloDashboard modulo) {
     'control_acceso' => AppRoutes.controlAcceso,
     'registro_conserjes' => AppRoutes.registroConserjes,
     'cambio_unidad_residente' => AppRoutes.cambioUnidadResidente,
+    'registro_empleados' => AppRoutes.registroEmpleados,
     'asistente_ia_admin' => AppRoutes.adminAsistente,
     _ => AppRoutes.adminModulo(modulo.id),
   };

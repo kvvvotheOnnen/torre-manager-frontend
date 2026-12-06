@@ -37,6 +37,8 @@ void abrirFuncionDashboard(BuildContext context, FuncionDashboard funcion) {
       context.push(AppRoutes.solicitudesResidente);
     case AppRoutes.registroConserjes:
       context.push(AppRoutes.registroConserjes);
+    case AppRoutes.registroEmpleados:
+      context.push(AppRoutes.registroEmpleados);
     case AppRoutes.residenteGastos:
       context.push(
         AppRoutes.residenteGastos,
