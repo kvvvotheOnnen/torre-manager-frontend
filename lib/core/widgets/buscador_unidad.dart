@@ -20,6 +20,7 @@ class BuscadorUnidad<T> extends StatefulWidget {
     this.emptyMessage = 'Sin coincidencias',
     this.loadingMessage = 'Cargando unidades...',
     this.contadorSuffix = 'unidades cargadas',
+    this.mostrarContador = true,
   });
 
   final List<T> items;
@@ -34,6 +35,7 @@ class BuscadorUnidad<T> extends StatefulWidget {
   final String emptyMessage;
   final String loadingMessage;
   final String contadorSuffix;
+  final bool mostrarContador;
 
   @override
   State<BuscadorUnidad<T>> createState() => _BuscadorUnidadState<T>();
@@ -236,17 +238,18 @@ class _BuscadorUnidadState<T> extends State<BuscadorUnidad<T>> {
             },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(
-            widget.items.isEmpty
-                ? widget.loadingMessage
-                : '${widget.items.length} ${widget.contadorSuffix}',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: widget.items.isEmpty ? Colors.orange : Colors.green,
+        if (widget.mostrarContador || widget.items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              widget.items.isEmpty
+                  ? widget.loadingMessage
+                  : '${widget.items.length} ${widget.contadorSuffix}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: widget.items.isEmpty ? Colors.orange : Colors.green,
+              ),
             ),
           ),
-        ),
       ],
     );
   }

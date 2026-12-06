@@ -28,6 +28,8 @@ import '../widgets/publicacion_detalle_dialog.dart';
 import '../widgets/publicacion_form_dialog.dart';
 import '../widgets/rechazar_solicitud_dialog.dart';
 
+const _altoContenidoTarjeta = 225.0;
+
 class MarketplaceScreen extends StatefulWidget {
   const MarketplaceScreen({super.key});
 
@@ -515,6 +517,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                   (constraints.maxWidth -
                                       (columnas - 1) * AppSpacing.md) /
                                   columnas;
+                              final altoTarjeta =
+                                  ancho * 3 / 4 + _altoContenidoTarjeta;
 
                               return Wrap(
                                 spacing: AppSpacing.md,
@@ -524,6 +528,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                       in state.publicacionesVisibles)
                                     SizedBox(
                                       width: ancho,
+                                      height: altoTarjeta,
                                       child: PublicacionCard(
                                         publicacion: publicacion,
                                         procesando:

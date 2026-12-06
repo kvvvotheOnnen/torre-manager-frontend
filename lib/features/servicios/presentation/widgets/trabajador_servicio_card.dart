@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/glass_card.dart';
@@ -32,10 +34,7 @@ class TrabajadorServicioCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: _Imagen(trabajador: trabajador),
-            ),
+            AspectRatio(aspectRatio: 1, child: _Imagen(trabajador: trabajador)),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -142,14 +141,43 @@ class _Imagen extends StatelessWidget {
       return _sinImagen(colores);
     }
 
+    final fotoUrl = trabajador.fotoUrl!;
+
     return ColoredBox(
       color: colores.surfaceContainerHighest,
-      child: Image.network(
-        trabajador.fotoUrl!,
-        fit: BoxFit.cover,
-        loadingBuilder: (context, child, progreso) =>
-            progreso == null ? child : _sinImagen(colores),
-        errorBuilder: (context, error, stackTrace) => _sinImagen(colores),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRect(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Image.network(
+                fotoUrl,
+                fit: BoxFit.cover,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          const ColoredBox(color: Color(0x73000000)),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Image.network(
+              fotoUrl,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+              loadingBuilder: (context, child, progreso) {
+                if (progreso == null) return child;
+                return const Center(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                );
+              },
+              errorBuilder: (context, error, stackTrace) => _sinImagen(colores),
+            ),
+          ),
+        ],
       ),
     );
   }

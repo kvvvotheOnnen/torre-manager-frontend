@@ -28,7 +28,6 @@ class ReservaCrearDialog {
     required EspacioReservable espacio,
     required DateTime fecha,
     required List<UnidadReservable> unidades,
-    required TerminosReserva? terminos,
     required String nombreUsuario,
   }) {
     return showDialog<DatosNuevaReserva>(
@@ -38,7 +37,6 @@ class ReservaCrearDialog {
         espacio: espacio,
         fecha: fecha,
         unidades: unidades,
-        terminos: terminos,
         nombreUsuario: nombreUsuario,
       ),
     );
@@ -50,14 +48,12 @@ class _ReservaCrearForm extends StatefulWidget {
     required this.espacio,
     required this.fecha,
     required this.unidades,
-    required this.terminos,
     required this.nombreUsuario,
   });
 
   final EspacioReservable espacio;
   final DateTime fecha;
   final List<UnidadReservable> unidades;
-  final TerminosReserva? terminos;
   final String nombreUsuario;
 
   @override
@@ -76,6 +72,9 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
   void initState() {
     super.initState();
     _responsable = TextEditingController(text: widget.nombreUsuario);
+    if (widget.unidades.length == 1) {
+      _unidad = widget.unidades.first;
+    }
   }
 
   @override
@@ -88,14 +87,6 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
 
   void _enviar() {
     if (!_formKey.currentState!.validate()) return;
-    if (!_acepta || widget.terminos == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Debes aceptar los términos y condiciones.'),
-        ),
-      );
-      return;
-    }
 
     Navigator.of(context).pop(
       DatosNuevaReserva(
@@ -104,32 +95,6 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
         motivo: _motivo.text.trim(),
         nombreResponsable: _responsable.text.trim(),
         aceptaTerminos: _acepta,
-      ),
-    );
-  }
-
-  Future<void> _verTerminos() async {
-    final terminos = widget.terminos;
-    if (terminos == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Términos y condiciones'),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              terminos.texto,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cerrar'),
-          ),
-        ],
       ),
     );
   }
@@ -157,14 +122,6 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                 Text(
                   'Reservar ${widget.espacio.nombre}',
                   style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'La reserva cubre el día completo. Capacidad máxima: '
-                  '${widget.espacio.capacidad} personas.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: p.inkMuted),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 if (sinUnidades)
@@ -220,6 +177,18 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                     return null;
                   },
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.xs,
+                    left: AppSpacing.xs,
+                  ),
+                  child: Text(
+                    'La reserva cubre el día completo. Capacidad máxima: '
+                    '${widget.espacio.capacidad} personas.',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: p.inkMuted),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 TextFormField(
                   controller: _responsable,
@@ -246,38 +215,59 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                     alignLabelWithHint: true,
                     prefixIcon: Icon(Icons.notes_rounded),
                   ),
-                  validator: (valor) =>
-                      (valor?.trim().isEmpty ?? true)
-                          ? 'Ingresa el motivo de la reserva.'
-                          : null,
+                  validator: (valor) => (valor?.trim().isEmpty ?? true)
+                      ? 'Ingresa el motivo de la reserva.'
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                Container(
-                  decoration: BoxDecoration(
-                    color: p.surfaceAlt,
-                    borderRadius: AppRadii.mdAll,
-                    border: Border.all(color: p.border),
-                  ),
-                  child: CheckboxListTile(
-                    value: _acepta,
-                    onChanged: widget.terminos == null
-                        ? null
-                        : (valor) => setState(() => _acepta = valor ?? false),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: const Text(
-                      'Acepto los términos y condiciones de la reserva.',
-                    ),
-                    subtitle: widget.terminos == null
-                        ? const Text('No fue posible cargar los términos.')
-                        : TextButton(
-                            onPressed: _verTerminos,
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              alignment: Alignment.centerLeft,
+                FormField<bool>(
+                  initialValue: _acepta,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: (valor) => valor == true
+                      ? null
+                      : 'Debes aceptar las condiciones de reserva.',
+                  builder: (field) {
+                    final tieneError = field.hasError;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Material(
+                          color: p.surfaceAlt,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadii.mdAll,
+                            side: BorderSide(
+                              color: tieneError ? p.danger : p.border,
                             ),
-                            child: const Text('Leer términos y condiciones'),
                           ),
-                  ),
+                          clipBehavior: Clip.antiAlias,
+                          child: CheckboxListTile(
+                            value: field.value ?? false,
+                            onChanged: (valor) {
+                              final aceptado = valor ?? false;
+                              setState(() => _acepta = aceptado);
+                              field.didChange(aceptado);
+                            },
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: const Text(
+                              'Acepto las condiciones de reserva.',
+                            ),
+                          ),
+                        ),
+                        if (tieneError)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: 6,
+                              left: AppSpacing.md,
+                            ),
+                            child: Text(
+                              field.errorText!,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: p.danger),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Row(

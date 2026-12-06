@@ -100,99 +100,98 @@ class ComunicadoCard extends StatelessWidget {
     final theme = Theme.of(context);
     final borde = Border.all(color: p.danger.withValues(alpha: 0.4));
 
-    return ClipRRect(
-      borderRadius: AppRadii.lgAll,
-      child: Container(
-        decoration: BoxDecoration(
-          color: p.danger.withValues(alpha: p.isDark ? 0.13 : 0.07),
-          border: borde,
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: Container(width: 4, color: p.danger),
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: p.danger.withValues(alpha: p.isDark ? 0.13 : 0.07),
+        borderRadius: AppRadii.lgAll,
+        border: borde,
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(width: 4, color: p.danger),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.sm,
+              AppSpacing.md,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.md,
-                AppSpacing.sm,
-                AppSpacing.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    StatusPill(
+                      label: 'URGENTE',
+                      color: p.danger,
+                      icon: Icons.warning_amber_rounded,
+                      compact: true,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        '${haceCuantoComunicado(comunicado.creadoEn)} · '
+                        '${comunicado.destinatariosEtiqueta}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.inkMuted,
+                        ),
+                      ),
+                    ),
+                    if (onOcultar != null)
+                      IconButton(
+                        tooltip: 'Ocultar durante esta sesión',
+                        onPressed: onOcultar,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: p.danger,
+                        ),
+                      ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      StatusPill(
-                        label: 'URGENTE',
-                        color: p.danger,
-                        icon: Icons.warning_amber_rounded,
-                        compact: true,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Flexible(
-                        child: Text(
-                          '${haceCuantoComunicado(comunicado.creadoEn)} · '
-                          '${comunicado.destinatariosEtiqueta}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: p.inkMuted,
-                          ),
+                      Text(
+                        comunicado.titulo,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (onOcultar != null)
-                        IconButton(
-                          tooltip: 'Ocultar durante esta sesión',
-                          onPressed: onOcultar,
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 20,
-                            color: p.danger,
-                          ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        comunicado.mensaje,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: p.ink,
+                          height: 1.45,
                         ),
+                      ),
+                      if (comunicado.tieneAdjunto) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        _Adjunto(
+                          nombre:
+                              comunicado.archivoNombre ?? 'Documento adjunto',
+                          onAbrir: onVerAdjunto,
+                          color: p.danger,
+                        ),
+                      ],
                     ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          comunicado.titulo,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          comunicado.mensaje,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: p.ink,
-                            height: 1.45,
-                          ),
-                        ),
-                        if (comunicado.tieneAdjunto) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          _Adjunto(
-                            nombre:
-                                comunicado.archivoNombre ?? 'Documento adjunto',
-                            onAbrir: onVerAdjunto,
-                            color: p.danger,
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
