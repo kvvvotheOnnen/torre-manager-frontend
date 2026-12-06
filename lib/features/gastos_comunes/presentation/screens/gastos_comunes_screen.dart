@@ -14,6 +14,7 @@ import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../widgets/configuracion_gasto_comun_view.dart';
@@ -51,7 +52,11 @@ class _GastosComunesScreenState extends State<GastosComunesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final sections = _construirSecciones();
+    final sections = seccionesAdmin(
+      context,
+      location: GoRouterState.of(context).matchedLocation,
+      extras: _construirSecciones(),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -89,16 +94,6 @@ class _GastosComunesScreenState extends State<GastosComunesScreen> {
 
   List<AppNavSection> _construirSecciones() {
     return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
       AppNavSection(
         title: 'Gastos comunes',
         subtitle: 'Administración del gasto común',

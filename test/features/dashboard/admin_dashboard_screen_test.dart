@@ -154,11 +154,13 @@ const _usuario = Usuario(
   rol: Rol.administrador,
 );
 
-Future<({
-  TenantBloc tenantBloc,
-  ModulosDashboardBloc modulosBloc,
-  NotificacionesBloc notificacionesBloc,
-})>
+Future<
+  ({
+    TenantBloc tenantBloc,
+    ModulosDashboardBloc modulosBloc,
+    NotificacionesBloc notificacionesBloc,
+  })
+>
 _crearBlocs() async {
   final tenantBloc = TenantBloc(
     listarMisProyectosUseCase: ListarMisProyectosUseCase(
@@ -251,8 +253,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Bienvenido, Admin Demo'), findsOneWidget);
+    expect(find.text('NAVEGACIÓN'), findsOneWidget);
     expect(find.text('MÓDULOS DEL PROYECTO'), findsOneWidget);
     expect(find.text('MÓDULOS GENERALES'), findsOneWidget);
+    expect(find.text('Gestión de reservas'), findsOneWidget);
     expect(find.text('Infraestructura'), findsNothing);
     expect(find.text('Paquetería'), findsWidgets);
     expect(find.text('Instalaciones extra'), findsWidgets);

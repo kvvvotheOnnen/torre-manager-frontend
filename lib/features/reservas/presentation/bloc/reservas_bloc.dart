@@ -49,10 +49,6 @@ final class EspacioReservaSeleccionado extends ReservasEvent {
   final EspacioReservable espacio;
 }
 
-final class CalendarioReservaCerrado extends ReservasEvent {
-  const CalendarioReservaCerrado();
-}
-
 final class PeriodoReservaCambiado extends ReservasEvent {
   const PeriodoReservaCambiado({required this.anio, required this.mes});
 
@@ -167,7 +163,6 @@ class ReservasState extends Equatable {
     List<UnidadReservable>? unidades,
     TerminosReserva? terminos,
     CalendarioEspacio? calendario,
-    bool limpiarCalendario = false,
     int? anio,
     int? mes,
     bool? cargandoCalendario,
@@ -187,7 +182,7 @@ class ReservasState extends Equatable {
       reservasGestion: reservasGestion ?? this.reservasGestion,
       unidades: unidades ?? this.unidades,
       terminos: terminos ?? this.terminos,
-      calendario: limpiarCalendario ? null : (calendario ?? this.calendario),
+      calendario: calendario ?? this.calendario,
       anio: anio ?? this.anio,
       mes: mes ?? this.mes,
       cargandoCalendario: cargandoCalendario ?? this.cargandoCalendario,
@@ -248,7 +243,6 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     on<ReservasSolicitadas>(_cargar);
     on<VistaReservasCambiada>(_cambiarVista);
     on<EspacioReservaSeleccionado>(_seleccionarEspacio);
-    on<CalendarioReservaCerrado>(_cerrarCalendario);
     on<PeriodoReservaCambiado>(_cambiarPeriodo);
     on<MesReservaMovido>(_moverMes);
     on<ReservaCreadaSolicitada>(_crearReserva);
@@ -284,9 +278,7 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
         puedeSolicitar: event.puedeSolicitar,
         anio: state.anio == 0 ? ahora.year : state.anio,
         mes: state.mes == 0 ? ahora.month : state.mes,
-        vista: event.puedeSolicitar
-            ? state.vista
-            : ReservasVista.gestion,
+        vista: event.puedeSolicitar ? state.vista : ReservasVista.gestion,
       ),
     );
 
@@ -321,14 +313,19 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
         mensaje: error,
       ),
     );
+
+    await _abrirCalendarioInicial(emit);
   }
 
-  void _cambiarVista(
+  Future<void> _cambiarVista(
     VistaReservasCambiada event,
     Emitter<ReservasState> emit,
-  ) {
+  ) async {
     if (state.vista == event.vista) return;
     emit(state.copyWith(vista: event.vista));
+    if (event.vista == ReservasVista.espacios) {
+      await _abrirCalendarioInicial(emit);
+    }
   }
 
   Future<void> _seleccionarEspacio(
@@ -347,13 +344,6 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       ),
     );
     await _cargarCalendario(event.espacio, emit);
-  }
-
-  void _cerrarCalendario(
-    CalendarioReservaCerrado event,
-    Emitter<ReservasState> emit,
-  ) {
-    emit(state.copyWith(limpiarCalendario: true));
   }
 
   Future<void> _cambiarPeriodo(
@@ -396,10 +386,7 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     );
     resultado.fold(
       (failure) => emit(
-        state.copyWith(
-          cargandoCalendario: false,
-          mensaje: failure.message,
-        ),
+        state.copyWith(cargandoCalendario: false, mensaje: failure.message),
       ),
       (calendario) => emit(
         state.copyWith(
@@ -427,15 +414,10 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       aceptaTerminos: event.aceptaTerminos,
     );
 
-    final reserva = resultado.fold<Reserva?>(
-      (failure) {
-        emit(
-          state.copyWith(creando: false, mensaje: failure.message),
-        );
-        return null;
-      },
-      (reserva) => reserva,
-    );
+    final reserva = resultado.fold<Reserva?>((failure) {
+      emit(state.copyWith(creando: false, mensaje: failure.message));
+      return null;
+    }, (reserva) => reserva);
 
     if (reserva == null) return;
 
@@ -481,15 +463,10 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     emit(state.copyWith(procesandoId: event.id, limpiarMensaje: true));
     final resultado = await _cancelar(event.id);
 
-    final reserva = resultado.fold<Reserva?>(
-      (failure) {
-        emit(
-          state.copyWith(limpiarProcesando: true, mensaje: failure.message),
-        );
-        return null;
-      },
-      (reserva) => reserva,
-    );
+    final reserva = resultado.fold<Reserva?>((failure) {
+      emit(state.copyWith(limpiarProcesando: true, mensaje: failure.message));
+      return null;
+    }, (reserva) => reserva);
 
     if (reserva == null) return;
 
@@ -509,15 +486,10 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     Either<Failure, Reserva> resultado,
     String mensaje,
   ) async {
-    final reserva = resultado.fold<Reserva?>(
-      (failure) {
-        emit(
-          state.copyWith(limpiarProcesando: true, mensaje: failure.message),
-        );
-        return null;
-      },
-      (reserva) => reserva,
-    );
+    final reserva = resultado.fold<Reserva?>((failure) {
+      emit(state.copyWith(limpiarProcesando: true, mensaje: failure.message));
+      return null;
+    }, (reserva) => reserva);
 
     if (reserva == null) return;
 
@@ -561,6 +533,21 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       ),
     );
     await _refrescarCalendarioActual(emit);
+    await _abrirCalendarioInicial(emit);
+  }
+
+  Future<void> _abrirCalendarioInicial(Emitter<ReservasState> emit) async {
+    if (!state.puedeSolicitar ||
+        state.vista != ReservasVista.espacios ||
+        state.calendario != null ||
+        state.espacios.isEmpty) {
+      return;
+    }
+
+    await _seleccionarEspacio(
+      EspacioReservaSeleccionado(state.espacios.first),
+      emit,
+    );
   }
 
   Future<void> _refrescarCalendarioActual(Emitter<ReservasState> emit) async {

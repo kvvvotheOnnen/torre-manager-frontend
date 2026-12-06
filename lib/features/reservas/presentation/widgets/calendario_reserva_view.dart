@@ -11,23 +11,25 @@ class CalendarioReservaView extends StatelessWidget {
   const CalendarioReservaView({
     super.key,
     required this.calendario,
+    required this.espacios,
     required this.anio,
     required this.mes,
     required this.cargando,
     required this.puedeSolicitar,
-    required this.onCerrar,
     required this.onMesMovido,
     required this.onPeriodoCambiado,
     required this.onDiaDisponible,
     required this.onDiaReservado,
+    this.onEspacioCambiado,
   });
 
   final CalendarioEspacio? calendario;
+  final List<EspacioReservable> espacios;
   final int anio;
   final int mes;
   final bool cargando;
   final bool puedeSolicitar;
-  final VoidCallback onCerrar;
+  final ValueChanged<EspacioReservable>? onEspacioCambiado;
   final ValueChanged<int> onMesMovido;
   final void Function(int anio, int mes) onPeriodoCambiado;
   final ValueChanged<DateTime> onDiaDisponible;
@@ -37,37 +39,35 @@ class CalendarioReservaView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final datos = calendario;
-    final periodoActual = datos != null && datos.anio == anio && datos.mes == mes;
+    final periodoActual =
+        datos != null && datos.anio == anio && datos.mes == mes;
     final espacio = datos?.espacio;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            IconButton(
-              tooltip: 'Volver a los espacios',
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: onCerrar,
-            ),
-            const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    espacio?.nombre ?? 'Calendario',
-                    style: Theme.of(context).textTheme.headlineSmall,
+                  _SelectorEspacio(
+                    espacio: espacio,
+                    espacios: espacios,
+                    onChanged: onEspacioCambiado,
                   ),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     'Reserva por día completo',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: p.inkMuted),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: p.inkMuted),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: AppSpacing.sm),
             FilledButton.tonalIcon(
               onPressed: puedeSolicitar
                   ? () => onPeriodoCambiado(
@@ -125,12 +125,77 @@ class CalendarioReservaView extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Toca un día disponible para solicitar la reserva.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: p.inkMuted),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: p.inkMuted),
           ),
         ],
       ],
+    );
+  }
+}
+
+class _SelectorEspacio extends StatelessWidget {
+  const _SelectorEspacio({
+    required this.espacio,
+    required this.espacios,
+    this.onChanged,
+  });
+
+  final EspacioReservable? espacio;
+  final List<EspacioReservable> espacios;
+  final ValueChanged<EspacioReservable>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final actual = espacio;
+    if (actual == null) {
+      return Text(
+        'Calendario',
+        style: Theme.of(context).textTheme.headlineSmall,
+      );
+    }
+
+    final puedeCambiar =
+        espacios.length > 1 &&
+        onChanged != null &&
+        espacios.any((item) => item.id == actual.id);
+
+    if (!puedeCambiar) {
+      return Text(
+        actual.nombre,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.headlineSmall,
+      );
+    }
+
+    final valorActual = espacios.firstWhere((item) => item.id == actual.id);
+
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<EspacioReservable>(
+        value: valorActual,
+        isExpanded: true,
+        isDense: true,
+        borderRadius: AppRadii.mdAll,
+        style: Theme.of(context).textTheme.headlineSmall,
+        icon: const Icon(Icons.expand_more_rounded),
+        items: [
+          for (final item in espacios)
+            DropdownMenuItem(
+              value: item,
+              child: Text(
+                item.nombre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: (seleccionado) {
+          if (seleccionado != null && seleccionado.id != valorActual.id) {
+            onChanged!(seleccionado);
+          }
+        },
+      ),
     );
   }
 }
@@ -197,9 +262,10 @@ class _SelectorAnio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actual = DateTime.now().year;
-    final anios = <int>{for (var y = actual - 1; y <= actual + 2; y++) y, anio}
-        .toList()
-      ..sort();
+    final anios = <int>{
+      for (var y = actual - 1; y <= actual + 2; y++) y,
+      anio,
+    }.toList()..sort();
 
     return _ContenedorSelector(
       child: DropdownButtonHideUnderline(
@@ -261,9 +327,7 @@ class _GrillaCalendario extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final porDia = {
-      for (final dia in calendario.dias) dia.fecha.day: dia,
-    };
+    final porDia = {for (final dia in calendario.dias) dia.fecha.day: dia};
     final totalDias = diasDelMes(calendario.anio, calendario.mes);
     final vacios = espaciosAntesDelMes(calendario.anio, calendario.mes);
 
@@ -277,10 +341,8 @@ class _GrillaCalendario extends StatelessWidget {
                 child: Center(
                   child: Text(
                     dia,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: p.inkMuted,
-                      letterSpacing: 1,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: p.inkMuted, letterSpacing: 1),
                   ),
                 ),
               ),
@@ -383,10 +445,8 @@ class _CeldaDia extends StatelessWidget {
                   children: [
                     Text(
                       '${dato.fecha.day}',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: texto,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(color: texto, fontWeight: FontWeight.w700),
                     ),
                     const Spacer(),
                     if (!disponible)
@@ -407,10 +467,8 @@ class _CeldaDia extends StatelessWidget {
                         : 'Ocupado',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: Colors.white,
-                      fontSize: 9,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: Colors.white, fontSize: 9),
                   ),
               ],
             ),

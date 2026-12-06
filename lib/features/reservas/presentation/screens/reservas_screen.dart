@@ -17,11 +17,11 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../dashboard/presentation/widgets/icono_funcion.dart';
 import '../../domain/entities/reserva.dart';
 import '../bloc/reservas_bloc.dart';
 import '../widgets/calendario_reserva_view.dart';
-import '../widgets/espacio_reserva_card.dart';
 import '../widgets/mini_calendario_solicitudes.dart';
 import '../widgets/rechazar_reserva_dialog.dart';
 import '../widgets/reserva_card.dart';
@@ -102,8 +102,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
     return state.funciones.any(
       (funcion) =>
-          funcion.id == 'reservas_gestionar' ||
-          funcion.puede('gestionar'),
+          funcion.id == 'reservas_gestionar' || funcion.puede('gestionar'),
     );
   }
 
@@ -153,7 +152,6 @@ class _ReservasScreenState extends State<ReservasScreen> {
       espacio: espacio,
       fecha: fecha,
       unidades: state.unidades,
-      terminos: state.terminos,
       nombreUsuario: _nombreUsuario(),
     );
 
@@ -188,9 +186,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
     switch (accion) {
       case AccionReservaDetalle.aprobar:
-        context.read<ReservasBloc>().add(
-          ReservaAprobarSolicitada(reserva.id),
-        );
+        context.read<ReservasBloc>().add(ReservaAprobarSolicitada(reserva.id));
       case AccionReservaDetalle.rechazar:
         final motivo = await RechazarReservaDialog.mostrar(
           context,
@@ -203,9 +199,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
       case AccionReservaDetalle.cancelar:
         final confirmado = await _confirmarCancelacion(reserva);
         if (!mounted || !confirmado) return;
-        context.read<ReservasBloc>().add(
-          ReservaCancelarSolicitada(reserva.id),
-        );
+        context.read<ReservasBloc>().add(ReservaCancelarSolicitada(reserva.id));
     }
   }
 
@@ -241,7 +235,9 @@ class _ReservasScreenState extends State<ReservasScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funcionesState = context.watch<FuncionesDashboardBloc>().state;
     final location = GoRouterState.of(context).matchedLocation;
-    final secciones = _construirSecciones(location, funcionesState.funciones);
+    final secciones = usuario?.rol == Rol.administrador
+        ? seccionesAdmin(context, location: location)
+        : _construirSecciones(location, funcionesState.funciones);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -250,8 +246,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
           sections: secciones,
           userName: usuario?.nombre ?? '',
           roleLabel: usuario?.rol.name ?? '',
-          onLogout: () =>
-              context.read<AuthBloc>().add(const LogoutRequested()),
+          onLogout: () => context.read<AuthBloc>().add(const LogoutRequested()),
           topBar: AppTopBar(
             greeting: _saludo(),
             avatarName: usuario?.nombre ?? '',
@@ -265,9 +260,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
             ),
             onLogout: esEscritorio
                 ? null
-                : () => context.read<AuthBloc>().add(
-                    const LogoutRequested(),
-                  ),
+                : () => context.read<AuthBloc>().add(const LogoutRequested()),
           ),
           body: BlocListener<FuncionesDashboardBloc, FuncionesDashboardState>(
             listenWhen: (anterior, actual) =>
@@ -321,37 +314,6 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
     return BlocBuilder<ReservasBloc, ReservasState>(
       builder: (context, state) {
-        if (state.calendario != null) {
-          return AppContent(
-            child: AppScrollView(
-              children: [
-                CalendarioReservaView(
-                  calendario: state.calendario,
-                  anio: state.anio,
-                  mes: state.mes,
-                  cargando: state.cargandoCalendario,
-                  puedeSolicitar: _puedeSolicitar,
-                  onCerrar: () => context.read<ReservasBloc>().add(
-                    const CalendarioReservaCerrado(),
-                  ),
-                  onMesMovido: (delta) => context.read<ReservasBloc>().add(
-                    MesReservaMovido(delta),
-                  ),
-                  onPeriodoCambiado: (anio, mes) =>
-                      context.read<ReservasBloc>().add(
-                        PeriodoReservaCambiado(anio: anio, mes: mes),
-                      ),
-                  onDiaDisponible: _crearReserva,
-                  onDiaReservado: (dia) {
-                    final reserva = dia.reserva;
-                    if (reserva != null) _abrirDetalle(reserva);
-                  },
-                ),
-              ],
-            ),
-          );
-        }
-
         return AppContent(
           child: RefreshIndicator(
             onRefresh: () async {
@@ -409,7 +371,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
       children: [
         if (_puedeSolicitar)
           _BotonVista(
-            icono: Icons.grid_view_outlined,
+            icono: Icons.calendar_month_outlined,
             etiqueta: 'Reservar',
             activo: state.vista == ReservasVista.espacios,
             onPressed: () => context.read<ReservasBloc>().add(
@@ -433,11 +395,8 @@ class _ReservasScreenState extends State<ReservasScreen> {
             activo:
                 state.vista == ReservasVista.gestion &&
                 _seccionGestion == _SeccionGestion.solicitudes,
-            onPressed: () => _abrirSeccion(
-              context,
-              state,
-              _SeccionGestion.solicitudes,
-            ),
+            onPressed: () =>
+                _abrirSeccion(context, state, _SeccionGestion.solicitudes),
           ),
           _BotonVista(
             icono: Icons.history_rounded,
@@ -446,11 +405,8 @@ class _ReservasScreenState extends State<ReservasScreen> {
             activo:
                 state.vista == ReservasVista.gestion &&
                 _seccionGestion == _SeccionGestion.historial,
-            onPressed: () => _abrirSeccion(
-              context,
-              state,
-              _SeccionGestion.historial,
-            ),
+            onPressed: () =>
+                _abrirSeccion(context, state, _SeccionGestion.historial),
           ),
         ],
       ],
@@ -473,7 +429,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
   Widget _cuerpoVista(BuildContext context, ReservasState state) {
     switch (state.vista) {
       case ReservasVista.espacios:
-        return _vistaEspacios(context, state);
+        return _vistaCalendario(context, state);
       case ReservasVista.misReservas:
         return _vistaMisReservas(context, state);
       case ReservasVista.gestion:
@@ -481,7 +437,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
     }
   }
 
-  Widget _vistaEspacios(BuildContext context, ReservasState state) {
+  Widget _vistaCalendario(BuildContext context, ReservasState state) {
     if (state.espacios.isEmpty) {
       return const AppEmptyState(
         icon: Icons.meeting_room_outlined,
@@ -490,33 +446,33 @@ class _ReservasScreenState extends State<ReservasScreen> {
       );
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columnas = constraints.maxWidth >= 1050
-            ? 3
-            : constraints.maxWidth >= 680
-            ? 2
-            : 1;
-        final ancho =
-            (constraints.maxWidth - (columnas - 1) * AppSpacing.md) / columnas;
+    final calendario = state.calendario;
+    if (calendario == null) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
 
-        return Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          children: [
-            for (final espacio in state.espacios)
-              SizedBox(
-                width: ancho,
-                child: EspacioReservaCard(
-                  espacio: espacio,
-                  onTap: () => context.read<ReservasBloc>().add(
-                    EspacioReservaSeleccionado(espacio),
-                  ),
-                ),
-              ),
-          ],
-        );
+    return CalendarioReservaView(
+      calendario: calendario,
+      espacios: state.espacios,
+      anio: state.anio,
+      mes: state.mes,
+      cargando: state.cargandoCalendario,
+      puedeSolicitar: _puedeSolicitar,
+      onMesMovido: (delta) =>
+          context.read<ReservasBloc>().add(MesReservaMovido(delta)),
+      onPeriodoCambiado: (anio, mes) => context.read<ReservasBloc>().add(
+        PeriodoReservaCambiado(anio: anio, mes: mes),
+      ),
+      onDiaDisponible: _crearReserva,
+      onDiaReservado: (dia) {
+        final reserva = dia.reserva;
+        if (reserva != null) _abrirDetalle(reserva);
       },
+      onEspacioCambiado: (espacio) =>
+          context.read<ReservasBloc>().add(EspacioReservaSeleccionado(espacio)),
     );
   }
 
@@ -611,16 +567,14 @@ class _ReservasScreenState extends State<ReservasScreen> {
             ChoiceChip(
               label: Text('Todas (${historial.length})'),
               selected: _filtroHistorial == _FiltroHistorial.todas,
-              onSelected: (_) => setState(
-                () => _filtroHistorial = _FiltroHistorial.todas,
-              ),
+              onSelected: (_) =>
+                  setState(() => _filtroHistorial = _FiltroHistorial.todas),
             ),
             ChoiceChip(
               label: Text('Aprobadas ($aprobadas)'),
               selected: _filtroHistorial == _FiltroHistorial.aprobadas,
-              onSelected: (_) => setState(
-                () => _filtroHistorial = _FiltroHistorial.aprobadas,
-              ),
+              onSelected: (_) =>
+                  setState(() => _filtroHistorial = _FiltroHistorial.aprobadas),
             ),
             ChoiceChip(
               label: Text('Rechazadas ($rechazadas)'),
@@ -655,16 +609,18 @@ class _ReservasScreenState extends State<ReservasScreen> {
   List<Reserva> _historialFiltrado(List<Reserva> historial) {
     return switch (_filtroHistorial) {
       _FiltroHistorial.todas => historial,
-      _FiltroHistorial.aprobadas => historial
-          .where((reserva) => reserva.estado == EstadoReserva.aprobada)
-          .toList(growable: false),
-      _FiltroHistorial.rechazadas => historial
-          .where(
-            (reserva) =>
-                reserva.estado == EstadoReserva.rechazada ||
-                reserva.estado == EstadoReserva.cancelada,
-          )
-          .toList(growable: false),
+      _FiltroHistorial.aprobadas =>
+        historial
+            .where((reserva) => reserva.estado == EstadoReserva.aprobada)
+            .toList(growable: false),
+      _FiltroHistorial.rechazadas =>
+        historial
+            .where(
+              (reserva) =>
+                  reserva.estado == EstadoReserva.rechazada ||
+                  reserva.estado == EstadoReserva.cancelada,
+            )
+            .toList(growable: false),
     };
   }
 

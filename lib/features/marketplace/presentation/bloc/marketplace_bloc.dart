@@ -2,6 +2,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/utils/formato_moneda.dart';
 import '../../domain/entities/categoria_producto.dart';
 import '../../domain/entities/condicion_producto.dart';
 import '../../domain/entities/estado_publicacion.dart';
@@ -15,6 +16,7 @@ import '../../domain/usecases/eliminar_publicacion_usecase.dart';
 import '../../domain/usecases/listar_favoritos_marketplace_usecase.dart';
 import '../../domain/usecases/listar_historial_marketplace_usecase.dart';
 import '../../domain/usecases/listar_mis_publicaciones_usecase.dart';
+import '../../domain/usecases/listar_operaciones_marketplace_usecase.dart';
 import '../../domain/usecases/listar_publicaciones_usecase.dart';
 import '../../domain/usecases/listar_solicitudes_usecase.dart';
 import '../../domain/usecases/marcar_publicacion_vendida_usecase.dart';
@@ -47,7 +49,7 @@ enum MarketplaceVista {
   mias,
   favoritos,
   historial,
-  eliminadas,
+  operaciones,
   solicitudes,
 }
 
@@ -201,10 +203,6 @@ class MarketplaceState extends Equatable {
             return false;
           }
 
-          if (vista == MarketplaceVista.eliminadas && publicacion.esMia) {
-            return false;
-          }
-
           if (categoria != null && publicacion.categoria != categoria) {
             return false;
           }
@@ -217,8 +215,14 @@ class MarketplaceState extends Equatable {
             [
               publicacion.titulo,
               publicacion.descripcion,
+              publicacion.estado.etiqueta,
+              publicacion.estado.valor,
+              formatearFecha(publicacion.fechaOperacion),
               publicacion.categoria.etiqueta,
+              publicacion.categoria.valor,
               publicacion.condicion.etiqueta,
+              formatearPrecio(publicacion.precio),
+              '${publicacion.precio}',
             ].join(' '),
           );
 
@@ -282,6 +286,7 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
     required ListarMisPublicacionesUseCase listarMias,
     required ListarFavoritosMarketplaceUseCase listarFavoritos,
     required ListarHistorialMarketplaceUseCase listarHistorial,
+    required ListarOperacionesMarketplaceUseCase listarOperaciones,
     required CrearPublicacionUseCase crear,
     required ActualizarPublicacionUseCase actualizar,
     required RetirarPublicacionUseCase retirar,
@@ -295,6 +300,7 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
        _listarMias = listarMias,
        _listarFavoritos = listarFavoritos,
        _listarHistorial = listarHistorial,
+       _listarOperaciones = listarOperaciones,
        _crear = crear,
        _actualizar = actualizar,
        _retirar = retirar,
@@ -327,6 +333,7 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
   final ListarMisPublicacionesUseCase _listarMias;
   final ListarFavoritosMarketplaceUseCase _listarFavoritos;
   final ListarHistorialMarketplaceUseCase _listarHistorial;
+  final ListarOperacionesMarketplaceUseCase _listarOperaciones;
   final CrearPublicacionUseCase _crear;
   final ActualizarPublicacionUseCase _actualizar;
   final RetirarPublicacionUseCase _retirar;
@@ -370,10 +377,7 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
       MarketplaceVista.mias => await _listarMias(),
       MarketplaceVista.favoritos => await _listarFavoritos(),
       MarketplaceVista.historial => await _listarHistorial(),
-      MarketplaceVista.eliminadas => await _listar(
-        todas: true,
-        estado: EstadoPublicacion.eliminada,
-      ),
+      MarketplaceVista.operaciones => await _listarOperaciones(),
       MarketplaceVista.solicitudes => (await _listarSolicitudes()).map(
         (solicitudes) => solicitudes.solicitudes,
       ),
@@ -484,19 +488,18 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
             foto: event.foto,
           );
 
-    final publicacion = await resultado.fold<Future<PublicacionMarketplace?>>(
-      (failure) async {
-        emit(
-          state.copyWith(
-            guardando: false,
-            limpiarProcesando: true,
-            mensaje: failure.message,
-          ),
-        );
-        return null;
-      },
-      (publicacion) async => publicacion,
-    );
+    final publicacion = await resultado.fold<Future<PublicacionMarketplace?>>((
+      failure,
+    ) async {
+      emit(
+        state.copyWith(
+          guardando: false,
+          limpiarProcesando: true,
+          mensaje: failure.message,
+        ),
+      );
+      return null;
+    }, (publicacion) async => publicacion);
 
     if (publicacion == null) {
       return;
@@ -524,10 +527,7 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
       MarketplaceVista.mias => await _listarMias(),
       MarketplaceVista.favoritos => await _listarFavoritos(),
       MarketplaceVista.historial => await _listarHistorial(),
-      MarketplaceVista.eliminadas => await _listar(
-        todas: true,
-        estado: EstadoPublicacion.eliminada,
-      ),
+      MarketplaceVista.operaciones => await _listarOperaciones(),
       MarketplaceVista.solicitudes => (await _listarSolicitudes()).map(
         (solicitudes) => solicitudes.solicitudes,
       ),
@@ -665,8 +665,12 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
             : _quitar(id);
       case MarketplaceVista.historial:
         return reemplazada;
-      case MarketplaceVista.eliminadas:
-        return publicacion.estado.estaEliminada ? reemplazada : _quitar(id);
+      case MarketplaceVista.operaciones:
+        return publicacion.estado.estaVendida ||
+                publicacion.estado.estaRetirada ||
+                publicacion.estado.estaEliminada
+            ? reemplazada
+            : _quitar(id);
       case MarketplaceVista.solicitudes:
         return _quitar(id);
     }

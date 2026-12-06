@@ -10,6 +10,7 @@ import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../bloc/paqueteria_bloc.dart';
 import '../widgets/paquete_card_image.dart';
 import '../widgets/paquete_detalle_dialog.dart';
+import '../widgets/selector_estado_paquete.dart';
 import '../../domain/entities/paquete.dart';
 
 class MisPaquetesScreen extends StatefulWidget {
@@ -24,6 +25,7 @@ class MisPaquetesScreen extends StatefulWidget {
 class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
   final _busquedaController = TextEditingController();
   String _busqueda = '';
+  EstadoPaqueteVista _vista = EstadoPaqueteVista.pendientes;
 
   @override
   void initState() {
@@ -31,9 +33,7 @@ class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<PaqueteriaBloc>().add(const PaqueteriaSolicitada());
-      context.read<FuncionesDashboardBloc>().add(
-        const FuncionesSolicitadas(),
-      );
+      context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
     });
   }
 
@@ -77,7 +77,9 @@ class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(state.mensaje ?? 'No fue posible cargar los paquetes.'),
+                    Text(
+                      state.mensaje ?? 'No fue posible cargar los paquetes.',
+                    ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
                       onPressed: () => context.read<PaqueteriaBloc>().add(
@@ -91,24 +93,15 @@ class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
               );
             }
 
-            final paquetesFiltrados = _filtrar(state.paquetes, _busqueda);
-
-            if (state.paquetes.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 56,
-                      color: theme.colorScheme.outline,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('No tienes paquetes registrados.'),
-                  ],
-                ),
-              );
-            }
+            final pendientes = state.pendientes;
+            final retirados = state.retirados;
+            final paquetesVista = _vista == EstadoPaqueteVista.pendientes
+                ? pendientes
+                : retirados;
+            final paquetesFiltrados = _filtrar(paquetesVista, _busqueda);
+            final nombreVista = _vista == EstadoPaqueteVista.pendientes
+                ? 'Pendientes'
+                : 'Retirados';
 
             return Column(
               children: [
@@ -134,11 +127,38 @@ class _MisPaquetesScreenState extends State<MisPaquetesScreen> {
                     ),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SelectorEstadoPaquete(
+                    seleccionado: _vista,
+                    pendientes: pendientes.length,
+                    onSeleccionado: (vista) => setState(() => _vista = vista),
+                  ),
+                ),
                 Expanded(
-                  child: paquetesFiltrados.isEmpty
+                  child: state.paquetes.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.inventory_2_outlined,
+                                size: 56,
+                                color: theme.colorScheme.outline,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text('No tienes paquetes registrados.'),
+                            ],
+                          ),
+                        )
+                      : paquetesFiltrados.isEmpty
                       ? Center(
                           child: Text(
-                            'Sin resultados para "$_busqueda".',
+                            _busqueda.trim().isNotEmpty
+                                ? 'Sin resultados para "$_busqueda" en $nombreVista.'
+                                : _vista == EstadoPaqueteVista.pendientes
+                                ? 'No tienes paquetes pendientes.'
+                                : 'No tienes paquetes retirados.',
                             style: theme.textTheme.bodyMedium,
                           ),
                         )

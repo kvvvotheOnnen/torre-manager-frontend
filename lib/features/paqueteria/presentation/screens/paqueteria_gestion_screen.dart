@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../../core/widgets/buscador_unidad.dart';
+import '../../../../core/widgets/selector_foto.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
 import '../../../dashboard/presentation/widgets/shell_funciones.dart';
@@ -15,6 +16,7 @@ import '../../domain/entities/paquete_foto.dart';
 import '../../domain/entities/unidad_gestionable.dart';
 import '../widgets/paquete_card_image.dart';
 import '../widgets/paquete_detalle_dialog.dart';
+import '../widgets/selector_estado_paquete.dart';
 
 class PaqueteriaGestionScreen extends StatefulWidget {
   const PaqueteriaGestionScreen({super.key, required this.usuario});
@@ -34,6 +36,7 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
   PaqueteFoto? _foto;
   String _busqueda = '';
   UnidadGestionable? _unidadSeleccionada;
+  EstadoPaqueteVista _vista = EstadoPaqueteVista.pendientes;
 
   @override
   void initState() {
@@ -128,6 +131,7 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
                           setState(() => _unidadSeleccionada = unidad),
                       foto: _foto,
                       onSeleccionarFoto: () => _seleccionarFoto(setDialogState),
+                      onQuitarFoto: () => setDialogState(() => _foto = null),
                       onRegistrar: _registrar,
                       onCancelar: () => Navigator.of(dialogContext).pop(),
                     ),
@@ -304,6 +308,16 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
             }
           },
           builder: (context, state) {
+            final pendientes = state.pendientes;
+            final retirados = state.retirados;
+            final paquetesVista = _vista == EstadoPaqueteVista.pendientes
+                ? pendientes
+                : retirados;
+            final paquetesFiltrados = _paquetesFiltrados(paquetesVista);
+            final nombreVista = _vista == EstadoPaqueteVista.pendientes
+                ? 'Pendientes'
+                : 'Retirados';
+
             return Column(
               children: [
                 Padding(
@@ -328,12 +342,20 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
                     ),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: SelectorEstadoPaquete(
+                    seleccionado: _vista,
+                    pendientes: pendientes.length,
+                    onSeleccionado: (vista) => setState(() => _vista = vista),
+                  ),
+                ),
                 Expanded(
                   child:
                       state.status == PaqueteriaStatus.cargando &&
                           state.paquetes.isEmpty
                       ? const Center(child: CircularProgressIndicator())
-                      : _paquetesFiltrados(state.paquetes).isEmpty
+                      : paquetesFiltrados.isEmpty
                       ? Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -347,14 +369,17 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
                               Text(
                                 state.paquetes.isEmpty
                                     ? 'No hay paquetes registrados.'
-                                    : 'Sin resultados para "$_busqueda".',
+                                    : _busqueda.trim().isNotEmpty
+                                    ? 'Sin resultados para "$_busqueda" en $nombreVista.'
+                                    : _vista == EstadoPaqueteVista.pendientes
+                                    ? 'No hay paquetes pendientes.'
+                                    : 'No hay paquetes retirados.',
                               ),
                             ],
                           ),
                         )
                       : LayoutBuilder(
                           builder: (context, constraints) {
-                            final paquetes = _paquetesFiltrados(state.paquetes);
                             return GridView.builder(
                               padding: appScrollPadding(
                                 context,
@@ -367,9 +392,9 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
                                     mainAxisSpacing: 12,
                                     mainAxisExtent: 370,
                                   ),
-                              itemCount: paquetes.length,
+                              itemCount: paquetesFiltrados.length,
                               itemBuilder: (context, index) {
-                                final paquete = paquetes[index];
+                                final paquete = paquetesFiltrados[index];
                                 return _TarjetaPaqueteGestion(
                                   paquete: paquete,
                                   onEditar: () =>
@@ -402,6 +427,7 @@ class _FormularioRegistro extends StatelessWidget {
     required this.onUnidadSeleccionada,
     required this.foto,
     required this.onSeleccionarFoto,
+    required this.onQuitarFoto,
     required this.onRegistrar,
     required this.onCancelar,
   });
@@ -414,6 +440,7 @@ class _FormularioRegistro extends StatelessWidget {
   final ValueChanged<UnidadGestionable?> onUnidadSeleccionada;
   final PaqueteFoto? foto;
   final VoidCallback onSeleccionarFoto;
+  final VoidCallback onQuitarFoto;
   final VoidCallback onRegistrar;
   final VoidCallback onCancelar;
 
@@ -435,12 +462,21 @@ class _FormularioRegistro extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            SelectorFoto(
+              bytes: foto?.bytes,
+              altura: 300,
+              onSeleccionar: onSeleccionarFoto,
+              onQuitar: onQuitarFoto,
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: descripcionController,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(labelText: 'Descripción *'),
+              decoration: const InputDecoration(
+                labelText: 'Título paquete (Breve descripción del paquete) *',
+              ),
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Ingresa una descripción'
+                  ? 'Ingresa un título para el paquete'
                   : null,
             ),
             const SizedBox(height: 8),
@@ -462,40 +498,10 @@ class _FormularioRegistro extends StatelessWidget {
               label: 'Departamento destinatario *',
               loadingMessage: 'Cargando departamentos...',
               emptyMessage: 'Sin coincidencias',
-              contadorSuffix: 'departamentos cargados',
+              mostrarContador: false,
               validator: (unidad) =>
                   unidad == null ? 'Selecciona un departamento' : null,
             ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: onSeleccionarFoto,
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(
-                foto == null ? 'Agregar foto (opcional)' : 'Foto seleccionada',
-              ),
-            ),
-            if (foto != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Vista previa',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.memory(
-                  foto!.bytes,
-                  height: 100,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox(
-                    height: 100,
-                    child: Center(
-                      child: Text('No se pudo mostrar la imagen seleccionada.'),
-                    ),
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,

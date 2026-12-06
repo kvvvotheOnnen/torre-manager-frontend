@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_content.dart';
@@ -10,8 +9,8 @@ import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../auth/domain/entities/usuario.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../../domain/entities/mi_informacion.dart';
 import '../bloc/residente_mi_informacion_bloc.dart';
 import '../widgets/credencial_residente_card.dart';
@@ -27,6 +26,8 @@ class MiInformacionScreen extends StatefulWidget {
 }
 
 class _MiInformacionScreenState extends State<MiInformacionScreen> {
+  final _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
@@ -35,15 +36,14 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
       context.read<ResidenteMiInformacionBloc>().add(
         const ResidenteMiInformacionSolicitada(),
       );
+      context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
     });
   }
 
-  void _volver() {
-    if (context.canPop()) {
-      context.pop();
-      return;
-    }
-    context.go(AppRoutes.dashboard);
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _recargar() {
@@ -54,24 +54,13 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: _volver,
-        ),
-        title: const Text('Mi información'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const LogoutRequested()),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-      ),
+    final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+
+    return ShellFunciones(
+      usuario: widget.usuario,
+      funciones: funciones,
+      location: GoRouterState.of(context).matchedLocation,
+      titulo: 'Mi información',
       body:
           BlocBuilder<ResidenteMiInformacionBloc, ResidenteMiInformacionState>(
             builder: (context, state) {
@@ -104,6 +93,7 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
                 child: RefreshIndicator(
                   onRefresh: () async => _recargar(),
                   child: AppScrollView(
+                    controller: _scrollController,
                     children: [
                       CredencialResidenteCard(
                         usuario: widget.usuario,

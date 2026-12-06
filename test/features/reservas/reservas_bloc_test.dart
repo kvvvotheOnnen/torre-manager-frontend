@@ -28,6 +28,17 @@ const _quincho = EspacioReservable(
   atributos: {},
 );
 
+const _piscina = EspacioReservable(
+  id: '2',
+  nombre: 'Piscina',
+  descripcion: 'Piscina del condominio.',
+  capacidad: 30,
+  requiereAprobacion: true,
+  diasAnticipacion: 15,
+  imagen: null,
+  atributos: {},
+);
+
 Reserva _reserva({
   String id = '1',
   String espacioId = '1',
@@ -145,7 +156,9 @@ class _FakeReservasRepository implements ReservasRepositoryInterface {
     return Right(
       estado == null
           ? gestionLista
-          : gestionLista.where((reserva) => reserva.estado.valor == estado).toList(),
+          : gestionLista
+                .where((reserva) => reserva.estado.valor == estado)
+                .toList(),
     );
   }
 
@@ -265,6 +278,9 @@ void main() {
     expect(repository.unidadesLlamadas, 1);
     expect(repository.terminosLlamados, 1);
     expect(repository.gestionLlamadas, 0);
+    expect(repository.calendarioLlamadas, 1);
+    expect(estados.last.calendario?.espacio.id, _quincho.id);
+    expect(estados.last.cargandoCalendario, isFalse);
   });
 
   test('un gestor sin permiso de solicitud solo carga la gestión', () async {
@@ -281,18 +297,25 @@ void main() {
     expect(repository.unidadesLlamadas, 0);
     expect(repository.terminosLlamados, 0);
     expect(repository.gestionLlamadas, 1);
+    expect(repository.calendarioLlamadas, 0);
+    expect(estados.last.calendario, isNull);
   });
 
-  test('selecciona un espacio y carga su calendario mensual', () async {
-    bloc.add(const ReservasSolicitadas(esGestor: false, puedeSolicitar: true));
-    await pumpEventQueue();
+  test('abre el calendario del primer espacio y permite cambiarlo', () async {
+    repository.espacios = const [_quincho, _piscina];
 
-    bloc.add(const EspacioReservaSeleccionado(_quincho));
+    bloc.add(const ReservasSolicitadas(esGestor: false, puedeSolicitar: true));
     await pumpEventQueue();
 
     expect(repository.calendarioLlamadas, 1);
     expect(estados.last.calendario?.espacio.id, _quincho.id);
     expect(estados.last.calendario?.dias, hasLength(1));
+
+    bloc.add(const EspacioReservaSeleccionado(_piscina));
+    await pumpEventQueue();
+
+    expect(repository.calendarioLlamadas, 2);
+    expect(estados.last.calendario?.espacio.id, _piscina.id);
     expect(estados.last.cargandoCalendario, isFalse);
   });
 
@@ -380,15 +403,20 @@ void main() {
     expect(estados.last.mensaje, 'Sin conexión.');
   });
 
-  test('refrescar no consulta mis reservas para un gestor sin solicitud', () async {
-    bloc.add(const ReservasSolicitadas(esGestor: true, puedeSolicitar: false));
-    await pumpEventQueue();
+  test(
+    'refrescar no consulta mis reservas para un gestor sin solicitud',
+    () async {
+      bloc.add(
+        const ReservasSolicitadas(esGestor: true, puedeSolicitar: false),
+      );
+      await pumpEventQueue();
 
-    bloc.add(const ReservasRefrescadas());
-    await pumpEventQueue();
+      bloc.add(const ReservasRefrescadas());
+      await pumpEventQueue();
 
-    expect(repository.misReservasLlamadas, 0);
-    expect(repository.gestionLlamadas, 2);
-    expect(estados.last.status, ReservasStatus.cargado);
-  });
+      expect(repository.misReservasLlamadas, 0);
+      expect(repository.gestionLlamadas, 2);
+      expect(estados.last.status, ReservasStatus.cargado);
+    },
+  );
 }

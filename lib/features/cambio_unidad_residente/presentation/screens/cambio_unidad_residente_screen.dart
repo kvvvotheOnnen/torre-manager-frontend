@@ -19,6 +19,7 @@ import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/cambio_unidad_historial.dart';
@@ -76,8 +77,7 @@ class _CambioUnidadResidenteScreenState
 
     bloc.add(SeccionCambioUnidadCambiada(seccion));
 
-    if (seccion == SeccionCambioUnidad.historial &&
-        !state.historialCargado) {
+    if (seccion == SeccionCambioUnidad.historial && !state.historialCargado) {
       bloc.add(const HistorialCambiosSolicitado());
     }
   }
@@ -91,15 +91,12 @@ class _CambioUnidadResidenteScreenState
     final auth = context.watch<AuthBloc>().state;
 
     if (auth is! AuthSuccess) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final usuario = auth.usuario;
 
-    return BlocConsumer<CambioUnidadResidenteBloc,
-        CambioUnidadResidenteState>(
+    return BlocConsumer<CambioUnidadResidenteBloc, CambioUnidadResidenteState>(
       listenWhen: (anterior, actual) =>
           actual.mensaje != null && actual.mensaje != anterior.mensaje,
       listener: (context, state) {
@@ -120,7 +117,11 @@ class _CambioUnidadResidenteScreenState
             final esEscritorio = constraints.maxWidth >= 900;
 
             return AppShell(
-              sections: _construirSecciones(state),
+              sections: seccionesAdmin(
+                context,
+                location: GoRouterState.of(context).matchedLocation,
+                extras: _construirSecciones(state),
+              ),
               userName: usuario.nombre,
               roleLabel: usuario.rol.name,
               onLogout: () =>
@@ -143,9 +144,8 @@ class _CambioUnidadResidenteScreenState
                 onNotifications: _notificaciones,
                 onLogout: esEscritorio
                     ? null
-                    : () => context.read<AuthBloc>().add(
-                        const LogoutRequested(),
-                      ),
+                    : () =>
+                          context.read<AuthBloc>().add(const LogoutRequested()),
               ),
               body: _contenido(context, state),
             );
@@ -155,20 +155,8 @@ class _CambioUnidadResidenteScreenState
     );
   }
 
-  List<AppNavSection> _construirSecciones(
-    CambioUnidadResidenteState state,
-  ) {
+  List<AppNavSection> _construirSecciones(CambioUnidadResidenteState state) {
     return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
       AppNavSection(
         title: 'Cambio de unidad',
         subtitle: 'Administración de residentes',
@@ -196,10 +184,7 @@ class _CambioUnidadResidenteScreenState
     ];
   }
 
-  Widget _contenido(
-    BuildContext context,
-    CambioUnidadResidenteState state,
-  ) {
+  Widget _contenido(BuildContext context, CambioUnidadResidenteState state) {
     if ((state.cargando ||
             state.status == CambioUnidadResidenteStatus.inicial) &&
         state.ocupantes.isEmpty &&
@@ -209,9 +194,7 @@ class _CambioUnidadResidenteScreenState
       );
     }
 
-    if (state.tieneError &&
-        state.ocupantes.isEmpty &&
-        state.unidades.isEmpty) {
+    if (state.tieneError && state.ocupantes.isEmpty && state.unidades.isEmpty) {
       return AppContent(
         child: AppScrollView(
           children: [
@@ -220,10 +203,9 @@ class _CambioUnidadResidenteScreenState
               title: 'No se pudieron cargar los datos',
               message: state.mensaje ?? 'Intenta nuevamente.',
               actionLabel: 'Reintentar',
-              onAction: () =>
-                  context.read<CambioUnidadResidenteBloc>().add(
-                    const CambioUnidadRefrescado(),
-                  ),
+              onAction: () => context.read<CambioUnidadResidenteBloc>().add(
+                const CambioUnidadRefrescado(),
+              ),
             ),
           ],
         ),
@@ -313,10 +295,7 @@ class _CambioUnidadResidenteScreenState
     };
   }
 
-  Widget _vistaMover(
-    BuildContext context,
-    CambioUnidadResidenteState state,
-  ) {
+  Widget _vistaMover(BuildContext context, CambioUnidadResidenteState state) {
     final filtrados = state.ocupantes
         .where((ocupante) => _coincideOcupante(ocupante, _busqueda))
         .toList(growable: false);
@@ -325,8 +304,7 @@ class _CambioUnidadResidenteScreenState
       return const AppEmptyState(
         icon: Icons.groups_outlined,
         title: 'Sin ocupantes activos',
-        message:
-            'No hay residentes con un vínculo de ocupación activo en este proyecto.',
+        message: 'No hay residentes con un vínculo de ocupación activo en este proyecto.',
       );
     }
 
@@ -364,10 +342,7 @@ class _CambioUnidadResidenteScreenState
     );
   }
 
-  Widget _vistaLiberar(
-    BuildContext context,
-    CambioUnidadResidenteState state,
-  ) {
+  Widget _vistaLiberar(BuildContext context, CambioUnidadResidenteState state) {
     final filtradas = state.unidadesConOcupantes
         .where((unidad) => _coincideUnidad(unidad, _busqueda))
         .toList(growable: false);
@@ -376,8 +351,7 @@ class _CambioUnidadResidenteScreenState
       return const AppEmptyState(
         icon: Icons.meeting_room_outlined,
         title: 'Sin unidades con ocupantes',
-        message:
-            'Cuando una unidad tenga residentes activos podrás liberarla desde aquí.',
+        message: 'Cuando una unidad tenga residentes activos podrás liberarla desde aquí.',
       );
     }
 
@@ -429,16 +403,14 @@ class _CambioUnidadResidenteScreenState
         ChoiceChip(
           label: const Text('Movimientos'),
           selected: _filtroHistorial == _FiltroHistorial.movimientos,
-          onSelected: (_) => setState(
-            () => _filtroHistorial = _FiltroHistorial.movimientos,
-          ),
+          onSelected: (_) =>
+              setState(() => _filtroHistorial = _FiltroHistorial.movimientos),
         ),
         ChoiceChip(
           label: const Text('Liberaciones'),
           selected: _filtroHistorial == _FiltroHistorial.liberaciones,
-          onSelected: (_) => setState(
-            () => _filtroHistorial = _FiltroHistorial.liberaciones,
-          ),
+          onSelected: (_) =>
+              setState(() => _filtroHistorial = _FiltroHistorial.liberaciones),
         ),
       ],
     );
@@ -471,18 +443,19 @@ class _CambioUnidadResidenteScreenState
       return const AppEmptyState(
         icon: Icons.history_rounded,
         title: 'Sin cambios registrados',
-        message:
-            'Los movimientos y liberaciones que realices aparecerán aquí.',
+        message: 'Los movimientos y liberaciones que realices aparecerán aquí.',
       );
     }
 
-    final filtrados = state.historial.where((cambio) {
-      return switch (_filtroHistorial) {
-        _FiltroHistorial.todas => true,
-        _FiltroHistorial.movimientos => cambio.tipo == 'mover',
-        _FiltroHistorial.liberaciones => cambio.tipo == 'liberar',
-      };
-    }).toList(growable: false);
+    final filtrados = state.historial
+        .where((cambio) {
+          return switch (_filtroHistorial) {
+            _FiltroHistorial.todas => true,
+            _FiltroHistorial.movimientos => cambio.tipo == 'mover',
+            _FiltroHistorial.liberaciones => cambio.tipo == 'liberar',
+          };
+        })
+        .toList(growable: false);
 
     if (filtrados.isEmpty) {
       return AppEmptyState(
@@ -490,9 +463,8 @@ class _CambioUnidadResidenteScreenState
         title: 'Sin resultados para este filtro',
         message: 'Prueba con otra categoría del historial.',
         actionLabel: 'Ver todos',
-        onAction: () => setState(
-          () => _filtroHistorial = _FiltroHistorial.todas,
-        ),
+        onAction: () =>
+            setState(() => _filtroHistorial = _FiltroHistorial.todas),
       );
     }
 
@@ -569,9 +541,7 @@ class _CambioUnidadResidenteScreenState
 
     if (!context.mounted || confirmado != true) return;
 
-    context.read<CambioUnidadResidenteBloc>().add(
-      UnidadLiberada(unidad.id),
-    );
+    context.read<CambioUnidadResidenteBloc>().add(UnidadLiberada(unidad.id));
   }
 
   bool _coincideOcupante(OcupanteVinculado ocupante, String busqueda) {
@@ -709,10 +679,7 @@ class _OcupanteCard extends StatelessWidget {
 }
 
 class _UnidadLiberarCard extends StatelessWidget {
-  const _UnidadLiberarCard({
-    required this.unidad,
-    required this.onLiberar,
-  });
+  const _UnidadLiberarCard({required this.unidad, required this.onLiberar});
 
   final UnidadConOcupantes unidad;
   final VoidCallback onLiberar;
@@ -902,10 +869,7 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
               label: Text(_expandido ? 'Ocultar detalle' : 'Ver detalle'),
             ),
           ),
-          if (_expandido) ...[
-            const Divider(),
-            ..._detalle(context),
-          ],
+          if (_expandido) ...[const Divider(), ..._detalle(context)],
         ],
       ),
     );
@@ -927,7 +891,7 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
           _fila(
             'Residente',
             '${_texto(_mapa(ocupante)['nombre'], 'Residente')} · '
-            '${_tipoLegible(_texto(_mapa(ocupante)['tipo_vinculo'], ''))}',
+                '${_tipoLegible(_texto(_mapa(ocupante)['tipo_vinculo'], ''))}',
           ),
       ];
     }
@@ -939,10 +903,7 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
     return [
       _fila('Residente', _texto(residente['nombre'], 'Residente')),
       _fila('RUT', _texto(residente['rut'], '-')),
-      _fila(
-        'Vínculo',
-        _tipoLegible(_texto(residente['tipo_vinculo'], '')),
-      ),
+      _fila('Vínculo', _tipoLegible(_texto(residente['tipo_vinculo'], ''))),
       _fila('Origen', _etiquetaUnidad(origen)),
       _fila('Destino', _etiquetaUnidad(destino)),
       ..._filasReasignaciones(datos),
@@ -955,10 +916,8 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
     final paquetes = _int(_mapa(reasignaciones['paquetes'])['cantidad']);
 
     return [
-      if (reservas > 0)
-        _fila('Reservas futuras', 'Reasignadas: $reservas'),
-      if (paquetes > 0)
-        _fila('Paquetes pendientes', 'Reasignados: $paquetes'),
+      if (reservas > 0) _fila('Reservas futuras', 'Reasignadas: $reservas'),
+      if (paquetes > 0) _fila('Paquetes pendientes', 'Reasignados: $paquetes'),
     ];
   }
 
@@ -977,16 +936,12 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
             width: 92,
             child: Text(
               etiqueta,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.palette.inkMuted,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: context.palette.inkMuted),
             ),
           ),
           Expanded(
-            child: Text(
-              valor,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(valor, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),

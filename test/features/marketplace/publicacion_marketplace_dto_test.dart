@@ -30,6 +30,8 @@ void main() {
       'eliminado_por_rol': null,
       'eliminado_en': null,
       'creado_en': '2026-11-16T08:00:00Z',
+      'fecha_operacion': '2026-11-17T10:30:00Z',
+      'actualizado_en': '2026-11-18T09:15:00Z',
     });
 
     final publicacion = dto.toEntity();
@@ -44,6 +46,8 @@ void main() {
     expect(publicacion.esMia, isTrue);
     expect(publicacion.puedeEliminar, isTrue);
     expect(publicacion.vendidoEn, isNotNull);
+    expect(publicacion.actualizadoEn, DateTime.parse('2026-11-18T09:15:00Z'));
+    expect(publicacion.fechaOperacion, DateTime.parse('2026-11-17T10:30:00Z'));
     expect(publicacion.tieneFoto, isTrue);
   });
 
@@ -68,5 +72,21 @@ void main() {
     expect(publicacion.fotoUrl, isNull);
     expect(publicacion.motivoEliminacion, isNull);
     expect(publicacion.tieneFoto, isFalse);
+    expect(publicacion.actualizadoEn, isNull);
+    expect(publicacion.fechaOperacion, isNull);
+  });
+
+  test('usa las fechas de estado cuando falta fecha_operacion', () {
+    final dto = PublicacionMarketplaceDto.fromJson({
+      'id': '10',
+      'titulo': 'Silla',
+      'estado': 'vendida',
+      'vendido_en': '2026-11-17T10:30:00Z',
+      'creado_en': '2026-11-16T08:00:00Z',
+    });
+
+    final publicacion = dto.toEntity();
+
+    expect(publicacion.fechaOperacion, DateTime.parse('2026-11-17T10:30:00Z'));
   });
 }

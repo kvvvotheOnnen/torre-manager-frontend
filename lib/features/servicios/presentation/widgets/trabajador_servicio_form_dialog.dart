@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/utils/formato_telefono.dart';
+import '../../../../core/widgets/selector_foto.dart';
 import '../../domain/entities/tipo_servicio.dart';
 import '../../domain/entities/trabajador_servicio.dart';
 import '../../domain/entities/trabajador_servicio_foto.dart';
@@ -78,6 +79,9 @@ class _TrabajadorServicioFormDialogState
   }
 
   Future<void> _seleccionarFoto() async {
+    if (_cargandoFoto) {
+      return;
+    }
     setState(() => _cargandoFoto = true);
     try {
       final picker = ImagePicker();
@@ -104,6 +108,9 @@ class _TrabajadorServicioFormDialogState
   }
 
   void _guardar() {
+    if (_cargandoFoto) {
+      return;
+    }
     if (!_formKey.currentState!.validate() || _tipo == null) {
       if (_tipo == null) {
         setState(() {});
@@ -131,145 +138,118 @@ class _TrabajadorServicioFormDialogState
   Widget build(BuildContext context) {
     final esEdicion = widget.inicial != null;
     final theme = Theme.of(context);
-    final fotoActual = _foto == null && esEdicion
-        ? widget.inicial!.fotoUrl
-        : null;
 
     return Dialog(
       insetPadding: const EdgeInsets.all(20),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: 540,
+          maxWidth: 560,
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
-        child: SingleChildScrollView(
+        child: Padding(
           padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   esEdicion ? 'Editar servicio' : 'Nuevo servicio',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: theme.textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nombre,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de quien ofrece el servicio *',
-                  ),
-                  textCapitalization: TextCapitalization.words,
-                  validator: (valor) => (valor == null || valor.trim().isEmpty)
-                      ? 'Ingresa el nombre.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _empresa,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Empresa o servicio (opcional)',
-                  ),
-                  textCapitalization: TextCapitalization.words,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _telefono,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Número de contacto *',
-                  ),
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: const [FormateadorTelefono()],
-                  validator: (valor) => (valor == null || valor.trim().isEmpty)
-                      ? 'Ingresa un número de contacto.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<TipoServicio>(
-                  initialValue: _tipo,
-                  decoration: const InputDecoration(
-                    labelText: 'Tipo de servicio *',
-                  ),
-                  items: TipoServicio.values
-                      .map(
-                        (tipo) => DropdownMenuItem(
-                          value: tipo,
-                          child: Text(tipo.etiqueta),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SelectorFoto(
+                          bytes: _foto?.bytes,
+                          url: widget.inicial?.fotoUrl,
+                          altura: 300,
+                          ajuste: BoxFit.contain,
+                          fondoDesenfocado: true,
+                          habilitado: !_cargandoFoto,
+                          textoVacio: _cargandoFoto
+                              ? 'Cargando imagen...'
+                              : 'Agregar imagen (opcional)',
+                          onSeleccionar: _seleccionarFoto,
+                          onQuitar: _foto == null
+                              ? null
+                              : () => setState(() => _foto = null),
                         ),
-                      )
-                      .toList(),
-                  onChanged: (tipo) => setState(() => _tipo = tipo),
-                  validator: (valor) =>
-                      valor == null ? 'Selecciona un tipo de servicio.' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _descripcion,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripción del servicio (opcional)',
-                  ),
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _cargandoFoto ? null : _seleccionarFoto,
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: Text(
-                        _foto == null ? 'Agregar imagen' : 'Cambiar imagen',
-                      ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _nombre,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre de quien ofrece el servicio *',
+                          ),
+                          textCapitalization: TextCapitalization.words,
+                          validator: (valor) =>
+                              (valor == null || valor.trim().isEmpty)
+                              ? 'Ingresa el nombre.'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _empresa,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Empresa o servicio (opcional)',
+                          ),
+                          textCapitalization: TextCapitalization.words,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _telefono,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Número de contacto *',
+                          ),
+                          keyboardType: TextInputType.phone,
+                          inputFormatters: const [FormateadorTelefono()],
+                          validator: (valor) =>
+                              (valor == null || valor.trim().isEmpty)
+                              ? 'Ingresa un número de contacto.'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<TipoServicio>(
+                          initialValue: _tipo,
+                          decoration: const InputDecoration(
+                            labelText: 'Tipo de servicio *',
+                          ),
+                          items: TipoServicio.values
+                              .map(
+                                (tipo) => DropdownMenuItem(
+                                  value: tipo,
+                                  child: Text(tipo.etiqueta),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (tipo) => setState(() => _tipo = tipo),
+                          validator: (valor) => valor == null
+                              ? 'Selecciona un tipo de servicio.'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _descripcion,
+                          decoration: const InputDecoration(
+                            labelText: 'Descripción del servicio (opcional)',
+                          ),
+                          maxLines: 3,
+                          textCapitalization: TextCapitalization.sentences,
+                        ),
+                      ],
                     ),
-                    if (_foto != null) ...[
-                      const SizedBox(width: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(
-                          _foto!.bytes,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Quitar imagen',
-                        onPressed: () => setState(() => _foto = null),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ],
-                ),
-                if (fotoActual != null) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.network(
-                          fotoActual,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Imagen actual (se conserva si no eliges otra).',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
                   ),
-                ],
-                const SizedBox(height: 20),
+                ),
+                const SizedBox(height: 16),
+                Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -279,7 +259,7 @@ class _TrabajadorServicioFormDialogState
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: _guardar,
+                      onPressed: _cargandoFoto ? null : _guardar,
                       child: Text(esEdicion ? 'Guardar cambios' : 'Agregar'),
                     ),
                   ],

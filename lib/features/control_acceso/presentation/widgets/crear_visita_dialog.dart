@@ -257,6 +257,7 @@ class _CrearVisitaDialogState extends State<CrearVisitaDialog> {
     final hora = await showTimePicker(
       context: context,
       initialTime: desde ? _desde : _hasta,
+      initialEntryMode: TimePickerEntryMode.input,
     );
     if (hora == null) return;
     setState(() {

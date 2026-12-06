@@ -1,0 +1,145 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:go_router/go_router.dart';
+import 'package:torre_manager_frontend/core/errors/failures.dart';
+import 'package:torre_manager_frontend/core/router/app_router.dart';
+import 'package:torre_manager_frontend/core/theme/app_theme.dart';
+import 'package:torre_manager_frontend/core/widgets/app_shell.dart';
+import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dart';
+import 'package:torre_manager_frontend/features/auth/domain/repositories/auth_repository.dart';
+import 'package:torre_manager_frontend/features/auth/domain/usecases/login_usecase.dart';
+import 'package:torre_manager_frontend/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/entities/funcion_dashboard.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/repositories/funciones_dashboard_repository.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/usecases/obtener_funciones_dashboard_usecase.dart';
+import 'package:torre_manager_frontend/features/dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import 'package:torre_manager_frontend/features/residente/domain/entities/mi_informacion.dart';
+import 'package:torre_manager_frontend/features/residente/domain/repositories/residente_repository.dart';
+import 'package:torre_manager_frontend/features/residente/domain/usecases/obtener_mi_informacion_usecase.dart';
+import 'package:torre_manager_frontend/features/residente/presentation/bloc/residente_mi_informacion_bloc.dart';
+import 'package:torre_manager_frontend/features/residente/presentation/screens/mi_informacion_screen.dart';
+
+class _FakeAuthRepository implements AuthRepositoryInterface {
+  @override
+  Future<Either<Failure, Usuario>> login(String email, String password) async {
+    return const Left(ServerFailure('No disponible en la prueba.'));
+  }
+
+  @override
+  Future<Either<Failure, Usuario>> obtenerUsuarioAutenticado() async {
+    return const Left(AuthenticationFailure());
+  }
+
+  @override
+  Future<void> cerrarSesion() async {}
+}
+
+class _FakeFuncionesDashboardRepository
+    implements FuncionesDashboardRepository {
+  @override
+  Future<Either<Failure, List<FuncionDashboard>>> listarFunciones() async {
+    return const Right([
+      FuncionDashboard(
+        id: 'mi_informacion',
+        titulo: 'Mi información',
+        descripcion: 'Tus datos y unidades vinculadas',
+        icono: 'badge',
+        capacidades: ['residente.mi_informacion'],
+        ambito: AmbitoFuncion.proyecto,
+        ruta: AppRoutes.residenteMiInformacion,
+      ),
+    ]);
+  }
+}
+
+class _FakeResidenteRepository implements ResidenteRepositoryInterface {
+  @override
+  Future<Either<Failure, MiInformacion>> obtenerMiInformacion() async {
+    return const Right(
+      MiInformacion(
+        unidades: [
+          UnidadVinculada(
+            unidad: 'Edificio-801',
+            agrupacion: 'Edificio',
+            proyectoId: '1',
+            tipoVinculo: 'propietario',
+            esActual: true,
+            fechaInicio: '2025-11-17',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _usuario = Usuario(
+  id: '2',
+  nombre: 'Propietario Demo',
+  correo: 'propietario@torremanager.test',
+  rol: Rol.residente,
+);
+
+void main() {
+  testWidgets('mantiene la barra lateral y muestra la credencial', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authRepository = _FakeAuthRepository();
+    final authBloc = AuthBloc(LoginUseCase(authRepository), authRepository);
+    final funcionesBloc = FuncionesDashboardBloc(
+      obtenerFunciones: ObtenerFuncionesDashboardUseCase(
+        _FakeFuncionesDashboardRepository(),
+      ),
+    );
+    final informacionBloc = ResidenteMiInformacionBloc(
+      obtenerMiInformacionUseCase: ObtenerMiInformacionUseCase(
+        _FakeResidenteRepository(),
+      ),
+    );
+    addTearDown(authBloc.close);
+    addTearDown(funcionesBloc.close);
+    addTearDown(informacionBloc.close);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.residenteMiInformacion,
+      routes: [
+        GoRoute(
+          path: AppRoutes.dashboard,
+          builder: (context, state) => const Scaffold(body: Text('Panel')),
+        ),
+        GoRoute(
+          path: AppRoutes.residenteMiInformacion,
+          builder: (context, state) =>
+              const MiInformacionScreen(usuario: _usuario),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: authBloc),
+          BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
+          BlocProvider<ResidenteMiInformacionBloc>.value(
+            value: informacionBloc,
+          ),
+        ],
+        child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.text('Panel'), findsOneWidget);
+    expect(find.text('COMUNIDAD'), findsOneWidget);
+    expect(find.text('Propietario Demo'), findsNWidgets(2));
+    expect(find.text('Edificio-801'), findsWidgets);
+  });
+}

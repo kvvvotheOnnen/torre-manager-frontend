@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_background.dart';
@@ -18,8 +16,8 @@ import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../tenant/presentation/bloc/tenant_bloc.dart';
-import '../../domain/entities/modulo_dashboard.dart';
 import '../bloc/modulos_dashboard_bloc.dart';
+import '../widgets/admin_secciones.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 
@@ -79,9 +77,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     tenantState.mensaje ??
                     'No tienes proyectos asignados para administrar.',
                 actionLabel: 'Reintentar',
-                onAction: () => context
-                    .read<TenantBloc>()
-                    .add(const TenantResuelto(forzar: true)),
+                onAction: () => context.read<TenantBloc>().add(
+                  const TenantResuelto(forzar: true),
+                ),
               ),
             );
           }
@@ -92,13 +90,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           return LayoutBuilder(
             builder: (context, constraints) {
               final esEscritorio = constraints.maxWidth >= 900;
-              final sections = _construirSecciones(
-                modulosState: modulosState,
-                location: location,
-              );
+              final secciones = seccionesAdmin(context, location: location);
 
               return AppShell(
-                sections: sections,
+                sections: secciones,
                 userName: widget.usuario.nombre,
                 roleLabel: widget.usuario.rol.name,
                 onLogout: () =>
@@ -144,47 +139,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           );
         },
       ),
-    );
-  }
-
-  List<AppNavSection> _construirSecciones({
-    required ModulosDashboardState modulosState,
-    required String location,
-  }) {
-    final sections = <AppNavSection>[];
-
-    if (modulosState.modulosProyecto.isNotEmpty) {
-      sections.add(
-        AppNavSection(
-          title: 'Módulos del proyecto',
-          items: modulosState.modulosProyecto
-              .map((modulo) => _navItem(modulo, location))
-              .toList(),
-        ),
-      );
-    }
-
-    if (modulosState.modulosGenerales.isNotEmpty) {
-      sections.add(
-        AppNavSection(
-          title: 'Módulos generales',
-          items: modulosState.modulosGenerales
-              .map((modulo) => _navItem(modulo, location))
-              .toList(),
-        ),
-      );
-    }
-
-    return sections;
-  }
-
-  AppNavItem _navItem(ModuloDashboard modulo, String location) {
-    return AppNavItem(
-      label: modulo.nombre,
-      icon: _iconoPara(modulo.id),
-      enabled: modulo.habilitado,
-      selected: location == _rutaPara(modulo),
-      onTap: () => _abrirModulo(context, modulo),
     );
   }
 }
@@ -329,9 +283,9 @@ class _ContenidoDashboard extends StatelessWidget {
                       return ModuleCard(
                         title: modulo.nombre,
                         description: modulo.descripcion,
-                        icon: _iconoPara(modulo.id),
+                        icon: iconoAdminModulo(modulo.id),
                         enabled: modulo.habilitado,
-                        onTap: () => _abrirModulo(context, modulo),
+                        onTap: () => abrirModuloAdmin(context, modulo),
                       );
                     },
                   ),
@@ -478,65 +432,4 @@ class _HeroStat extends StatelessWidget {
       ),
     );
   }
-}
-
-void _abrirModulo(BuildContext context, ModuloDashboard modulo) {
-  if (!modulo.habilitado) {
-    HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Este módulo no está habilitado para el proyecto.'),
-        ),
-      );
-    return;
-  }
-
-  final scaffold = Scaffold.maybeOf(context);
-  if (scaffold?.isDrawerOpen ?? false) {
-    scaffold!.closeDrawer();
-  }
-
-  final ruta = _rutaPara(modulo);
-  if (GoRouterState.of(context).matchedLocation == ruta) return;
-  context.push(ruta);
-}
-
-String _rutaPara(ModuloDashboard modulo) {
-  if (modulo.id == 'solicitudes_residente') {
-    return AppRoutes.solicitudesResidente;
-  }
-
-  if (modulo.id == 'paqueteria') {
-    return AppRoutes.paqueteriaGestion;
-  }
-
-  if (modulo.id == 'alertas_noticias') {
-    return AppRoutes.alertasNoticias;
-  }
-
-  if (modulo.id == 'instalaciones_extra') {
-    return AppRoutes.reservas;
-  }
-
-  return AppRoutes.adminModulo(modulo.id);
-}
-
-IconData _iconoPara(String id) {
-  return switch (id) {
-    'paqueteria' => Icons.inventory_2_outlined,
-    'instalaciones_extra' => Icons.event_available_outlined,
-    'gastos_comunes' => Icons.receipt_long,
-    'control_acceso' => Icons.security,
-    'registro_conserjes' => Icons.badge_outlined,
-    'cambio_unidad_residente' => Icons.swap_horiz,
-    'solicitudes_residente' => Icons.how_to_reg_outlined,
-    'registro_empleados' => Icons.cleaning_services_outlined,
-    'alertas_noticias' => Icons.campaign_outlined,
-    'asistente_ia_admin' => Icons.cloud_upload_outlined,
-    'servicios_recomendados' => Icons.handyman_outlined,
-    'marketplace' => Icons.storefront_outlined,
-    _ => Icons.widgets_outlined,
-  };
 }

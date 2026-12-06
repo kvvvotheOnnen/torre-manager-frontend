@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/formato_moneda.dart';
@@ -14,8 +13,8 @@ import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../auth/domain/entities/usuario.dart';
-import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../../domain/entities/boleta_gasto_comun.dart';
 import '../../domain/entities/estado_cuenta_gasto_comun.dart';
 import '../../domain/entities/pago_gasto_comun.dart';
@@ -39,6 +38,7 @@ class _MisGastosComunesScreenState extends State<MisGastosComunesScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<BoletasGastoComunBloc>().add(const BoletasSolicitadas());
+      context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
     });
   }
 
@@ -53,14 +53,6 @@ class _MisGastosComunesScreenState extends State<MisGastosComunesScreen>
     if (state == AppLifecycleState.resumed && mounted) {
       context.read<BoletasGastoComunBloc>().add(const BoletasSolicitadas());
     }
-  }
-
-  void _volver() {
-    if (context.canPop()) {
-      context.pop();
-      return;
-    }
-    context.go(AppRoutes.dashboard);
   }
 
   Future<void> _abrirWebpay(String url) async {
@@ -85,24 +77,13 @@ class _MisGastosComunesScreenState extends State<MisGastosComunesScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: _volver,
-        ),
-        title: const Text('Gastos comunes'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
-            onPressed: () =>
-                context.read<AuthBloc>().add(const LogoutRequested()),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-      ),
+    final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+
+    return ShellFunciones(
+      usuario: widget.usuario,
+      funciones: funciones,
+      location: GoRouterState.of(context).matchedLocation,
+      titulo: 'Gastos comunes',
       body: BlocConsumer<BoletasGastoComunBloc, BoletasGastoComunState>(
         listenWhen: (previous, current) =>
             current.mensaje != previous.mensaje ||

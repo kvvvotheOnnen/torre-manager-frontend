@@ -12,11 +12,13 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/top_bar.dart';
+import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../dashboard/presentation/widgets/icono_funcion.dart';
 import '../../domain/entities/tipo_servicio.dart';
 import '../../domain/entities/trabajador_servicio.dart';
@@ -122,7 +124,9 @@ class _ServiciosScreenState extends State<ServiciosScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
     final location = GoRouterState.of(context).matchedLocation;
-    final sections = _construirSecciones(location, funciones);
+    final sections = usuario?.rol == Rol.administrador
+        ? seccionesAdmin(context, location: location)
+        : _construirSecciones(location, funciones);
 
     return LayoutBuilder(
       builder: (context, constraints) {

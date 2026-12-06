@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/utils/formato_moneda.dart';
+import '../../../../core/widgets/selector_foto.dart';
 import '../../domain/entities/categoria_producto.dart';
 import '../../domain/entities/condicion_producto.dart';
 import '../../domain/entities/publicacion_foto.dart';
@@ -65,7 +66,7 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
     _titulo = TextEditingController(text: publicacion?.titulo ?? '');
     _descripcion = TextEditingController(text: publicacion?.descripcion ?? '');
     _precio = TextEditingController(
-      text: publicacion == null ? '' : '${publicacion.precio}',
+      text: publicacion == null ? '' : formatearMonto(publicacion.precio),
     );
     _categoria = publicacion?.categoria ?? CategoriaProducto.otros;
     _condicion = publicacion?.condicion ?? CondicionProducto.usado;
@@ -80,6 +81,7 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
   }
 
   Future<void> _seleccionarFoto() async {
+    if (_cargandoFoto) return;
     setState(() => _cargandoFoto = true);
 
     try {
@@ -115,7 +117,13 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
     }
   }
 
+  int _precioEntero() {
+    final digitos = _precio.text.replaceAll(RegExp(r'\D'), '');
+    return int.tryParse(digitos) ?? 0;
+  }
+
   void _guardar() {
+    if (_cargandoFoto) return;
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
@@ -125,7 +133,7 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
         id: widget.publicacion?.id,
         titulo: _titulo.text.trim(),
         descripcion: _descripcion.text.trim(),
-        precio: int.tryParse(_precio.text.trim()) ?? 0,
+        precio: _precioEntero(),
         categoria: _categoria,
         condicion: _condicion,
         foto: _foto,
@@ -138,8 +146,12 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
     final theme = Theme.of(context);
 
     return Dialog(
+      insetPadding: const EdgeInsets.all(20),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+        constraints: BoxConstraints(
+          maxWidth: 560,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+        ),
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Form(
@@ -158,6 +170,20 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        SelectorFoto(
+                          bytes: _foto?.bytes,
+                          url: widget.publicacion?.fotoUrl,
+                          altura: 300,
+                          habilitado: !_cargandoFoto,
+                          textoVacio: _cargandoFoto
+                              ? 'Cargando imagen...'
+                              : 'Agregar foto (opcional)',
+                          onSeleccionar: _seleccionarFoto,
+                          onQuitar: _foto == null
+                              ? null
+                              : () => setState(() => _foto = null),
+                        ),
+                        const SizedBox(height: 16),
                         TextFormField(
                           controller: _titulo,
                           maxLength: 120,
@@ -196,20 +222,20 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.done,
                           onFieldSubmitted: (_) => _guardar(),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
+                          inputFormatters: const [FormateadorPrecio()],
                           decoration: const InputDecoration(
                             labelText: 'Precio (CLP)',
                             prefixText: '\$ ',
-                            helperText: 'Puedes dejar 0 si lo regalas.',
+                            helperText:
+                                'Si dejas 0 la publicación mostrará Gratis.',
                           ),
                           validator: (valor) {
                             final texto = valor?.trim() ?? '';
                             if (texto.isEmpty) {
                               return 'Ingresa el precio.';
                             }
-                            if (int.tryParse(texto) == null) {
+                            final digitos = texto.replaceAll(RegExp(r'\D'), '');
+                            if (int.tryParse(digitos) == null) {
                               return 'Ingresa un precio válido.';
                             }
                             return null;
@@ -253,39 +279,6 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
                             }
                           },
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Imagen (opcional)',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        _VistaPreviaImagen(
-                          foto: _foto,
-                          fotoUrl: widget.publicacion?.fotoUrl,
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: _cargandoFoto
-                                  ? null
-                                  : _seleccionarFoto,
-                              icon: const Icon(Icons.photo_library_outlined),
-                              label: Text(
-                                _cargandoFoto
-                                    ? 'Cargando...'
-                                    : 'Seleccionar imagen',
-                              ),
-                            ),
-                            if (_foto != null) ...[
-                              const SizedBox(width: 8),
-                              TextButton(
-                                onPressed: () => setState(() => _foto = null),
-                                child: const Text('Quitar'),
-                              ),
-                            ],
-                          ],
-                        ),
                       ],
                     ),
                   ),
@@ -300,7 +293,7 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: _guardar,
+                      onPressed: _cargandoFoto ? null : _guardar,
                       child: Text(_editando ? 'Guardar cambios' : 'Publicar'),
                     ),
                   ],
@@ -309,45 +302,6 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _VistaPreviaImagen extends StatelessWidget {
-  const _VistaPreviaImagen({required this.foto, required this.fotoUrl});
-
-  final PublicacionFoto? foto;
-  final String? fotoUrl;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    Widget contenido;
-    if (foto != null) {
-      contenido = Image.memory(foto!.bytes, fit: BoxFit.cover);
-    } else if (fotoUrl != null && fotoUrl!.isNotEmpty) {
-      contenido = Image.network(
-        fotoUrl!,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => _vacio(theme),
-      );
-    } else {
-      contenido = _vacio(theme);
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: AspectRatio(aspectRatio: 16 / 9, child: contenido),
-    );
-  }
-
-  Widget _vacio(ThemeData theme) {
-    return ColoredBox(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Text('Sin imagen', style: theme.textTheme.bodySmall),
       ),
     );
   }

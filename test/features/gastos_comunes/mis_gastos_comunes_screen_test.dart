@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
+import 'package:torre_manager_frontend/core/router/app_router.dart';
+import 'package:torre_manager_frontend/core/widgets/app_shell.dart';
 import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dart';
 import 'package:torre_manager_frontend/features/auth/domain/repositories/auth_repository.dart';
 import 'package:torre_manager_frontend/features/auth/domain/usecases/login_usecase.dart';
@@ -20,6 +23,10 @@ import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/t
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/repositories/gastos_comunes_repository.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/iniciar_pago_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/obtener_estado_cuenta_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/entities/funcion_dashboard.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/repositories/funciones_dashboard_repository.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/usecases/obtener_funciones_dashboard_usecase.dart';
+import 'package:torre_manager_frontend/features/dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/screens/mis_gastos_comunes_screen.dart';
 
@@ -175,6 +182,24 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
   }
 }
 
+class _FakeFuncionesDashboardRepository
+    implements FuncionesDashboardRepository {
+  @override
+  Future<Either<Failure, List<FuncionDashboard>>> listarFunciones() async {
+    return const Right([
+      FuncionDashboard(
+        id: 'gastos_comunes',
+        titulo: 'Gastos comunes',
+        descripcion: 'Boletas y pagos de tus unidades',
+        icono: 'receipt_long',
+        capacidades: ['gastos_comunes.ver'],
+        ambito: AmbitoFuncion.proyecto,
+        ruta: AppRoutes.residenteGastos,
+      ),
+    ]);
+  }
+}
+
 const _usuario = Usuario(
   id: '2',
   nombre: 'Residente Demo',
@@ -198,22 +223,46 @@ void main() {
       obtenerEstadoCuenta: ObtenerEstadoCuentaGastoComunUseCase(repository),
       iniciarPago: IniciarPagoGastoComunUseCase(repository),
     );
+    final funcionesBloc = FuncionesDashboardBloc(
+      obtenerFunciones: ObtenerFuncionesDashboardUseCase(
+        _FakeFuncionesDashboardRepository(),
+      ),
+    );
     addTearDown(authBloc.close);
     addTearDown(boletasBloc.close);
+    addTearDown(funcionesBloc.close);
+
+    final router = GoRouter(
+      initialLocation: AppRoutes.residenteGastos,
+      routes: [
+        GoRoute(
+          path: AppRoutes.dashboard,
+          builder: (context, state) => const Scaffold(body: Text('Panel')),
+        ),
+        GoRoute(
+          path: AppRoutes.residenteGastos,
+          builder: (context, state) =>
+              const MisGastosComunesScreen(usuario: _usuario),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
 
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
           BlocProvider<AuthBloc>.value(value: authBloc),
           BlocProvider<BoletasGastoComunBloc>.value(value: boletasBloc),
+          BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
         ],
-        child: const MaterialApp(
-          home: MisGastosComunesScreen(usuario: _usuario),
-        ),
+        child: MaterialApp.router(routerConfig: router),
       ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.text('Panel'), findsOneWidget);
+    expect(find.text('COMUNIDAD'), findsOneWidget);
     expect(find.text('diciembre 2026'), findsOneWidget);
     expect(find.text('Torre A · Torre A-101'), findsOneWidget);
     expect(find.text(r'$50.000'), findsWidgets);
