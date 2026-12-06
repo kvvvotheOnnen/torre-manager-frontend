@@ -279,6 +279,27 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                           ),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: p.inkMuted,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'La solicitud quedará pendiente hasta que un '
+                        'administrador o conserje la apruebe o rechace.',
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: p.inkMuted),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -291,11 +312,7 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                     FilledButton.icon(
                       onPressed: sinUnidades ? null : _enviar,
                       icon: const Icon(Icons.event_available_rounded),
-                      label: Text(
-                        widget.espacio.requiereAprobacion
-                            ? 'Enviar solicitud'
-                            : 'Confirmar reserva',
-                      ),
+                      label: const Text('Enviar solicitud'),
                     ),
                   ],
                 ),

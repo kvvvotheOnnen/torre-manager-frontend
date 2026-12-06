@@ -28,7 +28,9 @@ import '../widgets/reserva_card.dart';
 import '../widgets/reserva_crear_dialog.dart';
 import '../widgets/reserva_detalle_dialog.dart';
 
-enum _CategoriaSolicitud { pendientes, aprobadas, rechazadas }
+enum _SeccionGestion { solicitudes, historial }
+
+enum _FiltroHistorial { todas, aprobadas, rechazadas }
 
 class ReservasScreen extends StatefulWidget {
   const ReservasScreen({super.key});
@@ -42,7 +44,8 @@ class _ReservasScreenState extends State<ReservasScreen> {
   bool _puedeSolicitar = false;
   bool _capacidadesListas = false;
   String _firmaCapacidades = '';
-  _CategoriaSolicitud _categoriaSolicitud = _CategoriaSolicitud.pendientes;
+  _SeccionGestion _seccionGestion = _SeccionGestion.solicitudes;
+  _FiltroHistorial _filtroHistorial = _FiltroHistorial.todas;
   DateTime _mesMiniCalendario = DateTime.now();
 
   @override
@@ -106,7 +109,10 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
   bool _resolverPuedeSolicitar(FuncionesDashboardState state) {
     if (state.status == FuncionesDashboardStatus.error) {
-      return _rol() != Rol.conserje;
+      final rol = _rol();
+      return rol == Rol.residente ||
+          rol == Rol.propietario ||
+          rol == Rol.superadmin;
     }
 
     return state.funciones.any(
@@ -119,6 +125,13 @@ class _ReservasScreenState extends State<ReservasScreen> {
   String _nombreUsuario() {
     final auth = context.read<AuthBloc>().state;
     return auth is AuthSuccess ? auth.usuario.nombre : '';
+  }
+
+  String _saludo() {
+    if (_esGestor && !_puedeSolicitar) {
+      return 'Administración de instalaciones extra';
+    }
+    return 'Reserva de espacios';
   }
 
   void _moverMesMini(int delta) {
@@ -240,7 +253,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
           onLogout: () =>
               context.read<AuthBloc>().add(const LogoutRequested()),
           topBar: AppTopBar(
-            greeting: 'Reserva de espacios',
+            greeting: _saludo(),
             avatarName: usuario?.nombre ?? '',
             roleLabel: usuario?.rol.name,
             compact: !esEscritorio,
@@ -386,15 +399,8 @@ class _ReservasScreenState extends State<ReservasScreen> {
     final pendientes = state.reservasGestion
         .where((reserva) => reserva.estado == EstadoReserva.pendiente)
         .length;
-    final aprobadas = state.reservasGestion
-        .where((reserva) => reserva.estado == EstadoReserva.aprobada)
-        .length;
-    final rechazadas = state.reservasGestion
-        .where(
-          (reserva) =>
-              reserva.estado == EstadoReserva.rechazada ||
-              reserva.estado == EstadoReserva.cancelada,
-        )
+    final historial = state.reservasGestion
+        .where((reserva) => reserva.estado != EstadoReserva.pendiente)
         .length;
 
     return Wrap(
@@ -421,42 +427,29 @@ class _ReservasScreenState extends State<ReservasScreen> {
           ),
         if (_esGestor) ...[
           _BotonVista(
-            icono: Icons.hourglass_top_rounded,
-            etiqueta: 'Pendientes',
+            icono: Icons.pending_actions_outlined,
+            etiqueta: 'Solicitudes',
             contador: pendientes,
             activo:
                 state.vista == ReservasVista.gestion &&
-                _categoriaSolicitud == _CategoriaSolicitud.pendientes,
-            onPressed: () => _abrirCategoria(
+                _seccionGestion == _SeccionGestion.solicitudes,
+            onPressed: () => _abrirSeccion(
               context,
               state,
-              _CategoriaSolicitud.pendientes,
+              _SeccionGestion.solicitudes,
             ),
           ),
           _BotonVista(
-            icono: Icons.check_circle_outline_rounded,
-            etiqueta: 'Aprobadas',
-            contador: aprobadas,
+            icono: Icons.history_rounded,
+            etiqueta: 'Historial',
+            contador: historial,
             activo:
                 state.vista == ReservasVista.gestion &&
-                _categoriaSolicitud == _CategoriaSolicitud.aprobadas,
-            onPressed: () => _abrirCategoria(
+                _seccionGestion == _SeccionGestion.historial,
+            onPressed: () => _abrirSeccion(
               context,
               state,
-              _CategoriaSolicitud.aprobadas,
-            ),
-          ),
-          _BotonVista(
-            icono: Icons.cancel_outlined,
-            etiqueta: 'Rechazadas',
-            contador: rechazadas,
-            activo:
-                state.vista == ReservasVista.gestion &&
-                _categoriaSolicitud == _CategoriaSolicitud.rechazadas,
-            onPressed: () => _abrirCategoria(
-              context,
-              state,
-              _CategoriaSolicitud.rechazadas,
+              _SeccionGestion.historial,
             ),
           ),
         ],
@@ -464,12 +457,12 @@ class _ReservasScreenState extends State<ReservasScreen> {
     );
   }
 
-  void _abrirCategoria(
+  void _abrirSeccion(
     BuildContext context,
     ReservasState state,
-    _CategoriaSolicitud categoria,
+    _SeccionGestion seccion,
   ) {
-    setState(() => _categoriaSolicitud = categoria);
+    setState(() => _seccionGestion = seccion);
     if (state.vista != ReservasVista.gestion) {
       context.read<ReservasBloc>().add(
         const VistaReservasCambiada(ReservasVista.gestion),
@@ -556,39 +549,97 @@ class _ReservasScreenState extends State<ReservasScreen> {
     final pendientes = state.reservasGestion
         .where((reserva) => reserva.estado == EstadoReserva.pendiente)
         .toList(growable: false);
-    final aprobadas = state.reservasGestion
-        .where((reserva) => reserva.estado == EstadoReserva.aprobada)
+    final historial = state.reservasGestion
+        .where((reserva) => reserva.estado != EstadoReserva.pendiente)
         .toList(growable: false);
-    final rechazadas = state.reservasGestion
+
+    if (_seccionGestion == _SeccionGestion.solicitudes) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Solicitudes pendientes',
+            subtitle: '${pendientes.length} solicitud(es) por revisar',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (pendientes.isEmpty)
+            const AppEmptyState(
+              icon: Icons.hourglass_top_rounded,
+              title: 'Sin solicitudes pendientes',
+              message: 'Las nuevas solicitudes de reserva aparecerán aquí.',
+            )
+          else
+            for (final reserva in pendientes) ...[
+              ReservaCard(
+                reserva: reserva,
+                mostrarSolicitante: true,
+                procesando: state.procesandoId == reserva.id,
+                onTap: () => _abrirDetalle(reserva),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+        ],
+      );
+    }
+
+    final aprobadas = historial
+        .where((reserva) => reserva.estado == EstadoReserva.aprobada)
+        .length;
+    final rechazadas = historial
         .where(
           (reserva) =>
               reserva.estado == EstadoReserva.rechazada ||
               reserva.estado == EstadoReserva.cancelada,
         )
-        .toList(growable: false);
-
-    final lista = switch (_categoriaSolicitud) {
-      _CategoriaSolicitud.pendientes => pendientes,
-      _CategoriaSolicitud.aprobadas => aprobadas,
-      _CategoriaSolicitud.rechazadas => rechazadas,
-    };
+        .length;
+    final visibles = _historialFiltrado(historial);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
-          title: _tituloCategoria(),
-          subtitle: _subtituloCategoria(lista.length),
+          title: 'Historial',
+          subtitle:
+              '${historial.length} solicitud(es) aprobadas, rechazadas o '
+              'canceladas',
         ),
         const SizedBox(height: AppSpacing.md),
-        if (lista.isEmpty)
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            ChoiceChip(
+              label: Text('Todas (${historial.length})'),
+              selected: _filtroHistorial == _FiltroHistorial.todas,
+              onSelected: (_) => setState(
+                () => _filtroHistorial = _FiltroHistorial.todas,
+              ),
+            ),
+            ChoiceChip(
+              label: Text('Aprobadas ($aprobadas)'),
+              selected: _filtroHistorial == _FiltroHistorial.aprobadas,
+              onSelected: (_) => setState(
+                () => _filtroHistorial = _FiltroHistorial.aprobadas,
+              ),
+            ),
+            ChoiceChip(
+              label: Text('Rechazadas ($rechazadas)'),
+              selected: _filtroHistorial == _FiltroHistorial.rechazadas,
+              onSelected: (_) => setState(
+                () => _filtroHistorial = _FiltroHistorial.rechazadas,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (visibles.isEmpty)
           AppEmptyState(
-            icon: _iconoCategoria(),
-            title: _tituloVacioCategoria(),
-            message: _mensajeVacioCategoria(),
+            icon: _iconoHistorial(),
+            title: _tituloHistorialVacio(),
+            message: _mensajeHistorialVacio(),
           )
         else
-          for (final reserva in lista) ...[
+          for (final reserva in visibles) ...[
             ReservaCard(
               reserva: reserva,
               mostrarSolicitante: true,
@@ -601,47 +652,45 @@ class _ReservasScreenState extends State<ReservasScreen> {
     );
   }
 
-  String _tituloCategoria() {
-    return switch (_categoriaSolicitud) {
-      _CategoriaSolicitud.pendientes => 'Pendientes',
-      _CategoriaSolicitud.aprobadas => 'Aprobadas',
-      _CategoriaSolicitud.rechazadas => 'Rechazadas',
+  List<Reserva> _historialFiltrado(List<Reserva> historial) {
+    return switch (_filtroHistorial) {
+      _FiltroHistorial.todas => historial,
+      _FiltroHistorial.aprobadas => historial
+          .where((reserva) => reserva.estado == EstadoReserva.aprobada)
+          .toList(growable: false),
+      _FiltroHistorial.rechazadas => historial
+          .where(
+            (reserva) =>
+                reserva.estado == EstadoReserva.rechazada ||
+                reserva.estado == EstadoReserva.cancelada,
+          )
+          .toList(growable: false),
     };
   }
 
-  String _subtituloCategoria(int cantidad) {
-    return switch (_categoriaSolicitud) {
-      _CategoriaSolicitud.pendientes =>
-        '$cantidad solicitud(es) por revisar',
-      _CategoriaSolicitud.aprobadas => '$cantidad reserva(s) aprobada(s)',
-      _CategoriaSolicitud.rechazadas =>
-        '$cantidad solicitud(es) rechazada(s) o cancelada(s)',
+  IconData _iconoHistorial() {
+    return switch (_filtroHistorial) {
+      _FiltroHistorial.todas => Icons.history_rounded,
+      _FiltroHistorial.aprobadas => Icons.check_circle_outline_rounded,
+      _FiltroHistorial.rechazadas => Icons.cancel_outlined,
     };
   }
 
-  IconData _iconoCategoria() {
-    return switch (_categoriaSolicitud) {
-      _CategoriaSolicitud.pendientes => Icons.hourglass_top_rounded,
-      _CategoriaSolicitud.aprobadas => Icons.check_circle_outline_rounded,
-      _CategoriaSolicitud.rechazadas => Icons.cancel_outlined,
+  String _tituloHistorialVacio() {
+    return switch (_filtroHistorial) {
+      _FiltroHistorial.todas => 'Sin historial',
+      _FiltroHistorial.aprobadas => 'Sin reservas aprobadas',
+      _FiltroHistorial.rechazadas => 'Sin solicitudes rechazadas',
     };
   }
 
-  String _tituloVacioCategoria() {
-    return switch (_categoriaSolicitud) {
-      _CategoriaSolicitud.pendientes => 'Sin solicitudes pendientes',
-      _CategoriaSolicitud.aprobadas => 'Sin reservas aprobadas',
-      _CategoriaSolicitud.rechazadas => 'Sin solicitudes rechazadas',
-    };
-  }
-
-  String _mensajeVacioCategoria() {
-    return switch (_categoriaSolicitud) {
-      _CategoriaSolicitud.pendientes =>
-        'Las nuevas solicitudes de reserva aparecerán aquí.',
-      _CategoriaSolicitud.aprobadas =>
+  String _mensajeHistorialVacio() {
+    return switch (_filtroHistorial) {
+      _FiltroHistorial.todas =>
+        'Las solicitudes aprobadas y rechazadas aparecerán aquí.',
+      _FiltroHistorial.aprobadas =>
         'Las reservas aprobadas se conservarán en esta categoría.',
-      _CategoriaSolicitud.rechazadas =>
+      _FiltroHistorial.rechazadas =>
         'Aquí verás las solicitudes rechazadas y las reservas canceladas.',
     };
   }

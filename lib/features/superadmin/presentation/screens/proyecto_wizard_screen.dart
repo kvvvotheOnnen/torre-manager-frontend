@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_background.dart';
+import '../../../../core/widgets/app_scroll_view.dart';
+import '../../../../core/widgets/app_title.dart';
+import '../../../../core/widgets/brand_mark.dart';
+import '../../../../core/widgets/glass_card.dart';
 import '../../../infraestructura/domain/entities/tipo_agrupacion.dart';
 import '../../domain/entities/clasificacion_unidad.dart';
 import '../../domain/entities/definicion_agrupacion.dart';
@@ -87,6 +95,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   void _snack(String mensaje) {
+    HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -132,14 +141,35 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   void _agregarTorre() {
-    setState(
-      () => _torres.add(
-        _AgrupacionPisosForm(nombre: 'Torre ${_torres.length + 1}'),
-      ),
-    );
+    if (_tipo == TipoCondominio.torres) {
+      final error = _primerErrorTorre();
+      if (error != null) {
+        HapticFeedback.mediumImpact();
+        setState(() => _expandirTorre(error.form));
+        _snack(error.mensaje);
+        return;
+      }
+    }
+
+    HapticFeedback.selectionClick();
+    setState(() {
+      final colapsable = _tipo == TipoCondominio.torres;
+      if (colapsable) {
+        for (final torre in _torres) {
+          torre.expandido = false;
+        }
+      }
+      _torres.add(
+        _AgrupacionPisosForm(
+          nombre: 'Torre ${_torres.length + 1}',
+          expandido: colapsable,
+        ),
+      );
+    });
   }
 
   void _agregarManzana() {
+    HapticFeedback.selectionClick();
     setState(
       () => _manzanas.add(
         _ManzanaForm(nombre: 'Manzana ${_manzanas.length + 1}'),
@@ -148,10 +178,12 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   void _agregarInstalacion() {
+    HapticFeedback.selectionClick();
     setState(() => _instalaciones.add(_InstalacionForm()));
   }
 
   void _quitarInstalacion(int index) {
+    HapticFeedback.selectionClick();
     setState(() => _instalaciones.removeAt(index).dispose());
   }
 
@@ -197,10 +229,20 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     return [...manuales, ..._instalacionesDeExcepciones()];
   }
 
-  List<InstalacionExtra> _instalacionesDeExcepciones() {
-    if (_tipo != TipoCondominio.edificio) return const [];
+  List<_AgrupacionPisosForm> _formulariosConExcepciones() {
+    return switch (_tipo) {
+      TipoCondominio.torres => _torres,
+      TipoCondominio.edificio => [_edificio],
+      _ => const [],
+    };
+  }
 
-    return instalacionesDePisosExcepcion(_edificio.toPisosExcepcion());
+  List<InstalacionExtra> _instalacionesDeExcepciones() {
+    return _formulariosConExcepciones()
+        .expand(
+          (form) => instalacionesDePisosExcepcion(form.toPisosExcepcion()),
+        )
+        .toList();
   }
 
   String _identificadorUnidad(String prefijo, int piso, int numero) {
@@ -208,43 +250,52 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     return '$base$piso${numero.toString().padLeft(2, '0')}';
   }
 
-  String? _validarExcepcionesEdificio() {
-    if (_tipo != TipoCondominio.edificio) return null;
+  String? _validarExcepcionesEstructura() {
+    for (final form in _formulariosConExcepciones()) {
+      final error = _validarExcepcionesFormulario(form);
+      if (error != null) return error;
+    }
 
-    final desde = int.tryParse(_edificio.pisoDesde.text.trim());
-    final hasta = int.tryParse(_edificio.pisoHasta.text.trim());
+    return null;
+  }
+
+  String? _validarExcepcionesFormulario(_AgrupacionPisosForm form) {
+    final desde = int.tryParse(form.pisoDesde.text.trim());
+    final hasta = int.tryParse(form.pisoHasta.text.trim());
     if (desde == null || hasta == null || hasta < desde) return null;
 
+    final nombreAgrupacion = form.nombre.text.trim();
+    final ubicacion = nombreAgrupacion.isEmpty ? '' : " de '$nombreAgrupacion'";
     final pisos = <int>{};
 
-    for (final excepcion in _edificio.excepciones) {
+    for (final excepcion in form.excepciones) {
       if (excepcion.piso < desde || excepcion.piso > hasta) {
-        return 'El piso ${excepcion.piso} está fuera del rango configurado.';
+        return 'El piso ${excepcion.piso}$ubicacion está fuera del rango configurado.';
       }
 
       if (!pisos.add(excepcion.piso)) {
-        return 'El piso ${excepcion.piso} está repetido en las excepciones.';
+        return 'El piso ${excepcion.piso}$ubicacion está repetido en las excepciones.';
       }
 
       for (final unidad in excepcion.unidades) {
         if (unidad.tipo == null) {
-          return 'Selecciona unidad simple o instalación extra en el piso ${excepcion.piso}.';
+          return 'Selecciona unidad simple o instalación extra en el piso ${excepcion.piso}$ubicacion.';
         }
 
         if (unidad.tipo == TipoUnidadExcepcion.simple) continue;
 
-        final nombre = unidad.identificador.text.trim();
-        if (nombre.isEmpty) {
-          return 'Completa el nombre de la instalación del piso ${excepcion.piso}.';
+        final nombreInstalacion = unidad.identificador.text.trim();
+        if (nombreInstalacion.isEmpty) {
+          return 'Completa el nombre de la instalación del piso ${excepcion.piso}$ubicacion.';
         }
 
         final capacidad = int.tryParse(unidad.capacidad.text.trim());
         if (capacidad == null || capacidad < 1 || capacidad > 500) {
-          return 'La capacidad de "$nombre" debe estar entre 1 y 500.';
+          return 'La capacidad de "$nombreInstalacion" debe estar entre 1 y 500.';
         }
 
         if (unidad.descripcion.text.trim().length > 100) {
-          return 'La descripción de "$nombre" no puede superar 100 caracteres.';
+          return 'La descripción de "$nombreInstalacion" no puede superar 100 caracteres.';
         }
       }
     }
@@ -257,6 +308,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   void _agregarClasificacion() {
+    HapticFeedback.selectionClick();
     final nombre = _nuevaClasificacionController.text.trim();
 
     if (nombre.isEmpty) {
@@ -314,7 +366,86 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         unidades >= 1;
   }
 
+  void _expandirTorre(_AgrupacionPisosForm form) {
+    for (final torre in _torres) {
+      torre.expandido = identical(torre, form);
+    }
+  }
+
+  ({String mensaje, _AgrupacionPisosForm form})? _primerErrorTorre() {
+    for (final form in _torres) {
+      final nombre = form.nombre.text.trim();
+
+      if (nombre.isEmpty) {
+        return (mensaje: 'Ingresa el nombre de la torre.', form: form);
+      }
+
+      final desde = int.tryParse(form.pisoDesde.text.trim());
+      final hasta = int.tryParse(form.pisoHasta.text.trim());
+
+      if (desde == null || hasta == null) {
+        return (
+          mensaje: 'Completa el rango de pisos de "$nombre".',
+          form: form,
+        );
+      }
+
+      if (hasta < desde) {
+        return (
+          mensaje:
+              'El piso hasta de "$nombre" debe ser mayor o igual al piso desde.',
+          form: form,
+        );
+      }
+
+      final unidades = int.tryParse(form.unidadesPorPiso.text.trim());
+
+      if (unidades == null || unidades < 1) {
+        return (
+          mensaje: 'Indica al menos una unidad por piso en "$nombre".',
+          form: form,
+        );
+      }
+
+      final errorExcepciones = _validarExcepcionesFormulario(form);
+
+      if (errorExcepciones != null) {
+        return (mensaje: errorExcepciones, form: form);
+      }
+    }
+
+    return null;
+  }
+
+  String _resumenTorre(_AgrupacionPisosForm form) {
+    final partes = <String>[];
+    final desde = form.pisoDesde.text.trim();
+    final hasta = form.pisoHasta.text.trim();
+
+    if (desde.isNotEmpty && hasta.isNotEmpty) {
+      partes.add('Pisos $desde-$hasta');
+    }
+
+    final unidades = form.unidadesPorPiso.text.trim();
+
+    if (unidades.isNotEmpty) {
+      partes.add('$unidades unid./piso');
+    }
+
+    if (form.excepciones.isNotEmpty) {
+      final cantidad = form.excepciones.length;
+      partes.add(
+        cantidad == 1
+            ? '1 piso con excepción'
+            : '$cantidad pisos con excepción',
+      );
+    }
+
+    return partes.isEmpty ? 'Sin datos' : partes.join(' · ');
+  }
+
   void _siguiente(ProyectoWizardState state) {
+    FocusManager.instance.primaryFocus?.unfocus();
     switch (state.pasoActual) {
       case 0:
         if (_nombreController.text.trim().isEmpty) {
@@ -338,8 +469,16 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         _bloc.add(WizardTipoGuardado(_tipo!));
         return;
       case 2:
+        if (_tipo == TipoCondominio.torres) {
+          final errorTorre = _primerErrorTorre();
+          if (errorTorre != null) {
+            setState(() => _expandirTorre(errorTorre.form));
+            _snack(errorTorre.mensaje);
+            return;
+          }
+        }
         if (!(_formEstructuraKey.currentState?.validate() ?? false)) return;
-        final errorExcepciones = _validarExcepcionesEdificio();
+        final errorExcepciones = _validarExcepcionesEstructura();
         if (errorExcepciones != null) {
           _snack(errorExcepciones);
           return;
@@ -397,10 +536,14 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   void _atras() {
+    FocusManager.instance.primaryFocus?.unfocus();
     _bloc.add(const WizardPasoRetrocedido());
   }
 
   Future<void> _confirmarSalida() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    HapticFeedback.mediumImpact();
+
     final primerPaso = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -455,68 +598,94 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ProyectoWizardBloc, ProyectoWizardState>(
-      listenWhen: (previous, current) =>
-          previous.pasoActual != current.pasoActual ||
-          previous.guardando != current.guardando ||
-          previous.descartando != current.descartando ||
-          previous.descartado != current.descartado ||
-          previous.finalizado != current.finalizado ||
-          previous.proyectoId != current.proyectoId ||
-          previous.mensaje != current.mensaje,
-      listener: (context, state) {
-        if (state.finalizado) {
-          Navigator.of(context).pop(true);
-          return;
-        }
+    return AppTitle(
+      title: 'Nuevo proyecto',
+      child: BlocConsumer<ProyectoWizardBloc, ProyectoWizardState>(
+        listenWhen: (previous, current) =>
+            previous.pasoActual != current.pasoActual ||
+            previous.guardando != current.guardando ||
+            previous.descartando != current.descartando ||
+            previous.descartado != current.descartado ||
+            previous.finalizado != current.finalizado ||
+            previous.proyectoId != current.proyectoId ||
+            previous.mensaje != current.mensaje,
+        listener: (context, state) {
+          if (state.finalizado) {
+            Navigator.of(context).pop(true);
+            return;
+          }
 
-        if (state.descartado) {
-          Navigator.of(context).pop(false);
-          return;
-        }
+          if (state.descartado) {
+            Navigator.of(context).pop(false);
+            return;
+          }
 
-        if (state.mensaje != null) {
-          _snack(state.mensaje!);
-          _bloc.add(const WizardMensajeConsumido());
-        }
-      },
-      builder: (context, state) {
-        return PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            if (_bloc.state.guardando || _bloc.state.descartando) return;
-            if (_bloc.state.pasoActual > 0) {
-              _bloc.add(const WizardPasoRetrocedido());
-              return;
-            }
-            _confirmarSalida();
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text('Nuevo proyecto'),
-              actions: [
-                TextButton.icon(
-                  onPressed: state.guardando || state.descartando
-                      ? null
-                      : _confirmarSalida,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Salir'),
+          if (state.mensaje != null) {
+            _snack(state.mensaje!);
+            _bloc.add(const WizardMensajeConsumido());
+          }
+        },
+        builder: (context, state) {
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop) return;
+              if (_bloc.state.guardando || _bloc.state.descartando) return;
+              if (_bloc.state.pasoActual > 0) {
+                _bloc.add(const WizardPasoRetrocedido());
+                return;
+              }
+              _confirmarSalida();
+            },
+            child: Scaffold(
+              body: AppBackground(
+                child: SafeArea(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 780),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                          vertical: AppSpacing.lg,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _EncabezadoProyecto(
+                              onSalir: state.guardando || state.descartando
+                                  ? null
+                                  : _confirmarSalida,
+                            ),
+                            WizardStepMap(
+                              pasos: _pasos,
+                              pasoActual: state.pasoActual,
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            Expanded(
+                              child: GlassCard(
+                                padding: EdgeInsets.zero,
+                                glowColor: context.palette.primary,
+                                child: Column(
+                                  children: [
+                                    if (state.guardando)
+                                      const LinearProgressIndicator(),
+                                    Expanded(child: _construirPaso(state)),
+                                    _barraNavegacion(state),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
-            body: Column(
-              children: [
-                WizardStepMap(pasos: _pasos, pasoActual: state.pasoActual),
-                const Divider(height: 1),
-                Expanded(child: _construirPaso(state)),
-                if (state.guardando) const LinearProgressIndicator(),
-                _barraNavegacion(state),
-              ],
-            ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -545,52 +714,97 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
 
   Widget _barraNavegacion(ProyectoWizardState state) {
     final esUltimo = state.pasoActual == 6;
+    final bloqueado = state.guardando || state.descartando;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: Row(
-          children: [
-            OutlinedButton.icon(
-              onPressed: state.pasoActual == 0 || state.guardando
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      child: Row(
+        children: [
+          OutlinedButton(
+            onPressed: bloqueado
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    if (state.pasoActual == 0) {
+                      _confirmarSalida();
+                    } else {
+                      _atras();
+                    }
+                  },
+            child: Text(state.pasoActual == 0 ? 'Salir' : 'Atrás'),
+          ),
+          const Spacer(),
+          SizedBox(
+            height: 50,
+            child: FilledButton(
+              onPressed: bloqueado
                   ? null
-                  : _atras,
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Atrás'),
+                  : () {
+                      if (esUltimo) {
+                        HapticFeedback.mediumImpact();
+                      } else {
+                        HapticFeedback.lightImpact();
+                      }
+                      _siguiente(state);
+                    },
+              child: state.guardando
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.4),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(esUltimo ? 'Finalizar' : 'Siguiente'),
+                        const SizedBox(width: AppSpacing.sm),
+                        Icon(
+                          esUltimo
+                              ? Icons.check_rounded
+                              : Icons.arrow_forward_rounded,
+                          size: 18,
+                        ),
+                      ],
+                    ),
             ),
-            const Spacer(),
-            FilledButton.icon(
-              onPressed: state.guardando || state.descartando
-                  ? null
-                  : () => _siguiente(state),
-              icon: Icon(esUltimo ? Icons.check : Icons.arrow_forward),
-              label: Text(esUltimo ? 'Finalizar' : 'Siguiente'),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _pasoDatos() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return AppScrollView(
       children: [
-        Text(
-          'Datos del proyecto',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _nombreController,
-          decoration: const InputDecoration(labelText: 'Nombre del proyecto'),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _descripcionController,
-          maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Descripción (opcional)',
+        _WizardSeccion(
+          titulo: 'Datos del proyecto',
+          descripcion:
+              'Ponle un nombre claro y, si quieres, una descripción breve.',
+          child: Column(
+            children: [
+              TextField(
+                controller: _nombreController,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Nombre del proyecto',
+                  prefixIcon: Icon(Icons.apartment_rounded),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              TextField(
+                controller: _descripcionController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción (opcional)',
+                  prefixIcon: Icon(Icons.notes_rounded),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -598,37 +812,40 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   Widget _pasoTipo() {
-    final theme = Theme.of(context);
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return AppScrollView(
       children: [
-        Text('Tipo de condominio', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        RadioGroup<TipoCondominio>(
-          groupValue: _tipo,
-          onChanged: _seleccionarTipo,
+        _WizardSeccion(
+          titulo: 'Tipo de condominio',
+          descripcion: 'Elige la estructura base del recinto.',
           child: Column(
-            children: TipoCondominio.values
-                .map(
-                  (tipo) => RadioListTile<TipoCondominio>(
-                    contentPadding: EdgeInsets.zero,
-                    value: tipo,
-                    title: Text(tipo.etiqueta),
-                    subtitle: Text(tipo.descripcion),
+            children: [
+              for (final tipo in TipoCondominio.values)
+                _WizardOpcionCard(
+                  titulo: tipo.etiqueta,
+                  descripcion: tipo.descripcion,
+                  icono: switch (tipo) {
+                    TipoCondominio.torres => Icons.apartment_rounded,
+                    TipoCondominio.casas => Icons.home_work_rounded,
+                    TipoCondominio.edificio => Icons.business_rounded,
+                    TipoCondominio.mixto => Icons.domain_rounded,
+                  },
+                  seleccionado: _tipo == tipo,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _seleccionarTipo(tipo);
+                  },
+                ),
+              if (_tipo != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    'Si cambias el tipo, la estructura ya guardada se reiniciará.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                )
-                .toList(),
+                ),
+            ],
           ),
         ),
-        if (_tipo != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Si cambias el tipo, la estructura ya guardada se reiniciará.',
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
       ],
     );
   }
@@ -636,21 +853,20 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   Widget _pasoEstructura() {
     return Form(
       key: _formEstructuraKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
+      child: AppScrollView(
         children: [
-          Text(
-            'Estructura del recinto',
-            style: Theme.of(context).textTheme.titleMedium,
+          _WizardSeccion(
+            titulo: 'Estructura del recinto',
+            descripcion:
+                'La estructura se guarda al continuar al siguiente paso.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ..._construirSeccionesEstructura(),
+                if (_tipo != null) _seccionClasificaciones(),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'La estructura se guarda al continuar al siguiente paso.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          ..._construirSeccionesEstructura(),
-          if (_tipo != null) _seccionClasificaciones(),
         ],
       ),
     );
@@ -662,9 +878,22 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         return _seccionPisos(
           titulo: 'Torres / bloques',
           formularios: _torres,
+          permiteExcepciones: true,
+          colapsable: true,
           onAgregar: _agregarTorre,
-          onQuitar: (index) =>
-              setState(() => _torres.removeAt(index).dispose()),
+          onQuitar: (index) {
+            HapticFeedback.selectionClick();
+            setState(() {
+              final eraExpandida = _torres[index].expandido;
+              _torres.removeAt(index).dispose();
+              if (eraExpandida && _torres.isNotEmpty) {
+                for (final torre in _torres) {
+                  torre.expandido = false;
+                }
+                _torres.last.expandido = true;
+              }
+            });
+          },
         );
       case TipoCondominio.casas:
         return _seccionManzanas();
@@ -675,6 +904,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
             _edificio,
             onQuitar: null,
             permiteExcepciones: true,
+            baseUnidades: 'Unidad',
           ),
         ];
       case TipoCondominio.mixto:
@@ -697,6 +927,8 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   List<Widget> _seccionPisos({
     required String titulo,
     required List<_AgrupacionPisosForm> formularios,
+    bool permiteExcepciones = false,
+    bool colapsable = false,
     required VoidCallback onAgregar,
     required void Function(int) onQuitar,
   }) {
@@ -712,14 +944,33 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           ),
         ],
       ),
-      ...List.generate(
-        formularios.length,
-        (index) => _cardPisos(
+      ...List.generate(formularios.length, (index) {
+        final form = formularios[index];
+
+        return _cardPisos(
           null,
-          formularios[index],
+          form,
           onQuitar: formularios.length > 1 ? () => onQuitar(index) : null,
-        ),
-      ),
+          permiteExcepciones: permiteExcepciones,
+          baseUnidades: permiteExcepciones ? form.nombre.text.trim() : null,
+          expandido: colapsable ? form.expandido : null,
+          resumen: colapsable ? _resumenTorre(form) : null,
+          onToggle: colapsable
+              ? () {
+                  HapticFeedback.selectionClick();
+                  setState(() {
+                    final abrir = !form.expandido;
+                    if (abrir) {
+                      for (final torre in formularios) {
+                        torre.expandido = false;
+                      }
+                    }
+                    form.expandido = abrir;
+                  });
+                }
+              : null,
+        );
+      }),
     ];
   }
 
@@ -752,6 +1003,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                     Expanded(
                       child: TextFormField(
                         controller: _manzanas[index].nombre,
+                        textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           labelText: 'Nombre (ej. Manzana 1)',
                           isDense: true,
@@ -763,8 +1015,10 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                     ),
                     if (_manzanas.length > 1)
                       IconButton(
-                        onPressed: () =>
-                            setState(() => _manzanas.removeAt(index).dispose()),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _manzanas.removeAt(index).dispose());
+                        },
                         icon: const Icon(Icons.delete_outline),
                       ),
                   ],
@@ -773,6 +1027,9 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                 TextFormField(
                   controller: _manzanas[index].cantidad,
                   keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
                   decoration: const InputDecoration(
                     labelText: 'Cantidad de casas',
                     isDense: true,
@@ -839,6 +1096,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
               Expanded(
                 child: TextField(
                   controller: _nuevaClasificacionController,
+                  textInputAction: TextInputAction.done,
                   decoration: const InputDecoration(
                     labelText: 'Nueva clasificación',
                     hintText: 'Ej. Unidad grande',
@@ -899,10 +1157,13 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
             ),
             IconButton(
               tooltip: 'Eliminar clasificación',
-              onPressed: () => setState(() {
-                _clasificaciones.remove(clasificacion);
-                clasificacion.dispose();
-              }),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _clasificaciones.remove(clasificacion);
+                  clasificacion.dispose();
+                });
+              },
               icon: const Icon(Icons.delete_outline),
             ),
           ],
@@ -912,6 +1173,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   }
 
   Future<void> _abrirDialogoAsignacion(_ClasificacionForm clasificacion) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final unidades = _unidadesActuales();
     final clavesValidas = unidades.map((unidad) => unidad.clave).toSet();
     final clavesOtras = <String>{
@@ -954,95 +1216,162 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     _AgrupacionPisosForm form, {
     VoidCallback? onQuitar,
     bool permiteExcepciones = false,
+    String? baseUnidades,
+    bool? expandido,
+    String? resumen,
+    VoidCallback? onToggle,
   }) {
+    final colapsable = onToggle != null;
+    final abierto = !colapsable || (expandido ?? true);
+    final nombre = form.nombre.text.trim();
+
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (titulo != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  titulo,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (colapsable)
+            InkWell(
+              onTap: onToggle,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Icon(abierto ? Icons.expand_less : Icons.expand_more),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nombre.isEmpty ? 'Torre sin nombre' : nombre,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (!abierto && resumen != null)
+                            Text(
+                              resumen,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (onQuitar != null)
+                      IconButton(
+                        tooltip: 'Eliminar torre',
+                        onPressed: onQuitar,
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                  ],
                 ),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: form.nombre,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre (ej. Torre A)',
-                      isDense: true,
-                    ),
-                    validator: (value) =>
-                        (value?.trim().isEmpty ?? true) ? 'Requerido' : null,
-                  ),
-                ),
-                if (onQuitar != null)
-                  IconButton(
-                    onPressed: onQuitar,
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-              ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: form.pisoDesde,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Piso desde',
-                      isDense: true,
+          if (abierto)
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, colapsable ? 0 : 12, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (titulo != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        titulo,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                     ),
-                    validator: (value) =>
-                        int.tryParse(value ?? '') == null ? 'Inválido' : null,
-                    onChanged: (_) => setState(() {}),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.nombre,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Nombre (ej. Torre A)',
+                            isDense: true,
+                          ),
+                          validator: (value) => (value?.trim().isEmpty ?? true)
+                              ? 'Requerido'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      if (onQuitar != null && !colapsable)
+                        IconButton(
+                          onPressed: onQuitar,
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    controller: form.pisoHasta,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Piso hasta',
-                      isDense: true,
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.pisoDesde,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Piso desde',
+                            isDense: true,
+                          ),
+                          validator: (value) =>
+                              int.tryParse(value ?? '') == null
+                              ? 'Inválido'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.pisoHasta,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Piso hasta',
+                            isDense: true,
+                          ),
+                          validator: (value) =>
+                              int.tryParse(value ?? '') == null
+                              ? 'Inválido'
+                              : null,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: form.unidadesPorPiso,
+                          keyboardType: TextInputType.number,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                          decoration: const InputDecoration(
+                            labelText: 'Unid./piso',
+                            isDense: true,
+                          ),
+                          validator: (value) =>
+                              (int.tryParse(value ?? '') ?? 0) < 1
+                              ? 'Mín. 1'
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (permiteExcepciones)
+                    _seccionExcepciones(
+                      form,
+                      baseUnidades ?? form.nombre.text.trim(),
                     ),
-                    validator: (value) =>
-                        int.tryParse(value ?? '') == null ? 'Inválido' : null,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextFormField(
-                    controller: form.unidadesPorPiso,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Unid./piso',
-                      isDense: true,
-                    ),
-                    validator: (value) =>
-                        (int.tryParse(value ?? '') ?? 0) < 1 ? 'Mín. 1' : null,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-            if (permiteExcepciones) _seccionExcepciones(form),
-          ],
-        ),
+        ],
       ),
     );
   }
 
-  Widget _seccionExcepciones(_AgrupacionPisosForm form) {
+  Widget _seccionExcepciones(_AgrupacionPisosForm form, String baseUnidades) {
     if (!_formPisosListo(form)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1103,6 +1432,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                   ? null
                   : (piso) {
                       if (piso == null) return;
+                      HapticFeedback.selectionClick();
                       setState(
                         () => form.excepciones.add(_PisoExcepcionForm(piso)),
                       );
@@ -1122,7 +1452,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
             child: Text('Sin pisos con excepción.'),
           ),
         ...form.excepciones.map(
-          (excepcion) => _cardPisoExcepcion(form, excepcion),
+          (excepcion) => _cardPisoExcepcion(form, excepcion, baseUnidades),
         ),
       ],
     );
@@ -1131,6 +1461,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   Widget _cardPisoExcepcion(
     _AgrupacionPisosForm form,
     _PisoExcepcionForm excepcion,
+    String baseUnidades,
   ) {
     return Card(
       key: ObjectKey(excepcion),
@@ -1166,10 +1497,13 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                   ),
                   IconButton(
                     tooltip: 'Quitar piso con excepción',
-                    onPressed: () => setState(() {
-                      form.excepciones.remove(excepcion);
-                      excepcion.dispose();
-                    }),
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        form.excepciones.remove(excepcion);
+                        excepcion.dispose();
+                      });
+                    },
                     icon: const Icon(Icons.delete_outline),
                   ),
                 ],
@@ -1190,13 +1524,16 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                         'unidad si quieres usar este piso.',
                       ),
                     ),
-                  ..._cardsUnidadesExcepcion(excepcion),
+                  ..._cardsUnidadesExcepcion(excepcion, baseUnidades),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
-                      onPressed: () => setState(
-                        () => excepcion.unidades.add(_UnidadExcepcionForm()),
-                      ),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        setState(
+                          () => excepcion.unidades.add(_UnidadExcepcionForm()),
+                        );
+                      },
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Agregar unidad'),
                     ),
@@ -1209,7 +1546,10 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     );
   }
 
-  List<Widget> _cardsUnidadesExcepcion(_PisoExcepcionForm excepcion) {
+  List<Widget> _cardsUnidadesExcepcion(
+    _PisoExcepcionForm excepcion,
+    String baseUnidades,
+  ) {
     var secuenciaSimple = 0;
     final cards = <Widget>[];
 
@@ -1220,7 +1560,9 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         secuenciaSimple++;
       }
 
-      cards.add(_cardUnidadExcepcion(excepcion, index, secuenciaSimple));
+      cards.add(
+        _cardUnidadExcepcion(excepcion, index, secuenciaSimple, baseUnidades),
+      );
     }
 
     return cards;
@@ -1230,14 +1572,15 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     _PisoExcepcionForm excepcion,
     int index,
     int secuenciaSimple,
+    String baseUnidades,
   ) {
     final unidad = excepcion.unidades[index];
     final esInstalacion = unidad.tipo == TipoUnidadExcepcion.instalacionExtra;
     final esSimple = unidad.tipo == TipoUnidadExcepcion.simple;
-    // Las excepciones solo existen para el edificio; sus unidades se
-    // identifican como "Unidad-<piso><n>".
+    // Unidades excepcionales usan la base de su agrupación: "Torre A-201"
+    // para torres y "Unidad-201" para el edificio.
     final identificadorSugerido = _identificadorUnidad(
-      'Unidad',
+      baseUnidades,
       excepcion.piso,
       secuenciaSimple,
     );
@@ -1264,9 +1607,12 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                 ),
                 IconButton(
                   tooltip: 'Quitar unidad',
-                  onPressed: () => setState(
-                    () => excepcion.unidades.removeAt(index).dispose(),
-                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    setState(
+                      () => excepcion.unidades.removeAt(index).dispose(),
+                    );
+                  },
                   icon: const Icon(Icons.delete_outline),
                 ),
               ],
@@ -1285,24 +1631,30 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                       dense: true,
                       title: const Text('Unidad simple'),
                       value: esSimple,
-                      onChanged: (value) => setState(() {
-                        unidad.tipo = (value ?? false)
-                            ? TipoUnidadExcepcion.simple
-                            : null;
-                        field.didChange(unidad.tipo);
-                      }),
+                      onChanged: (value) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          unidad.tipo = (value ?? false)
+                              ? TipoUnidadExcepcion.simple
+                              : null;
+                          field.didChange(unidad.tipo);
+                        });
+                      },
                     ),
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                       title: const Text('Instalación extra'),
                       value: esInstalacion,
-                      onChanged: (value) => setState(() {
-                        unidad.tipo = (value ?? false)
-                            ? TipoUnidadExcepcion.instalacionExtra
-                            : null;
-                        field.didChange(unidad.tipo);
-                      }),
+                      onChanged: (value) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          unidad.tipo = (value ?? false)
+                              ? TipoUnidadExcepcion.instalacionExtra
+                              : null;
+                          field.didChange(unidad.tipo);
+                        });
+                      },
                     ),
                     if (field.hasError)
                       Padding(
@@ -1331,6 +1683,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: unidad.identificador,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Nombre de la instalación',
                   isDense: true,
@@ -1342,6 +1695,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
               TextFormField(
                 controller: unidad.capacidad,
                 keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(
                   labelText: 'Capacidad (1-500)',
                   isDense: true,
@@ -1359,6 +1713,9 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
               TextFormField(
                 controller: unidad.descripcion,
                 maxLength: 100,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
                 decoration: const InputDecoration(
                   labelText: 'Descripción (opcional)',
                   isDense: true,
@@ -1381,166 +1738,175 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
 
     return Form(
       key: _formInstalacionesKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
+      child: AppScrollView(
         children: [
-          Row(
-            children: [
-              Text('Instalaciones extra', style: theme.textTheme.titleMedium),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: _agregarInstalacion,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Añadir'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Paso opcional. Ejemplos: quincho, piscina, gimnasio.',
-            style: theme.textTheme.bodySmall,
-          ),
-          if (excepciones.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Instalaciones desde pisos con excepción',
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Se guardan automáticamente al continuar. Para modificarlas, '
-              'vuelve al paso de estructura.',
-              style: theme.textTheme.bodySmall,
-            ),
-            ...excepciones.map(
-              (instalacion) => Card(
-                margin: const EdgeInsets.only(top: 8),
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.lock_outline, size: 18),
-                  title: Text(instalacion.nombre),
-                  subtitle: Text(
-                    'Capacidad ${instalacion.capacidad}'
-                    '${instalacion.descripcion != null ? ' · ${instalacion.descripcion}' : ''}',
+          _WizardSeccion(
+            titulo: 'Instalaciones extra',
+            descripcion: 'Paso opcional. Ejemplos: quincho, piscina, gimnasio.',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _agregarInstalacion,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Añadir'),
                   ),
                 ),
-              ),
-            ),
-          ],
-          ...List.generate(_instalaciones.length, (index) {
-            final form = _instalaciones[index];
-            return Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: TextFormField(
-                          controller: form.nombre,
-                          decoration: const InputDecoration(
-                            labelText: 'Nombre (ej. Quincho)',
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextFormField(
-                          controller: form.capacidad,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'Capacidad (1-500)',
-                            isDense: true,
-                          ),
-                          validator: (value) {
-                            final texto = value?.trim() ?? '';
-                            if (texto.isEmpty) {
-                              return form.nombre.text.trim().isNotEmpty
-                                  ? 'Ingresa la capacidad'
-                                  : null;
-                            }
-                            final capacidad = int.tryParse(texto);
-                            if (capacidad == null) return 'Debe ser un número';
-                            if (capacidad < 1 || capacidad > 500) {
-                              return 'Entre 1 y 500';
-                            }
-                            return null;
-                          },
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => _quitarInstalacion(index),
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    ],
+                if (excepciones.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Instalaciones desde pisos con excepción',
+                    style: theme.textTheme.titleSmall,
                   ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: form.descripcion,
-                    maxLength: 100,
-                    decoration: const InputDecoration(
-                      labelText: 'Descripción (opcional)',
-                      isDense: true,
-                      counterText: '',
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Se guardan automáticamente al continuar. Para modificarlas, '
+                    'vuelve al paso de estructura.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  ...excepciones.map(
+                    (instalacion) => Card(
+                      margin: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.lock_outline, size: 18),
+                        title: Text(instalacion.nombre),
+                        subtitle: Text(
+                          'Capacidad ${instalacion.capacidad}'
+                          '${instalacion.descripcion != null ? ' · ${instalacion.descripcion}' : ''}',
+                        ),
+                      ),
                     ),
-                    validator: (value) => (value?.trim().length ?? 0) > 100
-                        ? 'Máximo 100 caracteres'
-                        : null,
                   ),
                 ],
-              ),
-            );
-          }),
+                ...List.generate(_instalaciones.length, (index) {
+                  final form = _instalaciones[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.md),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: TextFormField(
+                                controller: form.nombre,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nombre (ej. Quincho)',
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: TextFormField(
+                                controller: form.capacidad,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Capacidad (1-500)',
+                                  isDense: true,
+                                ),
+                                validator: (value) {
+                                  final texto = value?.trim() ?? '';
+                                  if (texto.isEmpty) {
+                                    return form.nombre.text.trim().isNotEmpty
+                                        ? 'Ingresa la capacidad'
+                                        : null;
+                                  }
+                                  final capacidad = int.tryParse(texto);
+                                  if (capacidad == null) {
+                                    return 'Debe ser un número';
+                                  }
+                                  if (capacidad < 1 || capacidad > 500) {
+                                    return 'Entre 1 y 500';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => _quitarInstalacion(index),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        TextFormField(
+                          controller: form.descripcion,
+                          maxLength: 100,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                          decoration: const InputDecoration(
+                            labelText: 'Descripción (opcional)',
+                            isDense: true,
+                            counterText: '',
+                          ),
+                          validator: (value) =>
+                              (value?.trim().length ?? 0) > 100
+                              ? 'Máximo 100 caracteres'
+                              : null,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _pasoAdministradores() {
-    final theme = Theme.of(context);
-
     return BlocBuilder<AdministradoresBloc, AdministradoresState>(
       builder: (context, adminsState) {
-        return ListView(
-          padding: const EdgeInsets.all(16),
+        return AppScrollView(
           children: [
-            Text(
-              'Administradores con acceso',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Debes asignar al menos un administrador.',
-              style: theme.textTheme.bodySmall,
-            ),
-            if (adminsState.cargando)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: LinearProgressIndicator(),
-              ),
-            if (!adminsState.cargando && adminsState.administradores.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text(
-                  'No hay administradores. Crea al menos uno en el módulo '
-                  '"Administradores".',
-                ),
-              ),
-            ...adminsState.administradores.map(
-              (administrador) => CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _adminIds.contains(administrador.id),
-                title: Text(administrador.nombre),
-                subtitle: Text(administrador.correo),
-                onChanged: (value) => setState(() {
-                  if (value == true) {
-                    _adminIds.add(administrador.id);
-                  } else {
-                    _adminIds.remove(administrador.id);
-                  }
-                }),
+            _WizardSeccion(
+              titulo: 'Administradores con acceso',
+              descripcion: 'Debes asignar al menos un administrador.',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (adminsState.cargando)
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: LinearProgressIndicator(),
+                    ),
+                  if (!adminsState.cargando &&
+                      adminsState.administradores.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(AppSpacing.md),
+                      child: Text(
+                        'No hay administradores. Crea al menos uno en el módulo '
+                        '"Administradores".',
+                      ),
+                    ),
+                  ...adminsState.administradores.map(
+                    (administrador) => CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _adminIds.contains(administrador.id),
+                      title: Text(administrador.nombre),
+                      subtitle: Text(administrador.correo),
+                      onChanged: (value) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          if (value == true) {
+                            _adminIds.add(administrador.id);
+                          } else {
+                            _adminIds.remove(administrador.id);
+                          }
+                        });
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1552,47 +1918,175 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   Widget _pasoModulos() {
     final theme = Theme.of(context);
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return AppScrollView(
       children: [
-        Text('Módulos habilitados', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Habilita al menos un módulo para finalizar.',
-          style: theme.textTheme.bodySmall,
-        ),
-        ...ModuloSistema.values.map(
-          (modulo) => SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(modulo.etiqueta),
-            subtitle: const Text('Siempre habilitado para el proyecto'),
-            value: true,
-            onChanged: null,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text('Módulos globales', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Activa los módulos que tendrá este proyecto. Los que queden '
-          'apagados se deshabilitan para el recinto.',
-          style: theme.textTheme.bodySmall,
-        ),
-        ...ModuloGeneral.values.map(
-          (modulo) => SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(modulo.etiqueta),
-            value: _modulosGlobales.contains(modulo),
-            onChanged: (value) => setState(() {
-              if (value) {
-                _modulosGlobales.add(modulo);
-              } else {
-                _modulosGlobales.remove(modulo);
-              }
-            }),
+        _WizardSeccion(
+          titulo: 'Módulos habilitados',
+          descripcion: 'Habilita al menos un módulo para finalizar.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...ModuloSistema.values.map(
+                (modulo) => SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(modulo.etiqueta),
+                  subtitle: const Text('Siempre habilitado para el proyecto'),
+                  value: true,
+                  onChanged: null,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text('Módulos globales', style: theme.textTheme.titleSmall),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Activa los módulos que tendrá este proyecto. Los que queden '
+                'apagados se deshabilitan para el recinto.',
+                style: theme.textTheme.bodySmall,
+              ),
+              ...ModuloGeneral.values.map(
+                (modulo) => SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(modulo.etiqueta),
+                  value: _modulosGlobales.contains(modulo),
+                  onChanged: (value) {
+                    HapticFeedback.selectionClick();
+                    setState(() {
+                      if (value) {
+                        _modulosGlobales.add(modulo);
+                      } else {
+                        _modulosGlobales.remove(modulo);
+                      }
+                    });
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _EncabezadoProyecto extends StatelessWidget {
+  const _EncabezadoProyecto({required this.onSalir});
+
+  final VoidCallback? onSalir;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(
+          child: BrandMark(
+            size: 38,
+            showWordmark: true,
+            subtitle: 'NUEVO PROYECTO',
+          ),
+        ),
+        TextButton.icon(
+          onPressed: onSalir,
+          icon: const Icon(Icons.close_rounded, size: 18),
+          label: const Text('Salir'),
+        ),
+      ],
+    );
+  }
+}
+
+class _WizardSeccion extends StatelessWidget {
+  const _WizardSeccion({
+    required this.titulo,
+    required this.descripcion,
+    required this.child,
+  });
+
+  final String titulo;
+  final String descripcion;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(titulo, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          descripcion,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: p.inkMuted),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        child,
+      ],
+    );
+  }
+}
+
+class _WizardOpcionCard extends StatelessWidget {
+  const _WizardOpcionCard({
+    required this.titulo,
+    required this.icono,
+    required this.seleccionado,
+    required this.onTap,
+    this.descripcion,
+  });
+
+  final String titulo;
+  final String? descripcion;
+  final IconData icono;
+  final bool seleccionado;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: InkWell(
+        borderRadius: AppRadii.lgAll,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: seleccionado
+                ? p.accent.withValues(alpha: 0.12)
+                : p.surface.withValues(alpha: p.isDark ? 0.18 : 0.8),
+            borderRadius: AppRadii.lgAll,
+            border: Border.all(
+              color: seleccionado ? p.accent : p.border,
+              width: seleccionado ? 2 : 1,
+            ),
+            boxShadow: seleccionado ? AppShadows.soft(p.isDark) : null,
+          ),
+          child: Row(
+            children: [
+              Icon(icono, color: seleccionado ? p.accent : p.inkMuted),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo, style: Theme.of(context).textTheme.titleSmall),
+                    if (descripcion != null)
+                      Text(
+                        descripcion!,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: p.inkMuted),
+                      ),
+                  ],
+                ),
+              ),
+              if (seleccionado)
+                Icon(Icons.check_circle_rounded, color: p.accent, size: 20),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1617,6 +2111,7 @@ class _AgrupacionPisosForm {
     String pisoDesde = '1',
     String pisoHasta = '1',
     String unidadesPorPiso = '4',
+    this.expandido = true,
   }) : nombre = TextEditingController(text: nombre),
        pisoDesde = TextEditingController(text: pisoDesde),
        pisoHasta = TextEditingController(text: pisoHasta),
@@ -1627,6 +2122,7 @@ class _AgrupacionPisosForm {
   final TextEditingController pisoHasta;
   final TextEditingController unidadesPorPiso;
   final List<_PisoExcepcionForm> excepciones = [];
+  bool expandido;
 
   DefinicionAgrupacion toDefinicion(TipoAgrupacion tipo) {
     return DefinicionAgrupacion(
@@ -1737,12 +2233,14 @@ class _DialogoAsignarUnidadesState extends State<_DialogoAsignarUnidades> {
           children: [
             TextField(
               controller: _busqueda,
+              textInputAction: TextInputAction.search,
               decoration: const InputDecoration(
                 hintText: 'Buscar unidad',
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
               ),
               onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             ),
             const SizedBox(height: 8),
             Expanded(

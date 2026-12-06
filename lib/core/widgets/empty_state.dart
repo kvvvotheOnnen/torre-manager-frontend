@@ -10,6 +10,7 @@ class AppEmptyState extends StatelessWidget {
     required this.title,
     this.message,
     this.actionLabel,
+    this.actionIcon = Icons.refresh_rounded,
     this.onAction,
   });
 
@@ -17,6 +18,7 @@ class AppEmptyState extends StatelessWidget {
   final String title;
   final String? message;
   final String? actionLabel;
+  final IconData actionIcon;
   final VoidCallback? onAction;
 
   @override
@@ -62,7 +64,7 @@ class AppEmptyState extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xl),
                 FilledButton.icon(
                   onPressed: onAction,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: Icon(actionIcon),
                   label: Text(actionLabel!),
                 ),
               ],

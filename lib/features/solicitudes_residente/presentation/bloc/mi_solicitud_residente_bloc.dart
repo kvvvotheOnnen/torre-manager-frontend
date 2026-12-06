@@ -17,6 +17,10 @@ class MiSolicitudCargada extends MiSolicitudEvent {
   const MiSolicitudCargada();
 }
 
+class MiSolicitudLimpiada extends MiSolicitudEvent {
+  const MiSolicitudLimpiada();
+}
+
 class MiSolicitudState extends Equatable {
   const MiSolicitudState({
     this.status = MiSolicitudStatus.inicial,
@@ -40,9 +44,14 @@ class MiSolicitudResidenteBloc
   MiSolicitudResidenteBloc(this._listarMisSolicitudesUseCase)
     : super(const MiSolicitudState()) {
     on<MiSolicitudCargada>(_onCargar);
+    on<MiSolicitudLimpiada>(_onLimpiar);
   }
 
   final ListarMisSolicitudesUseCase _listarMisSolicitudesUseCase;
+
+  void _onLimpiar(MiSolicitudLimpiada event, Emitter<MiSolicitudState> emit) {
+    emit(const MiSolicitudState());
+  }
 
   Future<void> _onCargar(
     MiSolicitudCargada event,

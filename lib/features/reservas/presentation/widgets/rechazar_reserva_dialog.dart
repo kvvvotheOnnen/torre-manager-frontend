@@ -81,7 +81,7 @@ class _RechazarReservaFormState extends State<_RechazarReservaForm> {
                   controller: _motivo,
                   autofocus: true,
                   maxLines: 3,
-                  maxLength: 200,
+                  maxLength: 100,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Motivo del rechazo',
@@ -91,6 +91,9 @@ class _RechazarReservaFormState extends State<_RechazarReservaForm> {
                   validator: (valor) {
                     final texto = valor?.trim() ?? '';
                     if (texto.isEmpty) return 'Ingresa el motivo del rechazo.';
+                    if (texto.length > 100) {
+                      return 'El motivo no puede superar los 100 caracteres.';
+                    }
                     return null;
                   },
                 ),

@@ -40,7 +40,7 @@ class ComunicadoFormulario extends StatefulWidget {
 }
 
 class ComunicadoFormularioState extends State<ComunicadoFormulario> {
-  static const int _maximoBytes = 5 * 1024 * 1024;
+  static const int _maximoBytes = 15 * 1024 * 1024;
 
   final _formKey = GlobalKey<FormState>();
   final _titulo = TextEditingController();
@@ -85,7 +85,7 @@ class ComunicadoFormularioState extends State<ComunicadoFormulario> {
     final tamano = await archivo.length();
     if (tamano != null && tamano > _maximoBytes) {
       if (!mounted) return;
-      setState(() => _errorAdjunto = 'El archivo supera el límite de 5 MB.');
+      setState(() => _errorAdjunto = 'El archivo supera el límite de 15 MB.');
       return;
     }
 

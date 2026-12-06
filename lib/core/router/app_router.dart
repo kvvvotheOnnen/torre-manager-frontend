@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/domain/entities/usuario.dart';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_event.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/asistente/presentation/screens/asistente_admin_screen.dart';
 import '../../features/asistente/presentation/screens/asistente_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/cambio_unidad_residente/presentation/screens/cambio_unidad_residente_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/modulo_proximamente_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
@@ -20,6 +22,7 @@ import '../../features/paqueteria/presentation/screens/paqueteria_gestion_screen
 import '../../features/marketplace/presentation/screens/marketplace_screen.dart';
 import '../../features/reservas/presentation/screens/reservas_screen.dart';
 import '../../features/alertas_noticias/presentation/screens/alertas_noticias_screen.dart';
+import '../../features/conserjes/presentation/screens/registro_conserjes_screen.dart';
 import '../../features/control_acceso/presentation/screens/control_acceso_screen.dart';
 import '../../features/notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../features/servicios/presentation/screens/servicios_screen.dart';
@@ -61,7 +64,10 @@ class AppRoutes {
   static const String pagoResultado = '/pago/resultado';
   static const String superadminInfraestructura = '/superadmin/infraestructura';
   static const String adminModulos = '/admin/modulos';
+  static const String cambioUnidadResidente =
+      '/admin/modulos/cambio_unidad_residente';
   static const String controlAcceso = '/admin/modulos/control_acceso';
+  static const String registroConserjes = '/admin/modulos/registro_conserjes';
   static String adminModulo(String id) =>
       '$adminModulos/${Uri.encodeComponent(id)}';
   static const String superadminProyectos = '/superadmin/proyectos';
@@ -75,6 +81,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
   return GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: _AuthStateListenable(authBloc, tenantBloc),
+    errorBuilder: (context, state) => AppTitle(
+      title: 'Pantalla no disponible',
+      child: _RutaErrorScreen(ubicacion: state.uri.toString()),
+    ),
     redirect: (context, state) {
       final authState = authBloc.state;
       final tenantState = tenantBloc.state;
@@ -100,9 +110,28 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final rolActivo = rol == Rol.superadmin
               ? rol
               : (tenantState.rolActivo ?? rol);
-          if (isSplash || isLogin || isRegistro) return AppRoutes.dashboard;
 
           if (isPagoResultado) return null;
+
+          if (isSplash || isLogin || isRegistro) {
+            if (rol == Rol.superadmin) return AppRoutes.dashboard;
+
+            switch (tenantState.status) {
+              case TenantStatus.inicial:
+              case TenantStatus.cargando:
+                return isSplash ? null : AppRoutes.splash;
+              case TenantStatus.seleccionPendiente:
+                return AppRoutes.selectorProyecto;
+              case TenantStatus.sinProyectos:
+                if (rolActivo == Rol.residente ||
+                    rolActivo == Rol.propietario) {
+                  return AppRoutes.solicitudPendiente;
+                }
+                return AppRoutes.dashboard;
+              case TenantStatus.listo:
+                return AppRoutes.dashboard;
+            }
+          }
 
           final esSolicitudPendiente = location == AppRoutes.solicitudPendiente;
 
@@ -116,11 +145,21 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
               location == AppRoutes.solicitudesResidente;
           final esControlAcceso = location == AppRoutes.controlAcceso;
           final esGastosComunes = location == AppRoutes.gastosComunes;
+          final esRegistroConserjes = location == AppRoutes.registroConserjes;
+          final esCambioUnidad = location == AppRoutes.cambioUnidadResidente;
           final esModuloProximamente =
               location.startsWith('/admin/modulos') &&
               !esGestionResidentes &&
               !esControlAcceso &&
-              !esGastosComunes;
+              !esGastosComunes &&
+              !esRegistroConserjes &&
+              !esCambioUnidad;
+
+          if (esRegistroConserjes &&
+              rolActivo != Rol.administrador &&
+              rolActivo != Rol.superadmin) {
+            return AppRoutes.dashboard;
+          }
 
           if (esGestionResidentes &&
               rolActivo != Rol.administrador &&
@@ -280,6 +319,13 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
         },
       ),
       GoRoute(
+        path: AppRoutes.registroConserjes,
+        builder: (context, state) => const AppTitle(
+          title: 'Registro de conserjes',
+          child: RegistroConserjesScreen(),
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.gastosComunes,
         builder: (context, state) {
           final usuario = state.extra is Usuario
@@ -290,6 +336,13 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
             child: GastosComunesScreen(usuario: usuario),
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.cambioUnidadResidente,
+        builder: (context, state) => const AppTitle(
+          title: 'Cambio de unidad de residente',
+          child: CambioUnidadResidenteScreen(),
+        ),
       ),
       GoRoute(
         path: '${AppRoutes.adminModulos}/:id',
@@ -388,8 +441,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       ),
       GoRoute(
         path: AppRoutes.superadminProyectos,
-        builder: (context, state) =>
-            const AppTitle(title: 'Proyectos', child: ProyectosScreen()),
+        builder: (context, state) => const AppTitle(
+          title: 'Gestión de proyectos',
+          child: ProyectosScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.superadminAdministradores,
@@ -406,6 +461,67 @@ Usuario _usuarioDesdeBloc(BuildContext context) {
   final state = context.read<AuthBloc>().state;
   if (state is AuthSuccess) return state.usuario;
   throw StateError('Usuario no autenticado.');
+}
+
+class _RutaErrorScreen extends StatelessWidget {
+  const _RutaErrorScreen({required this.ubicacion});
+
+  final String ubicacion;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.explore_off_rounded, size: 64, color: p.primary),
+                const SizedBox(height: 16),
+                Text(
+                  'No pudimos abrir esta pantalla',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'La dirección solicitada no está disponible o el flujo de '
+                  'navegación se interrumpió.\n\n$ubicacion',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: p.inkMuted,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(const LogoutRequested()),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Volver al inicio de sesión'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => context.go(AppRoutes.dashboard),
+                  child: const Text('Ir al panel'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SplashScreen extends StatelessWidget {

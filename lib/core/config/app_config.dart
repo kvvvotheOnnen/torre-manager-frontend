@@ -43,6 +43,11 @@ class AppConfig {
   static const String misProyectosPath = '/api/mis-proyectos';
   static const String dashboardModulosPath = '/api/dashboard/modulos';
   static const String dashboardFuncionesPath = '/api/dashboard/funciones';
+  static const String adminConserjesPath = '/api/admin/conserjes';
+  static const String adminConserjesVincularPath =
+      '$adminConserjesPath/vincular';
+  static String adminConserjeEstadoPath(String id) =>
+      '$adminConserjesPath/${Uri.encodeComponent(id)}/estado';
   static const String notificacionesPath = '/api/notificaciones';
   static const String notificacionesNoLeidasPath =
       '$notificacionesPath/no-leidas';
@@ -80,7 +85,8 @@ class AppConfig {
   static const String reservasEspaciosPath = '$reservasBasePath/espacios';
   static String reservasCalendarioPath(String espacioId) =>
       '$reservasEspaciosPath/${Uri.encodeComponent(espacioId)}/calendario';
-  static const String reservasMisUnidadesPath = '$reservasBasePath/mis-unidades';
+  static const String reservasMisUnidadesPath =
+      '$reservasBasePath/mis-unidades';
   static const String reservasMisReservasPath =
       '$reservasBasePath/mis-reservas';
   static const String reservasTerminosPath = '$reservasBasePath/terminos';
@@ -157,6 +163,16 @@ class AppConfig {
       '$gastosComunesBoletasPath/${Uri.encodeComponent(boletaId)}/pagar';
   static const String gastosComunesPagosAdminPath =
       '$gastosComunesAdminBasePath/pagos';
+
+  static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
+  static const String cambioUnidadOcupantesPath =
+      '$cambioUnidadBasePath/ocupantes';
+  static const String cambioUnidadUnidadesPath = '$cambioUnidadBasePath/unidades';
+  static const String cambioUnidadHistorialPath = '$cambioUnidadBasePath/historial';
+  static String cambioUnidadMoverPath(String vinculoId) =>
+      '$cambioUnidadBasePath/vinculos/${Uri.encodeComponent(vinculoId)}/mover';
+  static String cambioUnidadLiberarPath(String unidadId) =>
+      '$cambioUnidadBasePath/unidades/${Uri.encodeComponent(unidadId)}/liberar';
 
   static const String registroProyectosPath = '/api/registro/proyectos';
   static String registroUnidadesPath(String proyectoId) =>
