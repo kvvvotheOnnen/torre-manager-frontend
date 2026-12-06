@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/selector_foto.dart';
 import '../../domain/entities/categoria_producto.dart';
 import '../../domain/entities/condicion_producto.dart';
@@ -66,7 +66,7 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
     _titulo = TextEditingController(text: publicacion?.titulo ?? '');
     _descripcion = TextEditingController(text: publicacion?.descripcion ?? '');
     _precio = TextEditingController(
-      text: publicacion == null ? '' : '${publicacion.precio}',
+      text: publicacion == null ? '' : formatearMonto(publicacion.precio),
     );
     _categoria = publicacion?.categoria ?? CategoriaProducto.otros;
     _condicion = publicacion?.condicion ?? CondicionProducto.usado;
@@ -117,6 +117,11 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
     }
   }
 
+  int _precioEntero() {
+    final digitos = _precio.text.replaceAll(RegExp(r'\D'), '');
+    return int.tryParse(digitos) ?? 0;
+  }
+
   void _guardar() {
     if (_cargandoFoto) return;
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -128,7 +133,7 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
         id: widget.publicacion?.id,
         titulo: _titulo.text.trim(),
         descripcion: _descripcion.text.trim(),
-        precio: int.tryParse(_precio.text.trim()) ?? 0,
+        precio: _precioEntero(),
         categoria: _categoria,
         condicion: _condicion,
         foto: _foto,
@@ -217,20 +222,20 @@ class _PublicacionFormDialogState extends State<PublicacionFormDialog> {
                           keyboardType: TextInputType.number,
                           textInputAction: TextInputAction.done,
                           onFieldSubmitted: (_) => _guardar(),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                          ],
+                          inputFormatters: const [FormateadorPrecio()],
                           decoration: const InputDecoration(
                             labelText: 'Precio (CLP)',
                             prefixText: '\$ ',
-                            helperText: 'Puedes dejar 0 si lo regalas.',
+                            helperText:
+                                'Si dejas 0 la publicación mostrará Gratis.',
                           ),
                           validator: (valor) {
                             final texto = valor?.trim() ?? '';
                             if (texto.isEmpty) {
                               return 'Ingresa el precio.';
                             }
-                            if (int.tryParse(texto) == null) {
+                            final digitos = texto.replaceAll(RegExp(r'\D'), '');
+                            if (int.tryParse(digitos) == null) {
                               return 'Ingresa un precio válido.';
                             }
                             return null;

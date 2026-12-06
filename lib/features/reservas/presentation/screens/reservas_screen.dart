@@ -17,6 +17,7 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../dashboard/presentation/widgets/icono_funcion.dart';
 import '../../domain/entities/reserva.dart';
 import '../bloc/reservas_bloc.dart';
@@ -234,7 +235,9 @@ class _ReservasScreenState extends State<ReservasScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funcionesState = context.watch<FuncionesDashboardBloc>().state;
     final location = GoRouterState.of(context).matchedLocation;
-    final secciones = _construirSecciones(location, funcionesState.funciones);
+    final secciones = usuario?.rol == Rol.administrador
+        ? seccionesAdmin(context, location: location)
+        : _construirSecciones(location, funcionesState.funciones);
 
     return LayoutBuilder(
       builder: (context, constraints) {

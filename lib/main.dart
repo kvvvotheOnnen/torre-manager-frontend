@@ -131,6 +131,7 @@ import 'features/marketplace/domain/usecases/crear_publicacion_usecase.dart';
 import 'features/marketplace/domain/usecases/eliminar_publicacion_usecase.dart';
 import 'features/marketplace/domain/usecases/listar_favoritos_marketplace_usecase.dart';
 import 'features/marketplace/domain/usecases/listar_historial_marketplace_usecase.dart';
+import 'features/marketplace/domain/usecases/listar_operaciones_marketplace_usecase.dart';
 import 'features/marketplace/domain/usecases/listar_mis_publicaciones_usecase.dart';
 import 'features/marketplace/domain/usecases/listar_publicaciones_usecase.dart';
 import 'features/marketplace/domain/usecases/listar_solicitudes_usecase.dart';
@@ -483,6 +484,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       listarMias: ListarMisPublicacionesUseCase(marketplaceRepository),
       listarFavoritos: ListarFavoritosMarketplaceUseCase(marketplaceRepository),
       listarHistorial: ListarHistorialMarketplaceUseCase(marketplaceRepository),
+      listarOperaciones: ListarOperacionesMarketplaceUseCase(
+        marketplaceRepository,
+      ),
       crear: CrearPublicacionUseCase(marketplaceRepository),
       actualizar: ActualizarPublicacionUseCase(marketplaceRepository),
       retirar: RetirarPublicacionUseCase(marketplaceRepository),
@@ -551,7 +555,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _cambioUnidadResidenteBloc = CambioUnidadResidenteBloc(
       listarOcupantes: ListarOcupantesUseCase(cambioUnidadRepository),
       listarUnidades: ListarUnidadesCambioUnidadUseCase(cambioUnidadRepository),
-      listarHistorial: ListarHistorialCambioUnidadUseCase(cambioUnidadRepository),
+      listarHistorial: ListarHistorialCambioUnidadUseCase(
+        cambioUnidadRepository,
+      ),
       mover: MoverResidenteUseCase(cambioUnidadRepository),
       liberar: LiberarUnidadUseCase(cambioUnidadRepository),
     );
@@ -617,6 +623,11 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       _funcionesDashboardBloc.add(const FuncionesInvalidadas());
       _funcionesDashboardBloc.add(const FuncionesSolicitadas());
       _notificacionesBloc.add(const NotificacionesSolicitadas());
+
+      final auth = _authBloc.state;
+      if (auth is AuthSuccess && auth.usuario.rol == Rol.administrador) {
+        _modulosDashboardBloc.add(const ModulosDashboardSolicitados());
+      }
     });
 
     _router = buildRouter(_authBloc, _tenantBloc);

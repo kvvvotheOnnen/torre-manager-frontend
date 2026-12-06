@@ -18,6 +18,7 @@ import 'package:torre_manager_frontend/features/marketplace/domain/usecases/elim
 import 'package:torre_manager_frontend/features/marketplace/domain/usecases/listar_favoritos_marketplace_usecase.dart';
 import 'package:torre_manager_frontend/features/marketplace/domain/usecases/listar_historial_marketplace_usecase.dart';
 import 'package:torre_manager_frontend/features/marketplace/domain/usecases/listar_mis_publicaciones_usecase.dart';
+import 'package:torre_manager_frontend/features/marketplace/domain/usecases/listar_operaciones_marketplace_usecase.dart';
 import 'package:torre_manager_frontend/features/marketplace/domain/usecases/listar_publicaciones_usecase.dart';
 import 'package:torre_manager_frontend/features/marketplace/domain/usecases/listar_solicitudes_usecase.dart';
 import 'package:torre_manager_frontend/features/marketplace/domain/usecases/marcar_publicacion_vendida_usecase.dart';
@@ -106,6 +107,11 @@ PublicacionMarketplace _conEstado(
   String? titulo,
   bool esMia = true,
   bool esFavorita = false,
+  DateTime? vendidoEn,
+  DateTime? eliminadoEn,
+  String? motivoEliminacion,
+  DateTime? fechaOperacionRegistrada,
+  DateTime? actualizadoEn,
 }) {
   return PublicacionMarketplace(
     id: base.id,
@@ -123,19 +129,51 @@ PublicacionMarketplace _conEstado(
     puedeRetirar: false,
     puedeMarcarVendida: false,
     contactoDisponible: false,
-    vendidoEn: base.vendidoEn,
-    motivoEliminacion: base.motivoEliminacion,
+    vendidoEn: vendidoEn ?? base.vendidoEn,
+    motivoEliminacion: motivoEliminacion ?? base.motivoEliminacion,
     eliminadoPorRol: base.eliminadoPorRol,
-    eliminadoEn: base.eliminadoEn,
+    eliminadoEn: eliminadoEn ?? base.eliminadoEn,
     motivoRechazo: base.motivoRechazo,
     rechazadoEn: base.rechazadoEn,
     creadoEn: base.creadoEn,
+    actualizadoEn: actualizadoEn ?? base.actualizadoEn,
+    fechaOperacionRegistrada:
+        fechaOperacionRegistrada ?? base.fechaOperacionRegistrada,
   );
+}
+
+List<PublicacionMarketplace> _operacionesDemo() {
+  return [
+    _conEstado(
+      _vendida,
+      EstadoPublicacion.vendida,
+      titulo: 'Bicicleta vendida',
+      esMia: true,
+      vendidoEn: DateTime.utc(2026, 11, 17),
+    ),
+    _conEstado(
+      _mesa,
+      EstadoPublicacion.retirada,
+      titulo: 'Mesa retirada',
+      esMia: false,
+      fechaOperacionRegistrada: DateTime.utc(2026, 11, 20),
+    ),
+    _conEstado(
+      _refrigerador,
+      EstadoPublicacion.eliminada,
+      titulo: 'Refrigerador eliminado',
+      esMia: false,
+      eliminadoEn: DateTime.utc(2026, 11, 21),
+      motivoEliminacion: 'No cumple las normas del marketplace.',
+    ),
+  ];
 }
 
 class _FakeMarketplaceRepository implements MarketplaceRepositoryInterface {
   List<PublicacionMarketplace> catalogo = const [_refrigerador, _mesa];
   List<PublicacionMarketplace> favoritosLista = const [_vendida];
+  List<PublicacionMarketplace> operacionesLista = _operacionesDemo();
+  int operacionesLlamadas = 0;
   bool fallaListado = false;
   int listados = 0;
   bool? ultimoTodas;
@@ -189,6 +227,17 @@ class _FakeMarketplaceRepository implements MarketplaceRepositoryInterface {
   Future<Either<Failure, List<PublicacionMarketplace>>> favoritos() async {
     listados++;
     return Right(favoritosLista);
+  }
+
+  @override
+  Future<Either<Failure, List<PublicacionMarketplace>>>
+  listarOperaciones() async {
+    listados++;
+    operacionesLlamadas++;
+    if (fallaListado) {
+      return const Left(ServerFailure('Sin conexión.'));
+    }
+    return Right(operacionesLista);
   }
 
   @override
@@ -322,6 +371,7 @@ MarketplaceBloc _crearBloc(_FakeMarketplaceRepository repository) {
     listarMias: ListarMisPublicacionesUseCase(repository),
     listarFavoritos: ListarFavoritosMarketplaceUseCase(repository),
     listarHistorial: ListarHistorialMarketplaceUseCase(repository),
+    listarOperaciones: ListarOperacionesMarketplaceUseCase(repository),
     crear: CrearPublicacionUseCase(repository),
     actualizar: ActualizarPublicacionUseCase(repository),
     retirar: RetirarPublicacionUseCase(repository),
@@ -369,17 +419,19 @@ void main() {
     expect(estados.last.todas, isTrue);
   });
 
-  test('el administrador consulta solo las publicaciones eliminadas', () async {
-    bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.eliminadas));
+  test('el administrador consulta las operaciones del proyecto', () async {
+    bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.operaciones));
     await pumpEventQueue();
 
-    expect(estados.last.vista, MarketplaceVista.eliminadas);
-    expect(repository.ultimoTodas, isTrue);
-    expect(repository.ultimoEstado, EstadoPublicacion.eliminada);
+    expect(estados.last.vista, MarketplaceVista.operaciones);
+    expect(repository.operacionesLlamadas, 1);
+    expect(estados.last.publicaciones, repository.operacionesLista);
+    expect(estados.last.publicaciones.any((p) => p.esMia), isTrue);
+    expect(repository.ultimoEstado, isNull);
   });
 
-  test('vuelve de eliminadas a disponibles sin filtro de estado', () async {
-    bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.eliminadas));
+  test('vuelve de operaciones a disponibles sin filtro de estado', () async {
+    bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.operaciones));
     await pumpEventQueue();
 
     bloc.add(
@@ -411,6 +463,44 @@ void main() {
     expect(repository.listados, listadosIniciales);
   });
 
+  test('la búsqueda unificada también funciona en el catálogo', () {
+    final state = MarketplaceState(publicaciones: repository.catalogo);
+
+    expect(
+      state.copyWith(busqueda: 'disponible').publicacionesVisibles,
+      repository.catalogo,
+    );
+    expect(state.copyWith(busqueda: '150.000').publicacionesVisibles, const [
+      _refrigerador,
+    ]);
+    expect(state.copyWith(busqueda: 'nuevo').publicacionesVisibles, const [
+      _mesa,
+    ]);
+  });
+
+  test('busca operaciones por estado, fecha, categoría y precio', () {
+    final state = MarketplaceState(
+      publicaciones: repository.operacionesLista,
+      vista: MarketplaceVista.operaciones,
+    );
+
+    expect(state.copyWith(busqueda: 'retirada').publicacionesVisibles, [
+      repository.operacionesLista[1],
+    ]);
+    expect(state.copyWith(busqueda: '20/11/2026').publicacionesVisibles, [
+      repository.operacionesLista[1],
+    ]);
+    expect(state.copyWith(busqueda: 'MUEBLES').publicacionesVisibles, [
+      repository.operacionesLista[1],
+    ]);
+    expect(state.copyWith(busqueda: '150.000').publicacionesVisibles, [
+      repository.operacionesLista[2],
+    ]);
+    expect(state.copyWith(busqueda: 'eliminada').publicacionesVisibles, [
+      repository.operacionesLista[2],
+    ]);
+  });
+
   test(
     'oculta las publicaciones propias y eliminadas del catálogo general',
     () {
@@ -433,11 +523,11 @@ void main() {
     },
   );
 
-  test('oculta las publicaciones propias de la vista de eliminadas', () {
+  test('incluye las publicaciones propias en la vista de operaciones', () {
     final propia = _conEstado(
       _mesa,
-      EstadoPublicacion.eliminada,
-      titulo: 'Propia eliminada',
+      EstadoPublicacion.retirada,
+      titulo: 'Propia retirada',
       esMia: true,
     );
     final ajena = _conEstado(
@@ -448,10 +538,10 @@ void main() {
     );
     final state = MarketplaceState(
       publicaciones: [propia, ajena],
-      vista: MarketplaceVista.eliminadas,
+      vista: MarketplaceVista.operaciones,
     );
 
-    expect(state.publicacionesVisibles, [ajena]);
+    expect(state.publicacionesVisibles, [propia, ajena]);
   });
 
   test('cambia a la vista de favoritos', () async {
@@ -653,28 +743,31 @@ void main() {
     expect(estados.last.mensaje, 'Publicación aprobada.');
   });
 
-  test('rechazar una solicitud registra el motivo y baja el contador', () async {
-    repository.solicitudesLista = [
-      _conEstado(_refrigerador, EstadoPublicacion.pendiente),
-    ];
+  test(
+    'rechazar una solicitud registra el motivo y baja el contador',
+    () async {
+      repository.solicitudesLista = [
+        _conEstado(_refrigerador, EstadoPublicacion.pendiente),
+      ];
 
-    bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.solicitudes));
-    await pumpEventQueue();
+      bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.solicitudes));
+      await pumpEventQueue();
 
-    bloc.add(
-      const SolicitudRechazadaSolicitada(
-        id: '1',
-        motivo: 'Producto no permitido.',
-      ),
-    );
-    await pumpEventQueue();
+      bloc.add(
+        const SolicitudRechazadaSolicitada(
+          id: '1',
+          motivo: 'Producto no permitido.',
+        ),
+      );
+      await pumpEventQueue();
 
-    expect(repository.solicitudRechazada, '1');
-    expect(repository.motivoRechazado, 'Producto no permitido.');
-    expect(estados.last.publicaciones, isEmpty);
-    expect(estados.last.pendientes, 0);
-    expect(estados.last.mensaje, 'Solicitud rechazada.');
-  });
+      expect(repository.solicitudRechazada, '1');
+      expect(repository.motivoRechazado, 'Producto no permitido.');
+      expect(estados.last.publicaciones, isEmpty);
+      expect(estados.last.pendientes, 0);
+      expect(estados.last.mensaje, 'Solicitud rechazada.');
+    },
+  );
 
   test('una publicación pendiente avisa que va a revisión', () async {
     repository.estadoCrear = EstadoPublicacion.pendiente;

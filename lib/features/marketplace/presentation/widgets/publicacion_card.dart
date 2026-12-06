@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../domain/entities/estado_publicacion.dart';
 import '../../domain/entities/publicacion_marketplace.dart';
+import 'precio_publicacion.dart';
 
 class PublicacionCard extends StatelessWidget {
   const PublicacionCard({
@@ -81,7 +81,7 @@ class PublicacionCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      formatearPrecio(publicacion.precio),
+                      textoPrecioPublicacion(publicacion.precio),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: theme.colorScheme.primary,

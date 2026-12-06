@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/utils/formato_moneda.dart';
 import '../../domain/entities/publicacion_marketplace.dart';
+import 'precio_publicacion.dart';
 
 class PublicacionDetalleDialog extends StatelessWidget {
   const PublicacionDetalleDialog({
@@ -96,7 +97,7 @@ class PublicacionDetalleDialog extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        formatearPrecio(publicacion.precio),
+                        textoPrecioPublicacion(publicacion.precio),
                         style: theme.textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,

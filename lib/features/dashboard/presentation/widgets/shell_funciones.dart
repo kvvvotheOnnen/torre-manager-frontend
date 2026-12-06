@@ -10,7 +10,8 @@ import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../domain/entities/funcion_dashboard.dart';
-import '../widgets/icono_funcion.dart';
+import 'admin_secciones.dart';
+import 'icono_funcion.dart';
 
 /// Shell compartido por las pantallas de funciones.
 ///
@@ -79,6 +80,10 @@ class ShellFunciones extends StatelessWidget {
   }
 
   List<AppNavSection> _construirSecciones(BuildContext context) {
+    if (usuario.rol == Rol.administrador) {
+      return seccionesAdmin(context, location: location);
+    }
+
     return [
       AppNavSection(
         title: 'Navegación',

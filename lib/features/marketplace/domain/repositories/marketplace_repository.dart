@@ -20,6 +20,8 @@ abstract interface class MarketplaceRepositoryInterface {
 
   Future<Either<Failure, List<PublicacionMarketplace>>> favoritos();
 
+  Future<Either<Failure, List<PublicacionMarketplace>>> listarOperaciones();
+
   Future<Either<Failure, PublicacionMarketplace>> crear({
     required String titulo,
     required String descripcion,

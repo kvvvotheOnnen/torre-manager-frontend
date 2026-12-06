@@ -1,4 +1,5 @@
 import '../../../../core/errors/api_exception.dart';
+
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
@@ -66,6 +67,21 @@ class MarketplaceRepositoryImpl implements MarketplaceRepositoryInterface {
   Future<Either<Failure, List<PublicacionMarketplace>>> favoritos() async {
     try {
       final dtos = await _remoteDataSource.favoritos();
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<PublicacionMarketplace>>>
+  listarOperaciones() async {
+    try {
+      final dtos = await _remoteDataSource.listarOperaciones();
       return Right(dtos.map((dto) => dto.toEntity()).toList());
     } on ApiException catch (error) {
       return Left(_failureDesde(error));

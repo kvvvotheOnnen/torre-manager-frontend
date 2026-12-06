@@ -57,6 +57,10 @@ void main() {
     expect(find.text('Imagen (opcional)'), findsNothing);
     expect(find.text('Sin imagen'), findsNothing);
     expect(find.text('Seleccionar imagen'), findsNothing);
+    expect(
+      find.text('Si dejas 0 la publicación mostrará Gratis.'),
+      findsOneWidget,
+    );
 
     final selector = tester.getTopLeft(find.byType(SelectorFoto));
     final nombre = tester.getTopLeft(find.text('Nombre del artículo'));
@@ -89,7 +93,12 @@ void main() {
       find.byType(TextFormField).at(1),
       'Silla de madera en buen estado.',
     );
-    await tester.enterText(find.byType(TextFormField).at(2), '25000');
+    final campoPrecio = find.byType(TextFormField).at(2);
+    await tester.enterText(campoPrecio, '25000');
+    expect(
+      tester.widget<TextFormField>(campoPrecio).controller!.text,
+      '25.000',
+    );
     await tester.tap(find.text('Publicar'));
     await tester.pumpAndSettle();
 

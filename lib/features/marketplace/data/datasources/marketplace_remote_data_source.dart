@@ -50,6 +50,13 @@ class MarketplaceRemoteDataSource {
     return _leerLista(response.data);
   }
 
+  Future<List<PublicacionMarketplaceDto>> listarOperaciones() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.marketplaceOperacionesPath,
+    );
+    return _leerLista(response.data);
+  }
+
   Future<PublicacionMarketplaceDto> crear({
     required String titulo,
     required String descripcion,

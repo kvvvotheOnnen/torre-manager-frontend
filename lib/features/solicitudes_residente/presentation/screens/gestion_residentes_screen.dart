@@ -18,6 +18,7 @@ import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/solicitud_residente.dart';
@@ -98,7 +99,11 @@ class _GestionResidentesScreenState extends State<GestionResidentesScreen> {
             final esEscritorio = constraints.maxWidth >= 900;
 
             return AppShell(
-              sections: _construirSecciones(state),
+              sections: seccionesAdmin(
+                context,
+                location: GoRouterState.of(context).matchedLocation,
+                extras: _construirSecciones(state),
+              ),
               userName: usuario.nombre,
               roleLabel: usuario.rol.name,
               onLogout: () =>
@@ -138,16 +143,6 @@ class _GestionResidentesScreenState extends State<GestionResidentesScreen> {
 
   List<AppNavSection> _construirSecciones(SolicitudesResidenteState state) {
     return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
       AppNavSection(
         title: 'Gestión de residentes',
         subtitle: 'Solicitudes de ingreso del proyecto',

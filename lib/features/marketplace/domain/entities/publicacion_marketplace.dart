@@ -28,6 +28,8 @@ class PublicacionMarketplace extends Equatable {
     required this.motivoRechazo,
     required this.rechazadoEn,
     required this.creadoEn,
+    this.actualizadoEn,
+    this.fechaOperacionRegistrada,
   });
 
   final String id;
@@ -52,11 +54,20 @@ class PublicacionMarketplace extends Equatable {
   final String? motivoRechazo;
   final DateTime? rechazadoEn;
   final DateTime? creadoEn;
+  final DateTime? actualizadoEn;
+  final DateTime? fechaOperacionRegistrada;
 
   bool get tieneFoto => fotoUrl != null && fotoUrl!.isNotEmpty;
   bool get estaDisponible => estado.estaDisponible;
   bool get esPendiente => estado.esPendiente;
   bool get estaVendida => estado.estaVendida;
+
+  /// Fecha en la que la publicación dejó de estar disponible.
+  ///
+  /// Se usa la fecha informada por el backend para la operación y, si no
+  /// viene, se cae a la fecha del cambio de estado correspondiente.
+  DateTime? get fechaOperacion =>
+      fechaOperacionRegistrada ?? vendidoEn ?? eliminadoEn ?? creadoEn;
 
   PublicacionMarketplace copyWith({bool? esFavorita}) {
     return PublicacionMarketplace(
@@ -82,6 +93,8 @@ class PublicacionMarketplace extends Equatable {
       motivoRechazo: motivoRechazo,
       rechazadoEn: rechazadoEn,
       creadoEn: creadoEn,
+      actualizadoEn: actualizadoEn,
+      fechaOperacionRegistrada: fechaOperacionRegistrada,
     );
   }
 
@@ -109,5 +122,7 @@ class PublicacionMarketplace extends Equatable {
     motivoRechazo,
     rechazadoEn,
     creadoEn,
+    actualizadoEn,
+    fechaOperacionRegistrada,
   ];
 }

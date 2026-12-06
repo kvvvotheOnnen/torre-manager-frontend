@@ -65,6 +65,8 @@ class AppConfig {
       '$marketplaceBasePath/mis-publicaciones';
   static const String marketplaceHistorialPath =
       '$marketplaceBasePath/historial';
+  static const String marketplaceOperacionesPath =
+      '$marketplaceBasePath/operaciones';
   static const String marketplaceFavoritosPath =
       '$marketplaceBasePath/favoritos';
   static String marketplacePublicacionPath(String id) =>
@@ -167,8 +169,10 @@ class AppConfig {
   static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
   static const String cambioUnidadOcupantesPath =
       '$cambioUnidadBasePath/ocupantes';
-  static const String cambioUnidadUnidadesPath = '$cambioUnidadBasePath/unidades';
-  static const String cambioUnidadHistorialPath = '$cambioUnidadBasePath/historial';
+  static const String cambioUnidadUnidadesPath =
+      '$cambioUnidadBasePath/unidades';
+  static const String cambioUnidadHistorialPath =
+      '$cambioUnidadBasePath/historial';
   static String cambioUnidadMoverPath(String vinculoId) =>
       '$cambioUnidadBasePath/vinculos/${Uri.encodeComponent(vinculoId)}/mover';
   static String cambioUnidadLiberarPath(String unidadId) =>

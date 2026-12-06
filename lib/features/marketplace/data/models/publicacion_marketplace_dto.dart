@@ -27,6 +27,8 @@ class PublicacionMarketplaceDto {
     required this.motivoRechazo,
     required this.rechazadoEn,
     required this.creadoEn,
+    required this.fechaOperacion,
+    required this.actualizadoEn,
   });
 
   factory PublicacionMarketplaceDto.fromJson(Map<String, dynamic> json) {
@@ -53,6 +55,8 @@ class PublicacionMarketplaceDto {
       motivoRechazo: _texto(json['motivo_rechazo']),
       rechazadoEn: _fecha(json['rechazado_en']),
       creadoEn: _fecha(json['creado_en']),
+      fechaOperacion: _fecha(json['fecha_operacion']),
+      actualizadoEn: _fecha(json['actualizado_en']),
     );
   }
 
@@ -78,6 +82,8 @@ class PublicacionMarketplaceDto {
   final String? motivoRechazo;
   final DateTime? rechazadoEn;
   final DateTime? creadoEn;
+  final DateTime? fechaOperacion;
+  final DateTime? actualizadoEn;
 
   PublicacionMarketplace toEntity() {
     return PublicacionMarketplace(
@@ -103,6 +109,8 @@ class PublicacionMarketplaceDto {
       motivoRechazo: motivoRechazo,
       rechazadoEn: rechazadoEn,
       creadoEn: creadoEn,
+      actualizadoEn: actualizadoEn,
+      fechaOperacionRegistrada: fechaOperacion,
     );
   }
 

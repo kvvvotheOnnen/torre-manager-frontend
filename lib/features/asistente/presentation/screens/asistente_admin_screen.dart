@@ -1,9 +1,13 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../../domain/entities/documento_asistente.dart';
 import '../bloc/asistente_admin_bloc.dart';
 
@@ -74,6 +78,57 @@ class _AsistenteAdminScreenState extends State<AsistenteAdminScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final auth = context.watch<AuthBloc>().state;
+    final usuario = auth is AuthSuccess ? auth.usuario : null;
+
+    final contenido = BlocBuilder<AsistenteAdminBloc, AsistenteAdminState>(
+      builder: (context, state) {
+        if (state.status == AsistenteAdminStatus.cargando) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Documento de la IA',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Cada proyecto puede tener un ÚNICO PDF. La IA responderá a los residentes usando exclusivamente este documento.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 24),
+                  if (state.documento == null)
+                    _TarjetaVacia(
+                      ocupado: state.ocupado,
+                      onSubir: () => _seleccionarPdf(context),
+                    )
+                  else
+                    _TarjetaDocumento(
+                      documento: state.documento!,
+                      ocupado: state.ocupado,
+                      onEliminar: () => _confirmarEliminacion(context),
+                    ),
+                  if (state.ocupado) ...[
+                    const SizedBox(height: 16),
+                    const LinearProgressIndicator(),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
 
     return BlocListener<AsistenteAdminBloc, AsistenteAdminState>(
       listenWhen: (previous, current) =>
@@ -85,67 +140,28 @@ class _AsistenteAdminScreenState extends State<AsistenteAdminScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(mensaje)));
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('IA admin'),
-          actions: [
-            IconButton(
-              tooltip: 'Cerrar sesión',
-              icon: const Icon(Icons.logout),
-              onPressed: () =>
-                  context.read<AuthBloc>().add(const LogoutRequested()),
-            ),
-          ],
-        ),
-        body: BlocBuilder<AsistenteAdminBloc, AsistenteAdminState>(
-          builder: (context, state) {
-            if (state.status == AsistenteAdminStatus.cargando) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 640),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Documento de la IA',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Cada proyecto puede tener un ÚNICO PDF. La IA responderá a los residentes usando exclusivamente este documento.',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 24),
-                      if (state.documento == null)
-                        _TarjetaVacia(
-                          ocupado: state.ocupado,
-                          onSubir: () => _seleccionarPdf(context),
-                        )
-                      else
-                        _TarjetaDocumento(
-                          documento: state.documento!,
-                          ocupado: state.ocupado,
-                          onEliminar: () => _confirmarEliminacion(context),
-                        ),
-                      if (state.ocupado) ...[
-                        const SizedBox(height: 16),
-                        const LinearProgressIndicator(),
-                      ],
-                    ],
+      child: usuario?.rol == Rol.administrador
+          ? ShellFunciones(
+              usuario: usuario!,
+              funciones: const [],
+              location: GoRouterState.of(context).matchedLocation,
+              titulo: 'IA admin',
+              body: contenido,
+            )
+          : Scaffold(
+              appBar: AppBar(
+                title: const Text('IA admin'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Cerrar sesión',
+                    icon: const Icon(Icons.logout),
+                    onPressed: () =>
+                        context.read<AuthBloc>().add(const LogoutRequested()),
                   ),
-                ),
+                ],
               ),
-            );
-          },
-        ),
-      ),
+              body: contenido,
+            ),
     );
   }
 }

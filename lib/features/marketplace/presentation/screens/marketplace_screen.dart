@@ -12,16 +12,19 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/top_bar.dart';
+import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../dashboard/presentation/widgets/icono_funcion.dart';
 import '../../domain/entities/categoria_producto.dart';
 import '../../domain/entities/publicacion_marketplace.dart';
 import '../bloc/marketplace_bloc.dart';
 import '../widgets/eliminar_publicacion_dialog.dart';
+import '../widgets/operacion_publicacion_tile.dart';
 import '../widgets/opciones_publicacion_dialog.dart';
 import '../widgets/publicacion_card.dart';
 import '../widgets/publicacion_detalle_dialog.dart';
@@ -51,7 +54,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
     final admin = _esAdmin(funciones.state);
     _adminDetectado = admin;
-    context.read<MarketplaceBloc>().add(MarketplaceSolicitadas(todas: admin));
+    context.read<MarketplaceBloc>().add(const MarketplaceSolicitadas());
     _solicitarContadorSolicitudes();
   }
 
@@ -180,7 +183,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
     final location = GoRouterState.of(context).matchedLocation;
-    final sections = _construirSecciones(location, funciones);
+    final sections = usuario?.rol == Rol.administrador
+        ? seccionesAdmin(context, location: location)
+        : _construirSecciones(location, funciones);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -213,7 +218,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               if (admin && !_adminDetectado) {
                 _adminDetectado = true;
                 context.read<MarketplaceBloc>().add(
-                  const MarketplaceSolicitadas(todas: true),
+                  const MarketplaceSolicitadas(),
                 );
               }
               _solicitarContadorSolicitudes();
@@ -284,7 +289,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                     prefixIcon: const Icon(
                                       Icons.search_rounded,
                                     ),
-                                    hintText: 'Buscar por nombre o descripción',
+                                    hintText:
+                                        'Buscar por nombre, estado o fecha',
                                     suffixIcon: state.busqueda.isEmpty
                                         ? null
                                         : IconButton(
@@ -314,27 +320,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                 children: [
                                   if (puedeGestionar) ...[
                                     _BotonVista(
-                                      icono: Icons.list_alt_outlined,
-                                      etiqueta: 'Todas',
-                                      activo:
-                                          state.vista ==
-                                              MarketplaceVista.catalogo &&
-                                          state.todas,
-                                      onPressed: () =>
-                                          context.read<MarketplaceBloc>().add(
-                                            const VistaMarketplaceCambiada(
-                                              MarketplaceVista.catalogo,
-                                              todas: true,
-                                            ),
-                                          ),
-                                    ),
-                                    _BotonVista(
                                       icono: Icons.visibility_outlined,
                                       etiqueta: 'Disponibles',
                                       activo:
                                           state.vista ==
-                                              MarketplaceVista.catalogo &&
-                                          !state.todas,
+                                          MarketplaceVista.catalogo,
                                       onPressed: () =>
                                           context.read<MarketplaceBloc>().add(
                                             const VistaMarketplaceCambiada(
@@ -344,15 +334,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                           ),
                                     ),
                                     _BotonVista(
-                                      icono: Icons.delete_outline,
-                                      etiqueta: 'Eliminadas',
+                                      icono: Icons.receipt_long_outlined,
+                                      etiqueta: 'Operaciones',
                                       activo:
                                           state.vista ==
-                                          MarketplaceVista.eliminadas,
+                                          MarketplaceVista.operaciones,
                                       onPressed: () =>
                                           context.read<MarketplaceBloc>().add(
                                             const VistaMarketplaceCambiada(
-                                              MarketplaceVista.eliminadas,
+                                              MarketplaceVista.operaciones,
                                             ),
                                           ),
                                     ),
@@ -478,20 +468,19 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         else if (state.sinResultados)
                           AppEmptyState(
                             icon: switch (state.vista) {
-                              MarketplaceVista.eliminadas =>
-                                Icons.delete_outline,
+                              MarketplaceVista.operaciones =>
+                                Icons.receipt_long_outlined,
                               MarketplaceVista.solicitudes =>
                                 Icons.inbox_outlined,
                               _ => Icons.storefront_outlined,
                             },
                             title: switch (state.vista) {
-                              MarketplaceVista.eliminadas =>
-                                'Sin publicaciones eliminadas',
+                              MarketplaceVista.operaciones => 'Sin operaciones',
                               MarketplaceVista.solicitudes => 'Sin solicitudes',
                               _ => 'Sin publicaciones',
                             },
                             message: switch (state.vista) {
-                              MarketplaceVista.eliminadas => 'Las publicaciones eliminadas por moderación aparecerán aquí.',
+                              MarketplaceVista.operaciones => 'Las publicaciones vendidas, retiradas o eliminadas aparecerán aquí.',
                               MarketplaceVista.solicitudes => 'No hay publicaciones pendientes de aprobación.',
                               _ =>
                                 'No hay artículos que coincidan con el filtro.',
@@ -505,6 +494,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                 ..add(const FiltroCategoriaCambiado(null));
                             },
                           )
+                        else if (state.vista == MarketplaceVista.operaciones)
+                          _listaOperaciones(state)
                         else
                           LayoutBuilder(
                             builder: (context, constraints) {
@@ -584,6 +575,25 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _listaOperaciones(MarketplaceState state) {
+    final publicaciones = state.publicacionesVisibles;
+
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < publicaciones.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            OperacionPublicacionTile(
+              publicacion: publicaciones[i],
+              onAbrir: () => _abrirDetalle(publicaciones[i]),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

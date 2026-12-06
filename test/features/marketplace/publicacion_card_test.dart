@@ -18,13 +18,14 @@ PublicacionMarketplace _publicacion({
   required String id,
   required String titulo,
   required String descripcion,
+  int precio = 32000,
   String? motivoEliminacion,
 }) {
   return PublicacionMarketplace(
     id: id,
     titulo: titulo,
     descripcion: descripcion,
-    precio: 32000,
+    precio: precio,
     categoria: CategoriaProducto.muebles,
     condicion: CondicionProducto.usado,
     estado: motivoEliminacion == null
@@ -163,5 +164,30 @@ void main() {
     final motivoTexto = tester.widget<Text>(find.text('Motivo: $motivo'));
     expect(motivoTexto.maxLines, 1);
     expect(motivoTexto.overflow, TextOverflow.ellipsis);
+  });
+
+  testWidgets('muestra Gratis cuando el precio es 0', (tester) async {
+    tester.view.physicalSize = const Size(600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _app(
+        child: _card(
+          key: const ValueKey('gratis'),
+          publicacion: _publicacion(
+            id: 'gratis',
+            titulo: 'Mesa',
+            descripcion: 'Mesa de madera.',
+            precio: 0,
+          ),
+          onAbrir: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('Gratis'), findsOneWidget);
+    expect(find.text('\$0'), findsNothing);
   });
 }
