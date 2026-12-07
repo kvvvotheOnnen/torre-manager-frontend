@@ -199,6 +199,12 @@ import 'features/notificaciones/domain/usecases/marcar_notificacion_leida_usecas
 import 'features/notificaciones/domain/usecases/marcar_todas_notificaciones_leidas_usecase.dart';
 import 'features/notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import 'features/tenant/presentation/bloc/tenant_bloc.dart';
+import 'features/votaciones/data/datasources/votaciones_remote_data_source.dart';
+import 'features/votaciones/data/repositories/votaciones_repository_impl.dart';
+import 'features/votaciones/domain/usecases/crear_votacion_usecase.dart';
+import 'features/votaciones/domain/usecases/emitir_voto_usecase.dart';
+import 'features/votaciones/domain/usecases/listar_votaciones_usecase.dart';
+import 'features/votaciones/presentation/bloc/votaciones_bloc.dart';
 
 void main() {
   runApp(const TorreManagerApp());
@@ -240,6 +246,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final ComunicadosBloc _comunicadosBloc;
   late final RegistroResidenteBloc _registroResidenteBloc;
   late final NotificacionesBloc _notificacionesBloc;
+  late final VotacionesBloc _votacionesBloc;
   late final GoRouter _router;
 
   String? _ultimoProyectoId;
@@ -537,6 +544,14 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       cancelar: CancelarReservaUseCase(reservasRepository),
     );
 
+    final votacionesDataSource = VotacionesRemoteDataSource(apiClient);
+    final votacionesRepository = VotacionesRepositoryImpl(votacionesDataSource);
+    _votacionesBloc = VotacionesBloc(
+      listar: ListarVotacionesUseCase(votacionesRepository),
+      crear: CrearVotacionUseCase(votacionesRepository),
+      votar: EmitirVotoUseCase(votacionesRepository),
+    );
+
     final controlAccesoDataSource = ControlAccesoRemoteDataSource(apiClient);
     final controlAccesoRepository = ControlAccesoRepositoryImpl(
       controlAccesoDataSource,
@@ -621,6 +636,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       if (state is AuthUnauthenticated) {
         _funcionesDashboardBloc.add(const FuncionesInvalidadas());
         _miSolicitudResidenteBloc.add(const MiSolicitudLimpiada());
+        _votacionesBloc.add(const VotacionesLimpiadas());
       }
       if (state is AuthSuccess && state.usuario.rol != Rol.superadmin) {
         _tenantBloc.add(const TenantResuelto());
@@ -681,6 +697,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _cambioUnidadResidenteBloc.close();
     _comunicadosBloc.close();
     _notificacionesBloc.close();
+    _votacionesBloc.close();
     _miSolicitudResidenteBloc.close();
     _registroResidenteBloc.close();
     _themeModeController.dispose();
@@ -719,6 +736,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _cambioUnidadResidenteBloc),
         BlocProvider.value(value: _comunicadosBloc),
         BlocProvider.value(value: _notificacionesBloc),
+        BlocProvider.value(value: _votacionesBloc),
       ],
       child: ListenableBuilder(
         listenable: _themeModeController,

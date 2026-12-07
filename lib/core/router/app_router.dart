@@ -27,6 +27,7 @@ import '../../features/control_acceso/presentation/screens/control_acceso_screen
 import '../../features/empleados/presentation/screens/registro_empleados_screen.dart';
 import '../../features/notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../features/servicios/presentation/screens/servicios_screen.dart';
+import '../../features/votaciones/presentation/screens/votaciones_screen.dart';
 import '../../features/infraestructura/presentation/screens/infraestructura_screen.dart';
 import '../../features/superadmin/presentation/screens/administradores_screen.dart';
 import '../../features/superadmin/presentation/screens/proyectos_screen.dart';
@@ -59,6 +60,8 @@ class AppRoutes {
   static const String paqueteriaGestion = '/paqueteria/gestion';
   static const String servicios = '/servicios';
   static const String marketplace = '/marketplace';
+  static const String votaciones = '/votaciones';
+  static const String votacionesHistorial = '/votaciones/historial';
   static const String reservas = '/reservas';
   static const String alertasNoticias = '/alertas-noticias';
   static const String selectorProyecto = '/selector-proyecto';
@@ -150,6 +153,9 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final esRegistroConserjes = location == AppRoutes.registroConserjes;
           final esRegistroEmpleados = location == AppRoutes.registroEmpleados;
           final esCambioUnidad = location == AppRoutes.cambioUnidadResidente;
+          final esVotaciones =
+              location == AppRoutes.votaciones ||
+              location == AppRoutes.votacionesHistorial;
           final esModuloProximamente =
               location.startsWith('/admin/modulos') &&
               !esGestionResidentes &&
@@ -188,6 +194,10 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           if (isResidenteRoute &&
               rolActivo != Rol.residente &&
               rolActivo != Rol.propietario) {
+            return AppRoutes.dashboard;
+          }
+
+          if (esVotaciones && rolActivo == Rol.conserje) {
             return AppRoutes.dashboard;
           }
 
@@ -435,6 +445,26 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
         path: AppRoutes.marketplace,
         builder: (context, state) =>
             const AppTitle(title: 'Marketplace', child: MarketplaceScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.votaciones,
+        builder: (context, state) => AppTitle(
+          title: 'Votaciones',
+          child: VotacionesScreen(
+            usuario: _usuarioDesdeBloc(context),
+            vista: VotacionesVista.activas,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.votacionesHistorial,
+        builder: (context, state) => AppTitle(
+          title: 'Historial de votaciones',
+          child: VotacionesScreen(
+            usuario: _usuarioDesdeBloc(context),
+            vista: VotacionesVista.historial,
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.reservas,

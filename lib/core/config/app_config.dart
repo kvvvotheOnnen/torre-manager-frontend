@@ -152,6 +152,9 @@ class AppConfig {
       '${solicitudResidentePath(id)}/rechazar';
   static const String misSolicitudesResidentesPath =
       '/api/mis-solicitudes-residentes';
+  static const String votacionesPath = '/api/votaciones';
+  static String votacionVotoPath(String id) =>
+      '$votacionesPath/${Uri.encodeComponent(id)}/voto';
   static const String gastosComunesAdminBasePath = '/api/admin/gastos-comunes';
   static const String gastosComunesConfiguracionPath =
       '$gastosComunesAdminBasePath/configuracion';

@@ -12,6 +12,7 @@ IconData iconoDeFuncion(String nombre) {
     'payments' => Icons.payments_outlined,
     'package' => Icons.inventory_2_outlined,
     'storefront' => Icons.storefront_outlined,
+    'how_to_vote' => Icons.how_to_vote_outlined,
     'info' => Icons.info_outline,
     'star' => Icons.auto_awesome_outlined,
     'security' => Icons.security_outlined,

@@ -26,6 +26,7 @@ class ShellFunciones extends StatelessWidget {
     required this.titulo,
     required this.body,
     this.floatingActionButton,
+    this.extras = const <AppNavSection>[],
   });
 
   final Usuario usuario;
@@ -34,6 +35,7 @@ class ShellFunciones extends StatelessWidget {
   final String titulo;
   final Widget body;
   final Widget? floatingActionButton;
+  final List<AppNavSection> extras;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +83,7 @@ class ShellFunciones extends StatelessWidget {
 
   List<AppNavSection> _construirSecciones(BuildContext context) {
     if (usuario.rol == Rol.administrador) {
-      return seccionesAdmin(context, location: location);
+      return seccionesAdmin(context, location: location, extras: extras);
     }
 
     return [
@@ -110,6 +112,7 @@ class ShellFunciones extends StatelessWidget {
               )
               .toList(),
         ),
+      ...extras,
     ];
   }
 

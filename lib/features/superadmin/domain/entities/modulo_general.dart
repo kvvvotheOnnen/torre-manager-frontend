@@ -14,7 +14,8 @@ enum ModuloGeneral {
   alertasNoticias,
   asistenteIaAdmin,
   serviciosRecomendados,
-  marketplace;
+  marketplace,
+  votaciones;
 
   /// Valor de API (snake_case).
   String get valor => switch (this) {
@@ -30,6 +31,7 @@ enum ModuloGeneral {
     ModuloGeneral.asistenteIaAdmin => 'asistente_ia_admin',
     ModuloGeneral.serviciosRecomendados => 'servicios_recomendados',
     ModuloGeneral.marketplace => 'marketplace',
+    ModuloGeneral.votaciones => 'votaciones',
   };
 
   String get etiqueta => switch (this) {
@@ -45,6 +47,7 @@ enum ModuloGeneral {
     ModuloGeneral.asistenteIaAdmin => 'IA admin',
     ModuloGeneral.serviciosRecomendados => 'Servicios recomendados',
     ModuloGeneral.marketplace => 'Marketplace',
+    ModuloGeneral.votaciones => 'Votaciones',
   };
 }
 

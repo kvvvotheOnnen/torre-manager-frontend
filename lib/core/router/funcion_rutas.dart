@@ -16,6 +16,8 @@ void abrirFuncionDashboard(BuildContext context, FuncionDashboard funcion) {
       context.push(AppRoutes.servicios);
     case AppRoutes.marketplace:
       context.push(AppRoutes.marketplace);
+    case AppRoutes.votaciones:
+      context.push(AppRoutes.votaciones);
     case AppRoutes.reservas:
       context.push(AppRoutes.reservas);
     case AppRoutes.alertasNoticias:
