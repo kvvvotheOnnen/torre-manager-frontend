@@ -203,6 +203,13 @@ class MarketplaceState extends Equatable {
             return false;
           }
 
+          if (vista == MarketplaceVista.operaciones &&
+              !(publicacion.estado.estaVendida ||
+                  publicacion.estado.estaRetirada ||
+                  publicacion.estado.estaEliminada)) {
+            return false;
+          }
+
           if (categoria != null && publicacion.categoria != categoria) {
             return false;
           }
@@ -425,7 +432,14 @@ class MarketplaceBloc extends Bloc<MarketplaceEvent, MarketplaceState> {
       return;
     }
 
-    emit(state.copyWith(vista: event.vista, todas: todas));
+    emit(
+      state.copyWith(
+        vista: event.vista,
+        todas: todas,
+        status: MarketplaceStatus.cargando,
+        publicaciones: const [],
+      ),
+    );
     add(MarketplaceSolicitadas(todas: event.todas));
   }
 

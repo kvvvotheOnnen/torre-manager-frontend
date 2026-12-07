@@ -18,6 +18,7 @@ import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/l
 import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/listar_mis_visitas_usecase.dart';
 import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/listar_unidades_control_acceso_usecase.dart';
 import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/listar_visitas_esperadas_usecase.dart';
+import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/listar_visitas_pasadas_usecase.dart';
 import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/obtener_configuracion_usecase.dart';
 import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/registrar_acceso_usecase.dart';
 import 'package:torre_manager_frontend/features/control_acceso/domain/usecases/registrar_salida_usecase.dart';
@@ -96,6 +97,9 @@ Estacionamiento _estacionamiento() {
 class _FakeControlAccesoRepository implements ControlAccesoRepositoryInterface {
   List<Visita> misVisitasLista = [_visita()];
   List<Visita> esperadasLista = [_visita(id: 'visita-2')];
+  List<Visita> pasadasLista = [
+    _visita(id: 'visita-pasada-1', estado: EstadoVisita.finalizada),
+  ];
   List<UnidadDisponible> misUnidadesLista = const [
     UnidadDisponible(
       id: 'unidad-1',
@@ -152,6 +156,11 @@ class _FakeControlAccesoRepository implements ControlAccesoRepositoryInterface {
   @override
   Future<Either<Failure, List<Visita>>> listarVisitasEsperadas() async {
     return Right(esperadasLista);
+  }
+
+  @override
+  Future<Either<Failure, List<Visita>>> listarVisitasPasadas() async {
+    return Right(pasadasLista);
   }
 
   @override
@@ -223,6 +232,7 @@ ControlAccesoBloc _crearBloc(_FakeControlAccesoRepository repositorio) {
     cancelarVisita: CancelarVisitaUseCase(repositorio),
     listarMisUnidades: ListarMisUnidadesUseCase(repositorio),
     listarVisitasEsperadas: ListarVisitasEsperadasUseCase(repositorio),
+    listarVisitasPasadas: ListarVisitasPasadasUseCase(repositorio),
     listarUnidades: ListarUnidadesControlAccesoUseCase(repositorio),
     listarBitacora: ListarBitacoraUseCase(repositorio),
     listarEstacionamientos: ListarEstacionamientosUseCase(repositorio),
@@ -253,6 +263,8 @@ void main() {
 
     expect(estado.misVisitas, hasLength(1));
     expect(estado.visitasEsperadas, hasLength(1));
+    expect(estado.visitasPasadas, hasLength(1));
+    expect(estado.visitasPasadas.first.estado, EstadoVisita.finalizada);
     expect(estado.accesos, hasLength(1));
     expect(estado.estacionamientos, hasLength(1));
     expect(estado.configuracion?.horaLimiteEstacionamientoVisita, '22:00');

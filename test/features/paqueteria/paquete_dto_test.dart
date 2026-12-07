@@ -12,12 +12,18 @@ void main() {
           'estado': 'retirado',
           'fecha_recepcion': '2026-11-08 10:00:00',
           'retirado_por_nombre': 'Nombre Apellido',
+          'residente_nombre': 'María Soto',
+          'unidad_identificador': 'Depto 402',
           'proyecto_id': 7,
           'unidad_principal_id': 42,
         });
 
         expect(dto.retiradoPorNombre, 'Nombre Apellido');
+        expect(dto.residenteNombre, 'María Soto');
+        expect(dto.unidadIdentificador, 'Depto 402');
         expect(dto.toEntity().retiradoPorNombre, 'Nombre Apellido');
+        expect(dto.toEntity().residenteNombre, 'María Soto');
+        expect(dto.toEntity().unidadIdentificador, 'Depto 402');
         expect(dto.toEntity().proyectoId, '7');
         expect(dto.toEntity().unidadPrincipalId, '42');
       },

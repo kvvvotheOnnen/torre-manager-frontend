@@ -81,6 +81,14 @@ class ControlAccesoRepositoryImpl implements ControlAccesoRepositoryInterface {
   }
 
   @override
+  Future<Either<Failure, List<Visita>>> listarVisitasPasadas() {
+    return _ejecutar(() async {
+      final dtos = await _remoteDataSource.listarVisitasPasadas();
+      return dtos.map((dto) => dto.toEntity()).toList(growable: false);
+    });
+  }
+
+  @override
   Future<Either<Failure, List<UnidadConOcupantes>>> listarUnidades() {
     return _ejecutar(() async {
       final dtos = await _remoteDataSource.listarUnidades();

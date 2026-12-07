@@ -544,6 +544,40 @@ void main() {
     expect(state.publicacionesVisibles, [propia, ajena]);
   });
 
+  test('la vista de operaciones excluye publicaciones disponibles', () {
+    final state = MarketplaceState(
+      publicaciones: const [_refrigerador, _mesa, _vendida],
+      vista: MarketplaceVista.operaciones,
+    );
+
+    expect(state.publicacionesVisibles, const [_vendida]);
+  });
+
+  test(
+    'al cambiar a operaciones no conserva la lista de disponibles',
+    () async {
+      bloc.add(const MarketplaceSolicitadas());
+      await pumpEventQueue();
+      estados.clear();
+
+      bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.operaciones));
+      await pumpEventQueue();
+
+      expect(estados.first.vista, MarketplaceVista.operaciones);
+      expect(estados.first.publicaciones, isEmpty);
+      expect(
+        estados.every(
+          (estado) =>
+              estado.vista != MarketplaceVista.operaciones ||
+              !estado.publicacionesVisibles.any(
+                (publicacion) => publicacion.estaDisponible,
+              ),
+        ),
+        isTrue,
+      );
+    },
+  );
+
   test('cambia a la vista de favoritos', () async {
     bloc.add(const VistaMarketplaceCambiada(MarketplaceVista.favoritos));
     await pumpEventQueue();

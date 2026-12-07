@@ -26,9 +26,14 @@ descripción.
   título, estado, fecha, categoría y precio.
 - Pantalla: botón "Operaciones" para quienes pueden gestionar, hint de búsqueda
   "Buscar por nombre, estado o fecha" y listado compacto responsive.
-- Widget `OperacionPublicacionTile`: fila sin imagen ni descripción, con
-  estado, fecha de operación, categoría, precio y motivo truncado cuando
-  corresponde.
+- Widget `OperacionPublicacionTile`: fila sin imagen, con título, descripción
+  (hasta dos líneas), estado, fecha de operación, categoría, precio y motivo
+  truncado cuando corresponde.
+- **Exportación PDF (2026-12-07):** la vista Operaciones incorpora el botón
+  `Exportar PDF` en el encabezado, habilitado cuando hay registros visibles.
+  `ExportadorOperacionesPdfService.exportarOperacionesMarketplace` genera el
+  reporte con publicación, descripción, estado, fecha de operación, categoría,
+  precio y motivo, respetando la búsqueda y la categoría activas.
 
 ## Decisiones de diseño
 
@@ -51,3 +56,14 @@ descripción.
 
 - El backend de `GET /marketplace/operaciones` se implementa en otra tarea.
 - No se realizaron commit ni push.
+
+## Corrección 2026-12-07: Operaciones mostraba disponibles
+
+- `MarketplaceState.publicacionesVisibles` ahora excluye cualquier publicación
+  que no esté vendida, retirada o eliminada cuando la vista es Operaciones.
+- `_cambiarVista` limpia la lista y marca la vista como `cargando` al cambiar
+  de pestaña, evitando que durante un instante se rendericen las publicaciones
+  del catálogo de Disponibles.
+- Se agregaron dos pruebas en `marketplace_bloc_test.dart` para cubrir ambos
+  casos.
+

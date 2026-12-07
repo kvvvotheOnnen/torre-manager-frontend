@@ -59,6 +59,17 @@ class OperacionPublicacionTile extends StatelessWidget {
                   ),
                 ],
               ),
+              if (publicacion.descripcion.trim().isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  publicacion.descripcion,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
               const SizedBox(height: AppSpacing.sm),
               LayoutBuilder(
                 builder: (context, constraints) {

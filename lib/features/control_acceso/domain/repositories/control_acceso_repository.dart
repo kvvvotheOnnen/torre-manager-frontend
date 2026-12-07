@@ -31,6 +31,8 @@ abstract interface class ControlAccesoRepositoryInterface {
 
   Future<Either<Failure, List<Visita>>> listarVisitasEsperadas();
 
+  Future<Either<Failure, List<Visita>>> listarVisitasPasadas();
+
   Future<Either<Failure, List<UnidadConOcupantes>>> listarUnidades();
 
   Future<Either<Failure, List<Acceso>>> listarBitacora({

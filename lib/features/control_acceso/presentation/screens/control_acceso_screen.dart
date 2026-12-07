@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/exportador_operaciones_pdf_service.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -14,17 +17,25 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
 import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../../domain/entities/acceso.dart';
+import '../../domain/entities/estado_visita.dart';
 import '../../domain/entities/visita.dart';
 import '../bloc/control_acceso_bloc.dart';
 import '../widgets/acceso_card.dart';
 import '../widgets/configuracion_control_acceso_form.dart';
 import '../widgets/crear_visita_dialog.dart';
 import '../widgets/estacionamiento_card.dart';
+import '../widgets/operacion_visita_tile.dart';
 import '../widgets/registrar_acceso_dialog.dart';
 import '../widgets/registrar_salida_dialog.dart';
 import '../widgets/visita_card.dart';
 
-enum _VistaControlAcceso { misVisitas, accesos, estacionamientos, configuracion }
+enum _VistaControlAcceso {
+  misVisitas,
+  accesos,
+  visitasPasadas,
+  estacionamientos,
+  configuracion,
+}
 
 class ControlAccesoScreen extends StatefulWidget {
   const ControlAccesoScreen({super.key, this.vistaInicial});
@@ -43,6 +54,15 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
   bool _puedeRegistrar = false;
   bool _puedeConfigurar = false;
   _VistaControlAcceso _vista = _VistaControlAcceso.misVisitas;
+  final _busquedaPasadasController = TextEditingController();
+  String _busquedaPasadas = '';
+  EstadoVisita? _filtroEstadoPasadas;
+
+  @override
+  void dispose() {
+    _busquedaPasadasController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -189,8 +209,7 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
             AppEmptyState(
               icon: Icons.security_outlined,
               title: 'Módulo no disponible',
-              message:
-                  'El control de acceso no está habilitado para tu perfil en este proyecto.',
+              message: 'El control de acceso no está habilitado para tu perfil en este proyecto.',
             ),
           ],
         ),
@@ -256,6 +275,12 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
         (_VistaControlAcceso.accesos, 'Accesos', Icons.login_rounded),
       if (_puedeBitacora)
         (
+          _VistaControlAcceso.visitasPasadas,
+          'Visitas pasadas',
+          Icons.history_rounded,
+        ),
+      if (_puedeBitacora)
+        (
           _VistaControlAcceso.estacionamientos,
           'Estacionamientos',
           Icons.local_parking_outlined,
@@ -292,6 +317,7 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
     return switch (_vista) {
       _VistaControlAcceso.misVisitas => _misVisitas(context, state),
       _VistaControlAcceso.accesos => _accesos(context, state),
+      _VistaControlAcceso.visitasPasadas => _visitasPasadas(context, state),
       _VistaControlAcceso.estacionamientos => _estacionamientos(state),
       _VistaControlAcceso.configuracion => _configuracion(context, state),
     };
@@ -319,7 +345,8 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
           const AppEmptyState(
             icon: Icons.badge_outlined,
             title: 'Sin visitas registradas',
-            message: 'Autoriza una visita para que el conserje pueda recibirla.',
+            message:
+                'Autoriza una visita para que el conserje pueda recibirla.',
           )
         else
           ...state.misVisitas.map(
@@ -416,6 +443,138 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
     );
   }
 
+  List<Visita> _filtrarVisitasPasadas(List<Visita> visitas) {
+    final q = _busquedaPasadas.trim().toLowerCase();
+    return visitas
+        .where((visita) {
+          if (_filtroEstadoPasadas != null &&
+              visita.estado != _filtroEstadoPasadas) {
+            return false;
+          }
+          if (q.isEmpty) return true;
+          final fechaFormateada = formatearFecha(visita.fecha).toLowerCase();
+          return visita.nombreVisitante.toLowerCase().contains(q) ||
+              (visita.documento?.toLowerCase().contains(q) ?? false) ||
+              visita.unidadIdentificador.toLowerCase().contains(q) ||
+              (visita.usuarioNombre?.toLowerCase().contains(q) ?? false) ||
+              (visita.patente?.toLowerCase().contains(q) ?? false) ||
+              (visita.notas?.toLowerCase().contains(q) ?? false) ||
+              visita.estado.etiqueta.toLowerCase().contains(q) ||
+              fechaFormateada.contains(q);
+        })
+        .toList(growable: false);
+  }
+
+  Future<void> _exportarVisitasPasadasPdf(List<Visita> visitas) async {
+    if (visitas.isEmpty) return;
+    try {
+      await ExportadorOperacionesPdfService.exportarVisitasPasadas(
+        visitas: visitas,
+        filtroBusqueda: _busquedaPasadas,
+        filtroEstado: _filtroEstadoPasadas?.etiqueta,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo exportar el PDF: $e')));
+    }
+  }
+
+  Widget _visitasPasadas(BuildContext context, ControlAccesoState state) {
+    final filtradas = _filtrarVisitasPasadas(state.visitasPasadas);
+    final estadosFiltro = <EstadoVisita?>[
+      null,
+      EstadoVisita.finalizada,
+      EstadoVisita.vencida,
+      EstadoVisita.cancelada,
+    ];
+
+    return AppScrollView(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SectionHeader(
+                title: 'Visitas pasadas',
+                subtitle:
+                    '${filtradas.length} ${filtradas.length == 1 ? 'registro' : 'registros'} de visitas finalizadas, vencidas o canceladas.',
+              ),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: filtradas.isEmpty
+                  ? null
+                  : () => _exportarVisitasPasadasPdf(filtradas),
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: const Text('Exportar PDF'),
+            ),
+          ],
+        ),
+        TextField(
+          controller: _busquedaPasadasController,
+          decoration: InputDecoration(
+            hintText: 'Buscar por visitante, documento, unidad, residente, patente o fecha',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _busquedaPasadas.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _busquedaPasadasController.clear();
+                      setState(() => _busquedaPasadas = '');
+                    },
+                  )
+                : null,
+          ),
+          onChanged: (valor) => setState(() => _busquedaPasadas = valor),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: estadosFiltro
+              .map(
+                (estado) => ChoiceChip(
+                  selected: _filtroEstadoPasadas == estado,
+                  label: Text(estado?.etiqueta ?? 'Todos los estados'),
+                  onSelected: (_) =>
+                      setState(() => _filtroEstadoPasadas = estado),
+                ),
+              )
+              .toList(growable: false),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (filtradas.isEmpty)
+          AppEmptyState(
+            icon: Icons.history_rounded,
+            title: state.visitasPasadas.isEmpty
+                ? 'Sin visitas pasadas'
+                : 'Sin coincidencias',
+            message: state.visitasPasadas.isEmpty
+                ? 'Las visitas finalizadas, vencidas o canceladas del proyecto aparecerán aquí.'
+                : 'No hay visitas pasadas que coincidan con los filtros seleccionados.',
+          )
+        else
+          GlassCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < filtradas.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  OperacionVisitaTile(
+                    visita: filtradas[i],
+                    onAbrir: () => VisitaPasadaDetalleDialog.mostrar(
+                      context,
+                      filtradas[i],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _estacionamientos(ControlAccesoState state) {
     final visitas = state.estacionamientosVisita;
     if (visitas.isEmpty) {
@@ -424,8 +583,7 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
           AppEmptyState(
             icon: Icons.local_parking_outlined,
             title: 'Sin estacionamientos de visita',
-            message:
-                'El administrador debe crear estacionamientos con asignación de visita.',
+            message: 'El administrador debe crear estacionamientos con asignación de visita.',
           ),
         ],
       );
@@ -521,10 +679,7 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
     if (!mounted || cerrarVehiculo == null) return;
 
     context.read<ControlAccesoBloc>().add(
-      SalidaRegistrarSolicitada(
-        id: acceso.id,
-        cerrarVehiculo: cerrarVehiculo,
-      ),
+      SalidaRegistrarSolicitada(id: acceso.id, cerrarVehiculo: cerrarVehiculo),
     );
   }
 
@@ -533,9 +688,7 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Cancelar visita'),
-        content: Text(
-          '¿Cancelar la visita de ${visita.nombreVisitante}?',
-        ),
+        content: Text('¿Cancelar la visita de ${visita.nombreVisitante}?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -550,8 +703,6 @@ class _ControlAccesoScreenState extends State<ControlAccesoScreen> {
     );
     if (!mounted || confirmado != true) return;
 
-    context.read<ControlAccesoBloc>().add(
-      VisitaCancelarSolicitada(visita.id),
-    );
+    context.read<ControlAccesoBloc>().add(VisitaCancelarSolicitada(visita.id));
   }
 }

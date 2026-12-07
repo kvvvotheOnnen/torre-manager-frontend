@@ -12,6 +12,7 @@ class Paquete extends Equatable {
     this.retiradoPorNombre,
     this.unidadIdentificador,
     this.residenteId,
+    this.residenteNombre,
     this.proyectoId,
     this.unidadPrincipalId,
   });
@@ -26,6 +27,7 @@ class Paquete extends Equatable {
   final String? retiradoPorNombre;
   final String? unidadIdentificador;
   final String? residenteId;
+  final String? residenteNombre;
   final String? proyectoId;
   final String? unidadPrincipalId;
 
@@ -38,6 +40,7 @@ class Paquete extends Equatable {
     estado,
     fechaRecepcion,
     retiradoPorNombre,
+    residenteNombre,
     proyectoId,
     unidadPrincipalId,
   ];

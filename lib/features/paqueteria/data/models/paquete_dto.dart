@@ -12,6 +12,7 @@ class PaqueteDto {
     this.retiradoPorNombre,
     this.unidadIdentificador,
     this.residenteId,
+    this.residenteNombre,
     this.proyectoId,
     this.unidadPrincipalId,
   });
@@ -26,6 +27,7 @@ class PaqueteDto {
   final String? retiradoPorNombre;
   final String? unidadIdentificador;
   final String? residenteId;
+  final String? residenteNombre;
   final String? proyectoId;
   final String? unidadPrincipalId;
 
@@ -39,10 +41,12 @@ class PaqueteDto {
       fotoUrl: json['foto_url'] as String?,
       fechaRetiro: json['fecha_retiro'] as String?,
       retiradoPorNombre: json['retirado_por_nombre'] as String?,
-      unidadIdentificador: json['unidad'] as String?,
+      unidadIdentificador:
+          (json['unidad_identificador'] ?? json['unidad']) as String?,
       residenteId: json['residente_id'] != null
           ? '${json['residente_id']}'
           : null,
+      residenteNombre: json['residente_nombre'] as String?,
       proyectoId: json['proyecto_id'] != null ? '${json['proyecto_id']}' : null,
       unidadPrincipalId: json['unidad_principal_id'] != null
           ? '${json['unidad_principal_id']}'
@@ -62,6 +66,7 @@ class PaqueteDto {
       retiradoPorNombre: retiradoPorNombre,
       unidadIdentificador: unidadIdentificador,
       residenteId: residenteId,
+      residenteNombre: residenteNombre,
       proyectoId: proyectoId,
       unidadPrincipalId: unidadPrincipalId,
     );
