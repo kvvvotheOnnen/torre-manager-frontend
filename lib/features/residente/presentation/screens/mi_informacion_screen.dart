@@ -100,7 +100,7 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
                         unidad: info?.unidadPrincipal,
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      _UnidadesSection(unidades: info?.unidades ?? const []),
+                      _UnidadesSection(unidad: info?.unidadPrincipal),
                     ],
                   ),
                 ),
@@ -112,51 +112,31 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
 }
 
 class _UnidadesSection extends StatelessWidget {
-  const _UnidadesSection({required this.unidades});
+  const _UnidadesSection({required this.unidad});
 
-  final List<UnidadVinculada> unidades;
-
-  List<UnidadVinculada> get _ordenadas {
-    final copia = [...unidades];
-    copia.sort((a, b) {
-      if (a.esActual != b.esActual) return a.esActual ? -1 : 1;
-      final fa = DateTime.tryParse(a.fechaInicio ?? '');
-      final fb = DateTime.tryParse(b.fechaInicio ?? '');
-      if (fa == null && fb == null) return 0;
-      if (fa == null) return 1;
-      if (fb == null) return -1;
-      return fb.compareTo(fa);
-    });
-    return copia;
-  }
+  final UnidadVinculada? unidad;
 
   @override
   Widget build(BuildContext context) {
-    final activas = unidades.where((u) => u.esActual).length;
-    final historicas = unidades.length - activas;
-    final ordenadas = _ordenadas;
+    final actual = unidad;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(
           title: 'Unidades vinculadas',
-          subtitle: historicas == 0
-              ? '$activas ${activas == 1 ? 'activa' : 'activas'}'
-              : '$activas activas · $historicas históricas',
+          subtitle: actual == null ? 'Sin unidad activa' : 'Unidad actual',
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (ordenadas.isEmpty)
+        if (actual == null)
           const AppEmptyState(
             icon: Icons.apartment_outlined,
-            title: 'Aún no tienes unidades vinculadas',
-            message: 'Cuando la administración asocie una unidad a tu cuenta, aparecerá aquí.',
+            title: 'No tienes una unidad activa',
+            message:
+                'Cuando la administración active tu unidad, aparecerá aquí.',
           )
         else
-          for (var i = 0; i < ordenadas.length; i++) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.md),
-            UnidadVinculadaCard(unidad: ordenadas[i]),
-          ],
+          UnidadVinculadaCard(unidad: actual),
       ],
     );
   }

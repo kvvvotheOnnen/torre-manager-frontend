@@ -23,19 +23,13 @@ class UnidadVinculadaCard extends StatelessWidget {
     return texto.isEmpty ? null : texto;
   }
 
-  String? get _hasta {
-    final fecha = DateTime.tryParse(unidad.fechaFin ?? '');
-    final texto = formatearFecha(fecha);
-    return texto.isEmpty ? null : texto;
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
 
-    final estadoTexto = unidad.esActual ? 'Actual' : 'Histórico';
-    final estadoColor = unidad.esActual ? p.success : p.inkMuted;
+    const estadoTexto = 'Actual';
+    final estadoColor = p.success;
 
     return GlassCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -105,16 +99,7 @@ class UnidadVinculadaCard extends StatelessWidget {
                   icono: Icons.event_available_rounded,
                   texto: 'Desde $_desde',
                 ),
-              if (_hasta != null)
-                _MetaChip(
-                  icono: Icons.event_busy_rounded,
-                  texto: 'Hasta $_hasta',
-                )
-              else if (unidad.esActual)
-                const _MetaChip(
-                  icono: Icons.verified_rounded,
-                  texto: 'Vigente',
-                ),
+              const _MetaChip(icono: Icons.verified_rounded, texto: 'Vigente'),
             ],
           ),
         ],

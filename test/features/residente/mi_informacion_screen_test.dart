@@ -55,24 +55,34 @@ class _FakeFuncionesDashboardRepository
 }
 
 class _FakeResidenteRepository implements ResidenteRepositoryInterface {
+  _FakeResidenteRepository(this.unidades);
+
+  final List<UnidadVinculada> unidades;
+
   @override
   Future<Either<Failure, MiInformacion>> obtenerMiInformacion() async {
-    return const Right(
-      MiInformacion(
-        unidades: [
-          UnidadVinculada(
-            unidad: 'Edificio-801',
-            agrupacion: 'Edificio',
-            proyectoId: '1',
-            tipoVinculo: 'propietario',
-            esActual: true,
-            fechaInicio: '2025-11-17',
-          ),
-        ],
-      ),
-    );
+    return Right(MiInformacion(unidades: unidades));
   }
 }
+
+const _unidadActual = UnidadVinculada(
+  unidad: 'Edificio-801',
+  agrupacion: 'Edificio',
+  proyectoId: '1',
+  tipoVinculo: 'propietario',
+  esActual: true,
+  fechaInicio: '2025-11-17',
+);
+
+const _unidadHistorica = UnidadVinculada(
+  unidad: 'Edificio-302',
+  agrupacion: 'Edificio',
+  proyectoId: '1',
+  tipoVinculo: 'arrendatario',
+  esActual: false,
+  fechaInicio: '2024-01-01',
+  fechaFin: '2025-06-30',
+);
 
 const _usuario = Usuario(
   id: '2',
@@ -81,65 +91,88 @@ const _usuario = Usuario(
   rol: Rol.residente,
 );
 
+Future<void> _pumpMiInformacion(
+  WidgetTester tester, {
+  required List<UnidadVinculada> unidades,
+}) async {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  final authRepository = _FakeAuthRepository();
+  final authBloc = AuthBloc(LoginUseCase(authRepository), authRepository);
+  final funcionesBloc = FuncionesDashboardBloc(
+    obtenerFunciones: ObtenerFuncionesDashboardUseCase(
+      _FakeFuncionesDashboardRepository(),
+    ),
+  );
+  final informacionBloc = ResidenteMiInformacionBloc(
+    obtenerMiInformacionUseCase: ObtenerMiInformacionUseCase(
+      _FakeResidenteRepository(unidades),
+    ),
+  );
+  addTearDown(authBloc.close);
+  addTearDown(funcionesBloc.close);
+  addTearDown(informacionBloc.close);
+
+  final router = GoRouter(
+    initialLocation: AppRoutes.residenteMiInformacion,
+    routes: [
+      GoRoute(
+        path: AppRoutes.dashboard,
+        builder: (context, state) => const Scaffold(body: Text('Panel')),
+      ),
+      GoRoute(
+        path: AppRoutes.residenteMiInformacion,
+        builder: (context, state) =>
+            const MiInformacionScreen(usuario: _usuario),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>.value(value: authBloc),
+        BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
+        BlocProvider<ResidenteMiInformacionBloc>.value(value: informacionBloc),
+      ],
+      child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('mantiene la barra lateral y muestra la credencial', (
+  testWidgets('mantiene la barra lateral y muestra solo la unidad actual', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1000, 2000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final authRepository = _FakeAuthRepository();
-    final authBloc = AuthBloc(LoginUseCase(authRepository), authRepository);
-    final funcionesBloc = FuncionesDashboardBloc(
-      obtenerFunciones: ObtenerFuncionesDashboardUseCase(
-        _FakeFuncionesDashboardRepository(),
-      ),
+    await _pumpMiInformacion(
+      tester,
+      unidades: const [_unidadActual, _unidadHistorica],
     );
-    final informacionBloc = ResidenteMiInformacionBloc(
-      obtenerMiInformacionUseCase: ObtenerMiInformacionUseCase(
-        _FakeResidenteRepository(),
-      ),
-    );
-    addTearDown(authBloc.close);
-    addTearDown(funcionesBloc.close);
-    addTearDown(informacionBloc.close);
-
-    final router = GoRouter(
-      initialLocation: AppRoutes.residenteMiInformacion,
-      routes: [
-        GoRoute(
-          path: AppRoutes.dashboard,
-          builder: (context, state) => const Scaffold(body: Text('Panel')),
-        ),
-        GoRoute(
-          path: AppRoutes.residenteMiInformacion,
-          builder: (context, state) =>
-              const MiInformacionScreen(usuario: _usuario),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
-          BlocProvider<ResidenteMiInformacionBloc>.value(
-            value: informacionBloc,
-          ),
-        ],
-        child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
-      ),
-    );
-    await tester.pumpAndSettle();
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.text('Panel'), findsOneWidget);
     expect(find.text('COMUNIDAD'), findsOneWidget);
     expect(find.text('Propietario Demo'), findsNWidgets(2));
     expect(find.text('Edificio-801'), findsWidgets);
+    expect(find.text('Unidad actual'), findsOneWidget);
+    expect(find.text('Edificio-302'), findsNothing);
+    expect(find.textContaining('Histórico'), findsNothing);
+    expect(find.textContaining('históricas'), findsNothing);
   });
+
+  testWidgets(
+    'sin unidad actual muestra estado vacío y credencial sin unidad',
+    (tester) async {
+      await _pumpMiInformacion(tester, unidades: const [_unidadHistorica]);
+
+      expect(find.text('SIN UNIDAD'), findsOneWidget);
+      expect(find.text('No tienes una unidad activa'), findsOneWidget);
+      expect(find.text('Edificio-302'), findsNothing);
+    },
+  );
 }

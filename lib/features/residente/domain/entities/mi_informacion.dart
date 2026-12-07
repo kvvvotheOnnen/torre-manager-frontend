@@ -36,11 +36,15 @@ class MiInformacion extends Equatable {
 
   final List<UnidadVinculada> unidades;
 
+  /// Unidad vigente del residente en el proyecto activo.
+  ///
+  /// Solo se consideran vínculos actuales; si no hay ninguno, no existe
+  /// unidad principal (las históricas no se muestran en "Mi información").
   UnidadVinculada? get unidadPrincipal {
     for (final unidad in unidades) {
       if (unidad.esActual) return unidad;
     }
-    return unidades.isEmpty ? null : unidades.first;
+    return null;
   }
 
   String get unidad => unidadPrincipal?.unidad ?? '';
