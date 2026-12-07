@@ -15,7 +15,13 @@ class AuthInitial extends AuthState {
 
 /// Estado tras verificar el token almacenado y no haber sesión válida.
 class AuthUnauthenticated extends AuthState {
-  const AuthUnauthenticated();
+  const AuthUnauthenticated({this.mensaje});
+
+  /// Mensaje opcional para mostrar en el login (por ejemplo, sesión expirada).
+  final String? mensaje;
+
+  @override
+  List<Object?> get props => [mensaje];
 }
 
 class AuthLoading extends AuthState {

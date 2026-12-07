@@ -257,14 +257,15 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
 
     final tokenStorage = SecureTokenStorage();
     final proyectoActivoStore = SharedPreferencesProyectoActivoStore();
-    final dio = DioClient(tokenStorage, proyectoActivoStore).dio;
-    final apiClient = ApiClient(dio);
+    final dioClient = DioClient(tokenStorage, proyectoActivoStore);
+    final apiClient = ApiClient(dioClient.dio);
 
     final authDataSource = AuthRemoteDataSource(apiClient);
     final authRepository = AuthRepositoryImpl(authDataSource, tokenStorage);
     final loginUseCase = LoginUseCase(authRepository);
 
     _authBloc = AuthBloc(loginUseCase, authRepository);
+    dioClient.onUnauthorized = () => _authBloc.add(const SesionExpirada());
     _authBloc.add(const AuthCheckRequested());
 
     final infraestructuraDataSource = InfraestructuraRemoteDataSource(

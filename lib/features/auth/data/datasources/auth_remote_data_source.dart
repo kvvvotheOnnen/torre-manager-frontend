@@ -27,8 +27,15 @@ class AuthRemoteDataSource {
 
   /// Recupera el usuario autenticado con el token almacenado.
   Future<UsuarioDTO> me() async {
-    final response = await _client.get<Map<String, dynamic>>(AppConfig.userPath);
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.userPath,
+    );
 
     return UsuarioDTO.fromJson(response.data ?? const <String, dynamic>{});
+  }
+
+  /// Revoca el token actual en el servidor.
+  Future<void> logout() async {
+    await _client.post<Map<String, dynamic>>(AppConfig.logoutPath);
   }
 }

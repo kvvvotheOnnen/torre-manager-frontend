@@ -1,4 +1,5 @@
 import '../../../../core/errors/api_exception.dart';
+
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
@@ -59,6 +60,11 @@ class AuthRepositoryImpl implements AuthRepositoryInterface {
 
   @override
   Future<void> cerrarSesion() async {
+    try {
+      await _remoteDataSource.logout();
+    } catch (_) {
+      // Best effort: aunque el token ya no sea válido, se limpia localmente.
+    }
     await _tokenStorage.clear();
   }
 }

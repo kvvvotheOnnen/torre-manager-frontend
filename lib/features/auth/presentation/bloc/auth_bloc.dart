@@ -10,6 +10,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<LoginRequested>(_onLoginRequested);
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<LogoutRequested>(_onLogoutRequested);
+    on<SesionExpirada>(_onSesionExpirada);
   }
 
   final LoginUseCase _loginUseCase;
@@ -52,5 +53,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     await _repository.cerrarSesion();
     emit(const AuthUnauthenticated());
+  }
+
+  Future<void> _onSesionExpirada(
+    SesionExpirada event,
+    Emitter<AuthState> emit,
+  ) async {
+    await _repository.cerrarSesion();
+    emit(
+      const AuthUnauthenticated(
+        mensaje: 'Tu sesión expiró. Inicia sesión nuevamente.',
+      ),
+    );
   }
 }

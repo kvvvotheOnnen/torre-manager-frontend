@@ -14,6 +14,7 @@ class AppConfig {
   );
 
   static const String loginPath = '/api/login';
+  static const String logoutPath = '/api/logout';
   static const String userPath = '/api/user';
   static const String misUnidadesPath = '/api/mis-unidades';
   static const String infraestructuraBasePath = '/api/infraestructura';

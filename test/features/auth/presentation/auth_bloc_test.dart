@@ -12,6 +12,7 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
   _FakeAuthRepository(this._result);
 
   final Either<Failure, Usuario> _result;
+  int cierres = 0;
 
   @override
   @override
@@ -25,7 +26,9 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
   }
 
   @override
-  Future<void> cerrarSesion() async {}
+  Future<void> cerrarSesion() async {
+    cierres++;
+  }
 }
 
 void main() {
@@ -79,4 +82,22 @@ void main() {
       expect((states.last as AuthError).message, 'Credenciales inválidas');
     },
   );
+
+  test('SesionExpirada cierra sesión y emite el mensaje', () async {
+    final repository = _FakeAuthRepository(const Left(AuthenticationFailure()));
+    final bloc = AuthBloc(LoginUseCase(repository), repository);
+
+    final states = <AuthState>[];
+    final subscription = bloc.stream.listen(states.add);
+
+    bloc.add(const SesionExpirada());
+
+    await pumpEventQueue();
+    await subscription.cancel();
+    await bloc.close();
+
+    expect(states.single, isA<AuthUnauthenticated>());
+    expect((states.single as AuthUnauthenticated).mensaje, contains('expiró'));
+    expect(repository.cierres, 1);
+  });
 }

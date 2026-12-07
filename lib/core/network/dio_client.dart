@@ -29,6 +29,23 @@ class DioClient {
 
           handler.next(options);
         },
+        onError: (error, handler) async {
+          final esNoAutorizado = error.response?.statusCode == 401;
+          final teniaToken = error.requestOptions.headers.containsKey(
+            'Authorization',
+          );
+          final esLogout = error.requestOptions.path == AppConfig.logoutPath;
+
+          if (esNoAutorizado && teniaToken && !esLogout) {
+            final token = await _tokenStorage.readToken();
+            if (token != null && token.isNotEmpty) {
+              await _tokenStorage.clear();
+              onUnauthorized?.call();
+            }
+          }
+
+          handler.next(error);
+        },
       ),
     );
   }
@@ -36,6 +53,9 @@ class DioClient {
   final Dio _dio;
   final TokenStorage _tokenStorage;
   final ProyectoActivoStore _proyectoActivoStore;
+
+  /// Se invoca una vez cuando el servidor rechaza el token (sesión expirada).
+  void Function()? onUnauthorized;
 
   Dio get dio => _dio;
 }

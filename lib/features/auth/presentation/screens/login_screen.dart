@@ -410,6 +410,11 @@ class _LoginCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (state is AuthUnauthenticated &&
+                    (state.mensaje?.isNotEmpty ?? false)) ...[
+                  _SesionAviso(mensaje: state.mensaje!),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 Text(
                   'Bienvenido de vuelta',
                   style: theme.textTheme.headlineSmall,
@@ -530,6 +535,43 @@ class _LoginCard extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _SesionAviso extends StatelessWidget {
+  const _SesionAviso({required this.mensaje});
+
+  final String mensaje;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: p.primary.withValues(alpha: 0.12),
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: p.primary.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_clock_rounded, size: 18, color: p.primary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              mensaje,
+              style: theme.textTheme.bodySmall?.copyWith(color: p.ink),
+            ),
+          ),
+        ],
       ),
     );
   }
