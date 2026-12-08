@@ -13,6 +13,15 @@ void main() {
         'monto_recaudado': 7000,
         'monto_emitido': 10000,
         'monto_gastos_ordinarios': 8000,
+        'recaudacion': [
+          {
+            'periodo': '2026-12',
+            'nombre': 'Diciembre 2026',
+            'monto_recaudado': 7000,
+            'unidades_pagadas': 7,
+            'total_unidades': 10,
+          },
+        ],
       },
       'votaciones': {
         'activas': 2,
@@ -30,6 +39,8 @@ void main() {
 
     expect(metricas.gastosComunes?.totalUnidades, 10);
     expect(metricas.gastosComunes?.porcentajePagado, 70.0);
+    expect(metricas.gastosComunes?.recaudacion.single.periodo, '2026-12');
+    expect(metricas.gastosComunes?.recaudacion.single.montoRecaudado, 7000);
     expect(metricas.votaciones?.totalVotos, 12);
     expect(metricas.unidades?.sinResidentes, 2);
     expect(metricas.reservasPendientes, 4);

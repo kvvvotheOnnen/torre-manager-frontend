@@ -1,17 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/utils/formato_moneda.dart';
+import '../../../../core/widgets/charts/donut_chart.dart';
+import '../../../../core/widgets/charts/line_chart.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/metricas_gasto_comun.dart';
-import '../../domain/entities/punto_recaudacion_gasto_comun.dart';
 import '../bloc/metricas_gasto_comun_bloc.dart';
 
 class MetricasGastoComunView extends StatefulWidget {
@@ -379,9 +378,7 @@ class _CardRecaudadoVsGastos extends StatelessWidget {
               children: [
                 Text(
                   'Cobertura de gastos',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.inkMuted,
-                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: p.inkMuted),
                 ),
                 const Spacer(),
                 Text(
@@ -480,9 +477,7 @@ class _DatoComparacion extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.inkMuted,
-                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: p.inkMuted),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -523,36 +518,34 @@ class _CardDonut extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              SizedBox(
-                width: 150,
-                height: 150,
-                child: Stack(
-                  alignment: Alignment.center,
+              DonutChart(
+                size: 150,
+                segmentos: [
+                  DonutSegmento(
+                    etiqueta: 'Pagadas',
+                    valor: metricas.unidadesPagadas.toDouble(),
+                    color: p.success,
+                  ),
+                  DonutSegmento(
+                    etiqueta: 'Pendientes',
+                    valor: metricas.unidadesPendientes.toDouble(),
+                    color: p.border,
+                  ),
+                ],
+                centro: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    CustomPaint(
-                      size: const Size.square(150),
-                      painter: _DonutPainter(
-                        porcentaje: porcentaje,
-                        color: p.success,
-                        background: p.border,
+                    Text(
+                      '${porcentaje.toStringAsFixed(1).replaceAll('.', ',')}%',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${porcentaje.toStringAsFixed(1).replaceAll('.', ',')}%',
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          'pagado',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: p.inkMuted,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'pagado',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.inkMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -562,22 +555,26 @@ class _CardDonut extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Leyenda(
-                      color: p.success,
-                      label: 'Pagadas',
-                      value: '${metricas.unidadesPagadas}',
+                    DonutLegend(
+                      segmentos: [
+                        DonutSegmento(
+                          etiqueta: 'Pagadas',
+                          valor: metricas.unidadesPagadas.toDouble(),
+                          color: p.success,
+                        ),
+                        DonutSegmento(
+                          etiqueta: 'Pendientes',
+                          valor: metricas.unidadesPendientes.toDouble(),
+                          color: p.border,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _Leyenda(
-                      color: p.border,
-                      label: 'Pendientes',
-                      value: '${metricas.unidadesPendientes}',
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _Leyenda(
-                      color: p.primary,
-                      label: 'Total',
-                      value: '${metricas.totalUnidades}',
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Total: ${metricas.totalUnidades}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
@@ -586,40 +583,6 @@ class _CardDonut extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Leyenda extends StatelessWidget {
-  const _Leyenda({
-    required this.color,
-    required this.label,
-    required this.value,
-  });
-
-  final Color color;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(child: Text(label, style: theme.textTheme.bodySmall)),
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -660,258 +623,25 @@ class _CardRecaudacion extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: p.inkMuted),
           ),
           const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: 210,
-            child: _LineaRecaudacion(
-              puntos: metricas.recaudacion,
-              periodoSeleccionado: metricas.periodoSeleccionado,
-            ),
+          LineChart(
+            altura: 210,
+            claveSeleccionada: metricas.periodoSeleccionado,
+            mensajeVacio: 'Sin datos de recaudación.',
+            puntos: [
+              for (final punto in metricas.recaudacion)
+                LineChartPoint(
+                  etiqueta: _mesCorto(punto.nombre),
+                  valor: punto.montoRecaudado.toDouble(),
+                  clave: punto.periodo,
+                  valorTexto: _montoCompacto(punto.montoRecaudado),
+                  tooltip:
+                      '${_capitalizar(punto.nombre)}: ${formatearPrecio(punto.montoRecaudado)}',
+                ),
+            ],
           ),
         ],
       ),
     );
-  }
-}
-
-class _LineaRecaudacion extends StatelessWidget {
-  const _LineaRecaudacion({
-    required this.puntos,
-    required this.periodoSeleccionado,
-  });
-
-  final List<PuntoRecaudacionGastoComun> puntos;
-  final String? periodoSeleccionado;
-
-  static const double _paddingTop = 28;
-  static const double _paddingBottom = 24;
-  static const double _paddingHorizontal = 8;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-
-    if (puntos.isEmpty) {
-      return Center(
-        child: Text(
-          'Sin datos de recaudación.',
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: p.inkMuted),
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final ancho = constraints.maxWidth;
-        final alto = constraints.maxHeight;
-        final anchoContenido = math.max(ancho, puntos.length * 72.0);
-        final area = Rect.fromLTRB(
-          _paddingHorizontal,
-          _paddingTop,
-          anchoContenido - _paddingHorizontal,
-          alto - _paddingBottom,
-        );
-        final maximo = puntos.fold<int>(
-          0,
-          (actual, punto) => math.max(actual, punto.montoRecaudado),
-        );
-        final divisor = maximo == 0 ? 1 : maximo;
-        final puntosGrafico = <Offset>[];
-
-        for (var i = 0; i < puntos.length; i++) {
-          final x = puntos.length == 1
-              ? area.center.dx
-              : area.left + (area.width * i / (puntos.length - 1));
-          final y =
-              area.bottom - (puntos[i].montoRecaudado / divisor) * area.height;
-          puntosGrafico.add(Offset(x, y));
-        }
-
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: anchoContenido,
-            height: alto,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _LineaRecaudacionPainter(
-                      puntos: puntosGrafico,
-                      periodoSeleccionado: periodoSeleccionado,
-                      puntosData: puntos,
-                      area: area,
-                      lineColor: p.primary,
-                      accentColor: p.accent,
-                      gridColor: p.border,
-                      fillStart: p.primary.withValues(alpha: 0.24),
-                      fillEnd: p.primary.withValues(alpha: 0),
-                    ),
-                  ),
-                ),
-                for (var i = 0; i < puntos.length; i++) ...[
-                  Positioned(
-                    left: (puntosGrafico[i].dx - 40).clamp(
-                      0.0,
-                      anchoContenido - 80,
-                    ),
-                    top: (puntosGrafico[i].dy - 22).clamp(0.0, alto - 24),
-                    width: 80,
-                    child: Text(
-                      _montoCompacto(puntos[i].montoRecaudado),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ),
-                  Positioned(
-                    left: (puntosGrafico[i].dx - 30).clamp(
-                      0.0,
-                      anchoContenido - 60,
-                    ),
-                    top: alto - _paddingBottom + 4,
-                    width: 60,
-                    child: Text(
-                      _mesCorto(puntos[i].nombre),
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
-                  ),
-                  Positioned(
-                    left: puntosGrafico[i].dx - 16,
-                    top: puntosGrafico[i].dy - 16,
-                    width: 32,
-                    height: 32,
-                    child: Tooltip(
-                      message:
-                          '${_capitalizar(puntos[i].nombre)}: ${formatearPrecio(puntos[i].montoRecaudado)}',
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _LineaRecaudacionPainter extends CustomPainter {
-  const _LineaRecaudacionPainter({
-    required this.puntos,
-    required this.periodoSeleccionado,
-    required this.puntosData,
-    required this.area,
-    required this.lineColor,
-    required this.accentColor,
-    required this.gridColor,
-    required this.fillStart,
-    required this.fillEnd,
-  });
-
-  final List<Offset> puntos;
-  final String? periodoSeleccionado;
-  final List<PuntoRecaudacionGastoComun> puntosData;
-  final Rect area;
-  final Color lineColor;
-  final Color accentColor;
-  final Color gridColor;
-  final Color fillStart;
-  final Color fillEnd;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final gridPaint = Paint()
-      ..color = gridColor.withValues(alpha: 0.55)
-      ..strokeWidth = 1;
-
-    for (var i = 0; i <= 3; i++) {
-      final y = area.top + area.height * i / 3;
-      canvas.drawLine(Offset(area.left, y), Offset(area.right, y), gridPaint);
-    }
-
-    final linea = _construirLinea();
-
-    final areaPath = Path.from(linea)
-      ..lineTo(puntos.last.dx, area.bottom)
-      ..lineTo(puntos.first.dx, area.bottom)
-      ..close();
-
-    final relleno = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [fillStart, fillEnd],
-      ).createShader(area);
-    canvas.drawPath(areaPath, relleno);
-
-    final lineaPaint = Paint()
-      ..color = lineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(linea, lineaPaint);
-
-    for (var i = 0; i < puntos.length; i++) {
-      final seleccionado = puntosData[i].periodo == periodoSeleccionado;
-      if (seleccionado) {
-        canvas.drawCircle(
-          puntos[i],
-          8,
-          Paint()..color = accentColor.withValues(alpha: 0.22),
-        );
-      }
-      canvas.drawCircle(
-        puntos[i],
-        seleccionado ? 5 : 4,
-        Paint()..color = lineColor,
-      );
-      canvas.drawCircle(
-        puntos[i],
-        seleccionado ? 2.5 : 2,
-        Paint()..color = Colors.white,
-      );
-    }
-  }
-
-  Path _construirLinea() {
-    final path = Path();
-
-    if (puntos.length == 1) {
-      final y = puntos.first.dy;
-      path
-        ..moveTo(area.left, y)
-        ..lineTo(area.right, y);
-      return path;
-    }
-
-    path.moveTo(puntos.first.dx, puntos.first.dy);
-
-    for (var i = 0; i < puntos.length - 1; i++) {
-      final actual = puntos[i];
-      final siguiente = puntos[i + 1];
-      final medioX = (actual.dx + siguiente.dx) / 2;
-
-      path.cubicTo(
-        medioX,
-        actual.dy,
-        medioX,
-        siguiente.dy,
-        siguiente.dx,
-        siguiente.dy,
-      );
-    }
-
-    return path;
-  }
-
-  @override
-  bool shouldRepaint(covariant _LineaRecaudacionPainter oldDelegate) {
-    return true;
   }
 }
 
@@ -947,50 +677,6 @@ class _SinPeriodos extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class _DonutPainter extends CustomPainter {
-  const _DonutPainter({
-    required this.porcentaje,
-    required this.color,
-    required this.background,
-  });
-
-  final double porcentaje;
-  final Color color;
-  final Color background;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centro = size.center(Offset.zero);
-    final radio = (size.shortestSide - 18) / 2;
-    final rect = Rect.fromCircle(center: centro, radius: radio);
-    final base = Paint()
-      ..color = background
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 18
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2, false, base);
-
-    final progreso = (porcentaje / 100).clamp(0.0, 1.0);
-    if (progreso <= 0) return;
-
-    final pintura = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 18
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(rect, -math.pi / 2, math.pi * 2 * progreso, false, pintura);
-  }
-
-  @override
-  bool shouldRepaint(covariant _DonutPainter oldDelegate) {
-    return oldDelegate.porcentaje != porcentaje ||
-        oldDelegate.color != color ||
-        oldDelegate.background != background;
   }
 }
 

@@ -5,6 +5,9 @@ import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/core/tenant/proyecto_activo_store.dart';
+import 'package:torre_manager_frontend/core/widgets/charts/donut_chart.dart';
+import 'package:torre_manager_frontend/core/widgets/charts/horizontal_bar_chart.dart';
+import 'package:torre_manager_frontend/core/widgets/charts/line_chart.dart';
 import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dart';
 import 'package:torre_manager_frontend/features/dashboard/domain/entities/metricas_operativas_dashboard.dart';
 import 'package:torre_manager_frontend/features/dashboard/domain/entities/modulo_dashboard.dart';
@@ -131,6 +134,22 @@ class _FakeMetricasDashboardRepository implements MetricasDashboardRepository {
           montoRecaudado: 7000,
           montoEmitido: 10000,
           montoGastosOrdinarios: 8000,
+          recaudacion: [
+            MetricasRecaudacionDashboard(
+              periodo: '2026-11',
+              nombre: 'Noviembre 2026',
+              montoRecaudado: 6000,
+              unidadesPagadas: 6,
+              totalUnidades: 10,
+            ),
+            MetricasRecaudacionDashboard(
+              periodo: '2026-12',
+              nombre: 'Diciembre 2026',
+              montoRecaudado: 7000,
+              unidadesPagadas: 7,
+              totalUnidades: 10,
+            ),
+          ],
         ),
         votaciones: MetricasVotacionesDashboard(
           activas: 2,
@@ -327,6 +346,10 @@ void main() {
     expect(find.text('VOTACIONES'), findsOneWidget);
     expect(find.text('UNIDADES Y RESIDENTES'), findsOneWidget);
     expect(find.text('PENDIENTES DE OPERACIÓN'), findsOneWidget);
+    expect(find.byType(DonutChart), findsNWidgets(3));
+    expect(find.byType(LineChart), findsOneWidget);
+    expect(find.byType(HorizontalBarChart), findsNWidgets(2));
+    expect(find.text('habilitados'), findsNothing);
   });
 
   testWidgets('móvil usa drawer para acceder a los módulos', (tester) async {

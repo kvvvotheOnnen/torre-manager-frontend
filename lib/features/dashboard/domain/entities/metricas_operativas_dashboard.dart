@@ -1,5 +1,30 @@
 import 'package:equatable/equatable.dart';
 
+class MetricasRecaudacionDashboard extends Equatable {
+  const MetricasRecaudacionDashboard({
+    required this.periodo,
+    required this.nombre,
+    required this.montoRecaudado,
+    required this.unidadesPagadas,
+    required this.totalUnidades,
+  });
+
+  final String periodo;
+  final String nombre;
+  final int montoRecaudado;
+  final int unidadesPagadas;
+  final int totalUnidades;
+
+  @override
+  List<Object?> get props => [
+    periodo,
+    nombre,
+    montoRecaudado,
+    unidadesPagadas,
+    totalUnidades,
+  ];
+}
+
 class MetricasGastosComunesDashboard extends Equatable {
   const MetricasGastosComunesDashboard({
     required this.periodo,
@@ -10,6 +35,7 @@ class MetricasGastosComunesDashboard extends Equatable {
     required this.montoRecaudado,
     required this.montoEmitido,
     required this.montoGastosOrdinarios,
+    this.recaudacion = const [],
   });
 
   final String? periodo;
@@ -20,6 +46,7 @@ class MetricasGastosComunesDashboard extends Equatable {
   final int montoRecaudado;
   final int montoEmitido;
   final int montoGastosOrdinarios;
+  final List<MetricasRecaudacionDashboard> recaudacion;
 
   @override
   List<Object?> get props => [
@@ -31,6 +58,7 @@ class MetricasGastosComunesDashboard extends Equatable {
     montoRecaudado,
     montoEmitido,
     montoGastosOrdinarios,
+    recaudacion,
   ];
 }
 

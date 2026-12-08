@@ -1,5 +1,41 @@
 import '../../domain/entities/metricas_operativas_dashboard.dart';
 
+class MetricasRecaudacionDashboardDto {
+  const MetricasRecaudacionDashboardDto({
+    required this.periodo,
+    required this.nombre,
+    required this.montoRecaudado,
+    required this.unidadesPagadas,
+    required this.totalUnidades,
+  });
+
+  factory MetricasRecaudacionDashboardDto.fromJson(Map<String, dynamic> json) {
+    return MetricasRecaudacionDashboardDto(
+      periodo: '${json['periodo'] ?? ''}',
+      nombre: '${json['nombre'] ?? ''}',
+      montoRecaudado: _int(json['monto_recaudado']),
+      unidadesPagadas: _int(json['unidades_pagadas']),
+      totalUnidades: _int(json['total_unidades']),
+    );
+  }
+
+  final String periodo;
+  final String nombre;
+  final int montoRecaudado;
+  final int unidadesPagadas;
+  final int totalUnidades;
+
+  MetricasRecaudacionDashboard toEntity() {
+    return MetricasRecaudacionDashboard(
+      periodo: periodo,
+      nombre: nombre,
+      montoRecaudado: montoRecaudado,
+      unidadesPagadas: unidadesPagadas,
+      totalUnidades: totalUnidades,
+    );
+  }
+}
+
 class MetricasGastosComunesDashboardDto {
   const MetricasGastosComunesDashboardDto({
     required this.periodo,
@@ -10,6 +46,7 @@ class MetricasGastosComunesDashboardDto {
     required this.montoRecaudado,
     required this.montoEmitido,
     required this.montoGastosOrdinarios,
+    this.recaudacion = const [],
   });
 
   factory MetricasGastosComunesDashboardDto.fromJson(
@@ -24,6 +61,14 @@ class MetricasGastosComunesDashboardDto {
       montoRecaudado: _int(json['monto_recaudado']),
       montoEmitido: _int(json['monto_emitido']),
       montoGastosOrdinarios: _int(json['monto_gastos_ordinarios']),
+      recaudacion: (json['recaudacion'] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) => MetricasRecaudacionDashboardDto.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .toList(),
     );
   }
 
@@ -35,6 +80,7 @@ class MetricasGastosComunesDashboardDto {
   final int montoRecaudado;
   final int montoEmitido;
   final int montoGastosOrdinarios;
+  final List<MetricasRecaudacionDashboardDto> recaudacion;
 
   MetricasGastosComunesDashboard toEntity() {
     return MetricasGastosComunesDashboard(
@@ -46,6 +92,9 @@ class MetricasGastosComunesDashboardDto {
       montoRecaudado: montoRecaudado,
       montoEmitido: montoEmitido,
       montoGastosOrdinarios: montoGastosOrdinarios,
+      recaudacion: recaudacion
+          .map((punto) => punto.toEntity())
+          .toList(),
     );
   }
 }

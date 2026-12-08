@@ -17,7 +17,7 @@ import '../../../tenant/presentation/bloc/tenant_bloc.dart';
 import '../bloc/metricas_dashboard_bloc.dart';
 import '../bloc/modulos_dashboard_bloc.dart';
 import '../widgets/admin_secciones.dart';
-import '../widgets/metricas_operativas_dashboard_view.dart';
+import '../widgets/metricas_admin_dashboard_view.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 
@@ -217,29 +217,21 @@ class _ContenidoDashboard extends StatelessWidget {
       );
     }
 
-    final modulos = modulosState.modulos;
-    final habilitados = modulos.where((m) => m.habilitado).length;
-
     return AppContent(
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
           AppSpacing.xl,
-          AppSpacing.xl,
+          AppSpacing.lg,
           AppSpacing.xl,
           AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _HeroPanel(
-              usuario: usuario,
-              proyectoNombre: proyectoNombre,
-              totalModulos: modulos.length,
-              habilitados: habilitados,
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            const MetricasOperativasDashboardView(),
+            _HeroPanel(usuario: usuario, proyectoNombre: proyectoNombre),
+            const SizedBox(height: AppSpacing.lg),
+            const MetricasAdminDashboardView(),
           ],
         ),
       ),
@@ -248,17 +240,10 @@ class _ContenidoDashboard extends StatelessWidget {
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel({
-    required this.usuario,
-    required this.proyectoNombre,
-    required this.totalModulos,
-    required this.habilitados,
-  });
+  const _HeroPanel({required this.usuario, required this.proyectoNombre});
 
   final Usuario usuario;
   final String proyectoNombre;
-  final int totalModulos;
-  final int habilitados;
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +251,7 @@ class _HeroPanel extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         gradient: p.hero,
         borderRadius: AppRadii.xlAll,
@@ -307,75 +292,7 @@ class _HeroPanel extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.78),
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  _HeroStat(
-                    icon: Icons.grid_view_rounded,
-                    value: '$totalModulos',
-                    label: 'módulos',
-                  ),
-                  _HeroStat(
-                    icon: Icons.check_circle_outline_rounded,
-                    value: '$habilitados',
-                    label: 'habilitados',
-                  ),
-                  _HeroStat(
-                    icon: Icons.lock_outline_rounded,
-                    value: '${totalModulos - habilitados}',
-                    label: 'bloqueados',
-                  ),
-                ],
-              ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroStat extends StatelessWidget {
-  const _HeroStat({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: p.accent),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: Colors.white),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Colors.white.withValues(alpha: 0.72)),
           ),
         ],
       ),
