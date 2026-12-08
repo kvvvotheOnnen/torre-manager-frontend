@@ -44,6 +44,8 @@ class AppConfig {
   static const String misProyectosPath = '/api/mis-proyectos';
   static const String dashboardModulosPath = '/api/dashboard/modulos';
   static const String dashboardFuncionesPath = '/api/dashboard/funciones';
+  static const String dashboardMetricasPath = '/api/dashboard/metricas';
+  static const String dashboardResidentePath = '/api/dashboard/residente';
   static const String adminConserjesPath = '/api/admin/conserjes';
   static const String adminConserjesVincularPath =
       '$adminConserjesPath/vincular';

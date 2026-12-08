@@ -1,0 +1,103 @@
+import 'package:equatable/equatable.dart';
+
+class MetricasGastosComunesDashboard extends Equatable {
+  const MetricasGastosComunesDashboard({
+    required this.periodo,
+    required this.periodoNombre,
+    required this.totalUnidades,
+    required this.unidadesPagadas,
+    required this.porcentajePagado,
+    required this.montoRecaudado,
+    required this.montoEmitido,
+    required this.montoGastosOrdinarios,
+  });
+
+  final String? periodo;
+  final String? periodoNombre;
+  final int totalUnidades;
+  final int unidadesPagadas;
+  final double porcentajePagado;
+  final int montoRecaudado;
+  final int montoEmitido;
+  final int montoGastosOrdinarios;
+
+  @override
+  List<Object?> get props => [
+    periodo,
+    periodoNombre,
+    totalUnidades,
+    unidadesPagadas,
+    porcentajePagado,
+    montoRecaudado,
+    montoEmitido,
+    montoGastosOrdinarios,
+  ];
+}
+
+class MetricasVotacionesDashboard extends Equatable {
+  const MetricasVotacionesDashboard({
+    required this.activas,
+    required this.programadas,
+    required this.cerradas,
+    required this.totalVotos,
+  });
+
+  final int activas;
+  final int programadas;
+  final int cerradas;
+  final int totalVotos;
+
+  @override
+  List<Object?> get props => [activas, programadas, cerradas, totalVotos];
+}
+
+class MetricasUnidadesDashboard extends Equatable {
+  const MetricasUnidadesDashboard({
+    required this.total,
+    required this.conResidentes,
+    required this.sinResidentes,
+  });
+
+  final int total;
+  final int conResidentes;
+  final int sinResidentes;
+
+  @override
+  List<Object?> get props => [total, conResidentes, sinResidentes];
+}
+
+class MetricasOperativasDashboard extends Equatable {
+  const MetricasOperativasDashboard({
+    this.gastosComunes,
+    this.votaciones,
+    this.unidades,
+    this.reservasPendientes,
+    this.paquetesPendientes,
+    this.publicacionesPendientes,
+  });
+
+  final MetricasGastosComunesDashboard? gastosComunes;
+  final MetricasVotacionesDashboard? votaciones;
+  final MetricasUnidadesDashboard? unidades;
+  final int? reservasPendientes;
+  final int? paquetesPendientes;
+  final int? publicacionesPendientes;
+
+  bool get tieneDatos =>
+      gastosComunes != null ||
+      votaciones != null ||
+      unidades != null ||
+      reservasPendientes != null ||
+      paquetesPendientes != null ||
+      publicacionesPendientes != null;
+
+  @override
+  List<Object?> get props => [
+    gastosComunes,
+    votaciones,
+    unidades,
+    reservasPendientes,
+    paquetesPendientes,
+    publicacionesPendientes,
+  ];
+}

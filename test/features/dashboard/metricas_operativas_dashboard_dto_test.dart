@@ -1,0 +1,58 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:torre_manager_frontend/features/dashboard/data/models/metricas_operativas_dashboard_dto.dart';
+
+void main() {
+  test('parsea métricas operativas completas', () {
+    final dto = MetricasOperativasDashboardDto.fromJson({
+      'gastos_comunes': {
+        'periodo': '2026-12',
+        'periodo_nombre': 'Diciembre 2026',
+        'total_unidades': 10,
+        'unidades_pagadas': 7,
+        'porcentaje_pagado': 70.0,
+        'monto_recaudado': 7000,
+        'monto_emitido': 10000,
+        'monto_gastos_ordinarios': 8000,
+      },
+      'votaciones': {
+        'activas': 2,
+        'programadas': 1,
+        'cerradas': 3,
+        'total_votos': 12,
+      },
+      'unidades': {'total': 10, 'con_residentes': 8, 'sin_residentes': 2},
+      'reservas_pendientes': 4,
+      'paquetes_pendientes': 5,
+      'publicaciones_pendientes': 6,
+    });
+
+    final metricas = dto.toEntity();
+
+    expect(metricas.gastosComunes?.totalUnidades, 10);
+    expect(metricas.gastosComunes?.porcentajePagado, 70.0);
+    expect(metricas.votaciones?.totalVotos, 12);
+    expect(metricas.unidades?.sinResidentes, 2);
+    expect(metricas.reservasPendientes, 4);
+    expect(metricas.paquetesPendientes, 5);
+    expect(metricas.publicacionesPendientes, 6);
+    expect(metricas.tieneDatos, isTrue);
+  });
+
+  test('tolera secciones nulas o ausentes', () {
+    final dto = MetricasOperativasDashboardDto.fromJson({
+      'gastos_comunes': null,
+      'votaciones': null,
+      'unidades': null,
+      'reservas_pendientes': null,
+      'paquetes_pendientes': null,
+      'publicaciones_pendientes': null,
+    });
+
+    final metricas = dto.toEntity();
+
+    expect(metricas.gastosComunes, isNull);
+    expect(metricas.votaciones, isNull);
+    expect(metricas.unidades, isNull);
+    expect(metricas.tieneDatos, isFalse);
+  });
+}

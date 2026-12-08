@@ -44,9 +44,15 @@ import 'features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'features/dashboard/domain/usecases/obtener_modulos_dashboard_usecase.dart';
 import 'features/dashboard/presentation/bloc/modulos_dashboard_bloc.dart';
 import 'features/dashboard/data/datasources/funciones_dashboard_remote_data_source.dart';
+import 'features/dashboard/data/datasources/metricas_dashboard_remote_data_source.dart';
 import 'features/dashboard/data/repositories/funciones_dashboard_repository_impl.dart';
+import 'features/dashboard/data/repositories/metricas_dashboard_repository_impl.dart';
 import 'features/dashboard/domain/usecases/obtener_funciones_dashboard_usecase.dart';
+import 'features/dashboard/domain/usecases/obtener_metricas_dashboard_usecase.dart';
+import 'features/dashboard/domain/usecases/obtener_resumen_dashboard_residente_usecase.dart';
 import 'features/dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import 'features/dashboard/presentation/bloc/metricas_dashboard_bloc.dart';
+import 'features/dashboard/presentation/bloc/resumen_residente_bloc.dart';
 import 'features/gastos_comunes/data/datasources/gastos_comunes_remote_data_source.dart';
 import 'features/gastos_comunes/data/repositories/gastos_comunes_repository_impl.dart';
 import 'features/gastos_comunes/domain/usecases/generar_boletas_gasto_comun_usecase.dart';
@@ -230,6 +236,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final MetricasGastoComunBloc _metricasGastoComunBloc;
   late final PagosGastoComunAdminBloc _pagosGastoComunAdminBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
+  late final MetricasDashboardBloc _metricasDashboardBloc;
+  late final ResumenResidenteBloc _resumenResidenteBloc;
   late final ResidenteMiInformacionBloc _residenteMiInformacionBloc;
   late final AsistenteAdminBloc _asistenteAdminBloc;
   late final AsistenteBloc _asistenteBloc;
@@ -474,6 +482,23 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       ),
     );
 
+    final metricasDashboardDataSource = MetricasDashboardRemoteDataSource(
+      apiClient,
+    );
+    final metricasDashboardRepository = MetricasDashboardRepositoryImpl(
+      metricasDashboardDataSource,
+    );
+    _metricasDashboardBloc = MetricasDashboardBloc(
+      obtenerMetricas: ObtenerMetricasDashboardUseCase(
+        metricasDashboardRepository,
+      ),
+    );
+    _resumenResidenteBloc = ResumenResidenteBloc(
+      obtenerResumen: ObtenerResumenDashboardResidenteUseCase(
+        metricasDashboardRepository,
+      ),
+    );
+
     final serviciosDataSource = ServiciosRemoteDataSource(apiClient);
     final serviciosRepository = ServiciosRepositoryImpl(serviciosDataSource);
     _serviciosBloc = ServiciosBloc(
@@ -635,6 +660,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       }
       if (state is AuthUnauthenticated) {
         _funcionesDashboardBloc.add(const FuncionesInvalidadas());
+        _metricasDashboardBloc.add(const MetricasDashboardLimpiadas());
+        _resumenResidenteBloc.add(const ResumenResidenteLimpiado());
         _miSolicitudResidenteBloc.add(const MiSolicitudLimpiada());
         _votacionesBloc.add(const VotacionesLimpiadas());
       }
@@ -688,6 +715,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _paqueteriaBloc.close();
     _solicitudesResidenteBloc.close();
     _funcionesDashboardBloc.close();
+    _metricasDashboardBloc.close();
+    _resumenResidenteBloc.close();
     _serviciosBloc.close();
     _empleadosBloc.close();
     _conserjesBloc.close();
@@ -727,6 +756,8 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _miSolicitudResidenteBloc),
         BlocProvider.value(value: _registroResidenteBloc),
         BlocProvider.value(value: _funcionesDashboardBloc),
+        BlocProvider.value(value: _metricasDashboardBloc),
+        BlocProvider.value(value: _resumenResidenteBloc),
         BlocProvider.value(value: _serviciosBloc),
         BlocProvider.value(value: _empleadosBloc),
         BlocProvider.value(value: _conserjesBloc),
