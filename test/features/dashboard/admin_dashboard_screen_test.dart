@@ -6,9 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/core/tenant/proyecto_activo_store.dart';
 import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/entities/metricas_operativas_dashboard.dart';
 import 'package:torre_manager_frontend/features/dashboard/domain/entities/modulo_dashboard.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/entities/resumen_dashboard_residente.dart';
 import 'package:torre_manager_frontend/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/repositories/metricas_dashboard_repository.dart';
+import 'package:torre_manager_frontend/features/dashboard/domain/usecases/obtener_metricas_dashboard_usecase.dart';
 import 'package:torre_manager_frontend/features/dashboard/domain/usecases/obtener_modulos_dashboard_usecase.dart';
+import 'package:torre_manager_frontend/features/dashboard/presentation/bloc/metricas_dashboard_bloc.dart';
 import 'package:torre_manager_frontend/features/dashboard/presentation/bloc/modulos_dashboard_bloc.dart';
 import 'package:torre_manager_frontend/features/dashboard/presentation/screens/admin_dashboard_screen.dart';
 import 'package:torre_manager_frontend/features/notificaciones/domain/entities/notificacion.dart';
@@ -111,6 +116,47 @@ class _FakeDashboardRepository implements DashboardRepository {
   }
 }
 
+class _FakeMetricasDashboardRepository implements MetricasDashboardRepository {
+  @override
+  Future<Either<Failure, MetricasOperativasDashboard>>
+  obtenerOperativas() async {
+    return const Right(
+      MetricasOperativasDashboard(
+        gastosComunes: MetricasGastosComunesDashboard(
+          periodo: '2026-12',
+          periodoNombre: 'Diciembre 2026',
+          totalUnidades: 10,
+          unidadesPagadas: 7,
+          porcentajePagado: 70,
+          montoRecaudado: 7000,
+          montoEmitido: 10000,
+          montoGastosOrdinarios: 8000,
+        ),
+        votaciones: MetricasVotacionesDashboard(
+          activas: 2,
+          programadas: 1,
+          cerradas: 3,
+          totalVotos: 12,
+        ),
+        unidades: MetricasUnidadesDashboard(
+          total: 10,
+          conResidentes: 8,
+          sinResidentes: 2,
+        ),
+        reservasPendientes: 3,
+        paquetesPendientes: 4,
+        publicacionesPendientes: 2,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, ResumenDashboardResidente>>
+  obtenerResumenResidente() async {
+    return const Left(ServerFailure('No disponible en la prueba.'));
+  }
+}
+
 class _FakeNotificacionesRepository
     implements NotificacionesRepositoryInterface {
   @override
@@ -158,6 +204,7 @@ Future<
   ({
     TenantBloc tenantBloc,
     ModulosDashboardBloc modulosBloc,
+    MetricasDashboardBloc metricasBloc,
     NotificacionesBloc notificacionesBloc,
   })
 >
@@ -171,6 +218,11 @@ _crearBlocs() async {
   final modulosBloc = ModulosDashboardBloc(
     obtenerModulosUseCase: ObtenerModulosDashboardUseCase(
       _FakeDashboardRepository(),
+    ),
+  );
+  final metricasBloc = MetricasDashboardBloc(
+    obtenerMetricas: ObtenerMetricasDashboardUseCase(
+      _FakeMetricasDashboardRepository(),
     ),
   );
 
@@ -202,6 +254,7 @@ _crearBlocs() async {
   return (
     tenantBloc: tenantBloc,
     modulosBloc: modulosBloc,
+    metricasBloc: metricasBloc,
     notificacionesBloc: notificacionesBloc,
   );
 }
@@ -209,6 +262,7 @@ _crearBlocs() async {
 Widget _app(
   TenantBloc tenantBloc,
   ModulosDashboardBloc modulosBloc,
+  MetricasDashboardBloc metricasBloc,
   NotificacionesBloc notificacionesBloc,
 ) {
   final router = GoRouter(
@@ -226,6 +280,7 @@ Widget _app(
     providers: [
       BlocProvider<TenantBloc>.value(value: tenantBloc),
       BlocProvider<ModulosDashboardBloc>.value(value: modulosBloc),
+      BlocProvider<MetricasDashboardBloc>.value(value: metricasBloc),
       BlocProvider<NotificacionesBloc>.value(value: notificacionesBloc),
     ],
     child: MaterialApp.router(routerConfig: router),
@@ -244,10 +299,16 @@ void main() {
     final blocs = await _crearBlocs();
     addTearDown(blocs.tenantBloc.close);
     addTearDown(blocs.modulosBloc.close);
+    addTearDown(blocs.metricasBloc.close);
     addTearDown(blocs.notificacionesBloc.close);
 
     await tester.pumpWidget(
-      _app(blocs.tenantBloc, blocs.modulosBloc, blocs.notificacionesBloc),
+      _app(
+        blocs.tenantBloc,
+        blocs.modulosBloc,
+        blocs.metricasBloc,
+        blocs.notificacionesBloc,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -261,8 +322,11 @@ void main() {
     expect(find.text('Instalaciones extra'), findsWidgets);
     expect(find.text('Gastos comunes'), findsWidgets);
     expect(find.text('Control de acceso'), findsWidgets);
-    expect(find.text('No habilitado para este proyecto.'), findsOneWidget);
-    expect(find.byIcon(Icons.lock_outline), findsWidgets);
+    expect(find.text('RESUMEN OPERATIVO'), findsOneWidget);
+    expect(find.text('GASTOS COMUNES'), findsOneWidget);
+    expect(find.text('VOTACIONES'), findsOneWidget);
+    expect(find.text('UNIDADES Y RESIDENTES'), findsOneWidget);
+    expect(find.text('PENDIENTES DE OPERACIÓN'), findsOneWidget);
   });
 
   testWidgets('móvil usa drawer para acceder a los módulos', (tester) async {
@@ -274,10 +338,16 @@ void main() {
     final blocs = await _crearBlocs();
     addTearDown(blocs.tenantBloc.close);
     addTearDown(blocs.modulosBloc.close);
+    addTearDown(blocs.metricasBloc.close);
     addTearDown(blocs.notificacionesBloc.close);
 
     await tester.pumpWidget(
-      _app(blocs.tenantBloc, blocs.modulosBloc, blocs.notificacionesBloc),
+      _app(
+        blocs.tenantBloc,
+        blocs.modulosBloc,
+        blocs.metricasBloc,
+        blocs.notificacionesBloc,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
