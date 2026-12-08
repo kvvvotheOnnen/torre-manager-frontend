@@ -6,16 +6,16 @@ import '../../../../core/router/funcion_rutas.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_shell.dart';
-import '../../../../core/widgets/empty_state.dart';
-import '../../../../core/widgets/module_card.dart';
-import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../tenant/presentation/bloc/tenant_bloc.dart';
 import '../bloc/funciones_dashboard_bloc.dart';
+import '../bloc/resumen_residente_bloc.dart';
 import '../widgets/icono_funcion.dart';
+import '../widgets/resumen_residente_dashboard_view.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 
@@ -39,6 +39,9 @@ class _ResidentDashboardScreenState extends State<ResidentDashboardScreen> {
   void initState() {
     super.initState();
     context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
+    context.read<ResumenResidenteBloc>().add(
+      const ResumenResidenteSolicitado(),
+    );
   }
 
   void _notificaciones() {
@@ -67,32 +70,46 @@ class _ResidentDashboardScreenState extends State<ResidentDashboardScreen> {
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final esEscritorio = constraints.maxWidth >= 900;
-        return AppShell(
-          sections: sections,
-          userName: widget.usuario.nombre,
-          roleLabel: widget.usuario.rol.name,
-          onLogout: () => context.read<AuthBloc>().add(const LogoutRequested()),
-          topBar: AppTopBar(
-            greeting: 'Bienvenido, ${widget.usuario.nombre}',
-            avatarName: widget.usuario.nombre,
-            roleLabel: widget.usuario.rol.name,
-            compact: !esEscritorio,
-            showThemeToggle: !esEscritorio,
-            onLogout: esEscritorio
-                ? null
-                : () => context.read<AuthBloc>().add(const LogoutRequested()),
-            notificationsCount: context
-                .watch<NotificacionesBloc>()
-                .state
-                .noLeidas,
-            onNotifications: _notificaciones,
-          ),
-          body: _ContenidoResidente(usuario: widget.usuario),
+    return BlocListener<TenantBloc, TenantState>(
+      listenWhen: (previous, current) =>
+          previous.proyectoActivoId != current.proyectoActivoId &&
+          current.proyectoActivoId != null,
+      listener: (context, state) {
+        context.read<FuncionesDashboardBloc>().add(
+          const FuncionesRefrescadas(),
+        );
+        context.read<ResumenResidenteBloc>().add(
+          const ResumenResidenteRefrescado(),
         );
       },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final esEscritorio = constraints.maxWidth >= 900;
+          return AppShell(
+            sections: sections,
+            userName: widget.usuario.nombre,
+            roleLabel: widget.usuario.rol.name,
+            onLogout: () =>
+                context.read<AuthBloc>().add(const LogoutRequested()),
+            topBar: AppTopBar(
+              greeting: 'Bienvenido, ${widget.usuario.nombre}',
+              avatarName: widget.usuario.nombre,
+              roleLabel: widget.usuario.rol.name,
+              compact: !esEscritorio,
+              showThemeToggle: !esEscritorio,
+              onLogout: esEscritorio
+                  ? null
+                  : () => context.read<AuthBloc>().add(const LogoutRequested()),
+              notificationsCount: context
+                  .watch<NotificacionesBloc>()
+                  .state
+                  .noLeidas,
+              onNotifications: _notificaciones,
+            ),
+            body: _ContenidoResidente(usuario: widget.usuario),
+          );
+        },
+      ),
     );
   }
 }
@@ -104,104 +121,27 @@ class _ContenidoResidente extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final state = context.watch<FuncionesDashboardBloc>().state;
-    final funciones = state.funciones;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final ancho = constraints.maxWidth;
-        final columnas = ancho >= 1180
-            ? 4
-            : ancho >= 860
-            ? 3
-            : ancho >= 560
-            ? 2
-            : 1;
-
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppLayout.maxContent),
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _HeroResidente(usuario: usuario),
-                  const SizedBox(height: AppSpacing.xl),
-                  SectionHeader(
-                    title: 'Tu comunidad',
-                    subtitle: 'Servicios disponibles para ti',
-                    trailing: StatusPill(
-                      label: '${funciones.length} módulos',
-                      color: context.palette.primary,
-                      compact: true,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  if (state.cargando && funciones.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(AppSpacing.xl),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (state.tieneError && funciones.isEmpty)
-                    AppEmptyState(
-                      icon: Icons.cloud_off_rounded,
-                      title: 'No pudimos cargar tus módulos',
-                      message:
-                          state.mensaje ??
-                          'Revisa tu conexión e inténtalo de nuevo.',
-                      actionLabel: 'Reintentar',
-                      onAction: () => context
-                          .read<FuncionesDashboardBloc>()
-                          .add(const FuncionesRefrescadas()),
-                    )
-                  else if (funciones.isEmpty)
-                    const AppEmptyState(
-                      icon: Icons.widgets_outlined,
-                      title: 'Aún no tienes módulos disponibles',
-                    )
-                  else
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: funciones.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columnas,
-                        mainAxisSpacing: AppSpacing.md,
-                        crossAxisSpacing: AppSpacing.md,
-                        mainAxisExtent: 196,
-                      ),
-                      itemBuilder: (context, index) {
-                        final funcion = funciones[index];
-                        return ModuleCard(
-                          title: funcion.titulo,
-                          description: funcion.descripcion,
-                          icon: iconoDeFuncion(funcion.icono),
-                          onTap: () => abrirFuncionDashboard(context, funcion),
-                        );
-                      },
-                    ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Text(
-                    'Cada módulo aparece según los permisos y la configuración de tu recinto.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: context.palette.inkMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppLayout.maxContent),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
           ),
-        );
-      },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _HeroResidente(usuario: usuario),
+              const SizedBox(height: AppSpacing.xl),
+              const ResumenResidenteDashboardView(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -255,7 +195,7 @@ class _HeroResidente extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Hola, ${usuario.nombre}. Estos son los módulos disponibles para ti.',
+                'Hola, ${usuario.nombre}. Este es el resumen de tu comunidad.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.white.withValues(alpha: 0.78),
                 ),
