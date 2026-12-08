@@ -15,6 +15,7 @@ import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../bloc/empleados_bloc.dart';
@@ -119,7 +120,12 @@ class _RegistroEmpleadosScreenState extends State<RegistroEmpleadosScreen> {
             final esEscritorio = constraints.maxWidth >= 900;
 
             return AppShell(
-              sections: _construirSecciones(state),
+              sections: seccionesNavegacionPorRol(
+                context,
+                usuario: usuario,
+                location: GoRouterState.of(context).matchedLocation,
+                extras: _construirSecciones(state),
+              ),
               userName: usuario.nombre,
               roleLabel: usuario.rol.name,
               onLogout: () =>
@@ -152,16 +158,6 @@ class _RegistroEmpleadosScreenState extends State<RegistroEmpleadosScreen> {
 
   List<AppNavSection> _construirSecciones(EmpleadosState state) {
     return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
       AppNavSection(
         title: 'Registro de otros empleados',
         subtitle: 'Personal de aseo, jardinería y otros',

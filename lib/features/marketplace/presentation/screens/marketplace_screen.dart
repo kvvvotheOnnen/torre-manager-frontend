@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/router/funcion_rutas.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
@@ -12,14 +11,12 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/top_bar.dart';
-import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
-import '../../../dashboard/presentation/widgets/admin_secciones.dart';
-import '../../../dashboard/presentation/widgets/icono_funcion.dart';
+import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
 import '../../domain/entities/categoria_producto.dart';
 import '../../domain/entities/publicacion_marketplace.dart';
 import '../bloc/marketplace_bloc.dart';
@@ -183,9 +180,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
     final location = GoRouterState.of(context).matchedLocation;
-    final sections = usuario?.rol == Rol.administrador
-        ? seccionesAdmin(context, location: location)
-        : _construirSecciones(location, funciones);
+    final sections = usuario == null
+        ? const <AppNavSection>[]
+        : seccionesNavegacionPorRol(
+            context,
+            usuario: usuario,
+            location: location,
+            funciones: funciones,
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -607,39 +609,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     context.read<MarketplaceBloc>().add(
       SolicitudRechazadaSolicitada(id: publicacion.id, motivo: motivo.trim()),
     );
-  }
-
-  List<AppNavSection> _construirSecciones(
-    String location,
-    List<FuncionDashboard> funciones,
-  ) {
-    return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
-      if (funciones.isNotEmpty)
-        AppNavSection(
-          title: 'Comunidad',
-          subtitle: 'Funciones del recinto',
-          items: funciones
-              .map(
-                (funcion) => AppNavItem(
-                  label: funcion.titulo,
-                  icon: iconoDeFuncion(funcion.icono),
-                  selected: location == funcion.ruta,
-                  onTap: () => abrirFuncionDashboard(context, funcion),
-                ),
-              )
-              .toList(),
-        ),
-    ];
   }
 }
 

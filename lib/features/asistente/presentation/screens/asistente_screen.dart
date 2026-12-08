@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
-import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/shell_funciones.dart';
 import '../../domain/entities/fuente_asistente.dart';
 import '../bloc/asistente_bloc.dart';
 
@@ -24,6 +25,12 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
 
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
+  }
 
   @override
   void dispose() {
@@ -54,47 +61,33 @@ class _AsistenteScreenState extends State<AsistenteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final auth = context.watch<AuthBloc>().state;
 
-    return BlocListener<AsistenteBloc, AsistenteState>(
-      listenWhen: (previous, current) =>
-          current.mensajes.length != previous.mensajes.length ||
-          current.status != previous.status,
-      listener: (context, state) {
-        _desplazarAlFinal();
-        if (state.status == AsistenteStatus.error &&
-            state.mensajeError != null) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.mensajeError!)));
-        }
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Volver al panel',
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => context.go(AppRoutes.dashboard),
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Asistente'),
-              Text('Reglamento del edificio', style: theme.textTheme.bodySmall),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Cerrar sesión',
-              icon: const Icon(Icons.logout),
-              onPressed: () =>
-                  context.read<AuthBloc>().add(const LogoutRequested()),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-        ),
-        body: AppContent(
+    if (auth is! AuthSuccess) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+
+    return ShellFunciones(
+      usuario: auth.usuario,
+      funciones: funciones,
+      location: GoRouterState.of(context).matchedLocation,
+      titulo: 'Asistente IA',
+      body: BlocListener<AsistenteBloc, AsistenteState>(
+        listenWhen: (previous, current) =>
+            current.mensajes.length != previous.mensajes.length ||
+            current.status != previous.status,
+        listener: (context, state) {
+          _desplazarAlFinal();
+          if (state.status == AsistenteStatus.error &&
+              state.mensajeError != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.mensajeError!)));
+          }
+        },
+        child: AppContent(
           maxWidth: 880,
           alignment: Alignment.bottomCenter,
           child: SafeArea(

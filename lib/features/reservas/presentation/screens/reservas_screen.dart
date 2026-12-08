@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/router/funcion_rutas.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
@@ -15,10 +14,8 @@ import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
-import '../../../dashboard/presentation/widgets/admin_secciones.dart';
-import '../../../dashboard/presentation/widgets/icono_funcion.dart';
+import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
 import '../../domain/entities/reserva.dart';
 import '../bloc/reservas_bloc.dart';
 import '../widgets/calendario_reserva_view.dart';
@@ -235,9 +232,14 @@ class _ReservasScreenState extends State<ReservasScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funcionesState = context.watch<FuncionesDashboardBloc>().state;
     final location = GoRouterState.of(context).matchedLocation;
-    final secciones = usuario?.rol == Rol.administrador
-        ? seccionesAdmin(context, location: location)
-        : _construirSecciones(location, funcionesState.funciones);
+    final secciones = usuario == null
+        ? const <AppNavSection>[]
+        : seccionesNavegacionPorRol(
+            context,
+            usuario: usuario,
+            location: location,
+            funciones: funcionesState.funciones,
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -649,39 +651,6 @@ class _ReservasScreenState extends State<ReservasScreen> {
       _FiltroHistorial.rechazadas =>
         'Aquí verás las solicitudes rechazadas y las reservas canceladas.',
     };
-  }
-
-  List<AppNavSection> _construirSecciones(
-    String location,
-    List<FuncionDashboard> funciones,
-  ) {
-    return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
-      if (funciones.isNotEmpty)
-        AppNavSection(
-          title: 'Comunidad',
-          subtitle: 'Funciones del recinto',
-          items: funciones
-              .map(
-                (funcion) => AppNavItem(
-                  label: funcion.titulo,
-                  icon: iconoDeFuncion(funcion.icono),
-                  selected: location == funcion.ruta,
-                  onTap: () => abrirFuncionDashboard(context, funcion),
-                ),
-              )
-              .toList(),
-        ),
-    ];
   }
 }
 

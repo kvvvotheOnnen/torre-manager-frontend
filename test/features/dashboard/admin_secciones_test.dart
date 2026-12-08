@@ -46,9 +46,8 @@ const _bloqueado = ModuloDashboard(
 );
 
 void main() {
-  test('construye las secciones y separa gestión de reservas', () {
+  test('construye las secciones y módulos generales', () {
     var panel = 0;
-    var gestion = 0;
     ModuloDashboard? moduloAbierto;
 
     final secciones = construirSeccionesAdmin(
@@ -56,7 +55,6 @@ void main() {
       location: AppRoutes.dashboard,
       onModulo: (modulo) => moduloAbierto = modulo,
       onPanel: () => panel++,
-      onGestionReservas: () => gestion++,
     );
 
     expect(secciones.map((seccion) => seccion.title), [
@@ -76,13 +74,16 @@ void main() {
     expect(generales.items.map((item) => item.label), [
       'Paquetería',
       'Instalaciones extra',
-      'Gestión de reservas',
       'Marketplace',
     ]);
 
-    expect(generales.items[2].selected, isFalse);
-    generales.items[2].onTap();
-    expect(gestion, 1);
+    expect(
+      generales.items.any((item) => item.label == 'Gestión de reservas'),
+      isFalse,
+    );
+
+    generales.items[1].onTap();
+    expect(moduloAbierto?.id, 'instalaciones_extra');
 
     generales.items.first.onTap();
     expect(moduloAbierto?.id, 'paqueteria');
@@ -96,7 +97,6 @@ void main() {
       location: AppRoutes.reservas,
       onModulo: (_) {},
       onPanel: () {},
-      onGestionReservas: () {},
       extras: const [
         AppNavSection(
           title: 'Gastos comunes',
@@ -117,7 +117,7 @@ void main() {
     );
     expect(
       generales.items
-          .firstWhere((item) => item.label == 'Gestión de reservas')
+          .firstWhere((item) => item.label == 'Instalaciones extra')
           .selected,
       isTrue,
     );
@@ -130,29 +130,22 @@ void main() {
     expect(secciones.last.title, 'Gastos comunes');
   });
 
-  test('agrega gestión de reservas aunque no exista instalaciones extra', () {
+  test('no agrega accesos duplicados si falta instalaciones extra', () {
     final secciones = construirSeccionesAdmin(
       modulos: const [_paqueteria],
       location: AppRoutes.reservas,
       onModulo: (_) {},
       onPanel: () {},
-      onGestionReservas: () {},
     );
 
     expect(secciones.length, 2);
-    expect(secciones[1].items.map((item) => item.label), [
-      'Paquetería',
-      'Gestión de reservas',
-    ]);
-    expect(secciones[1].items.last.selected, isTrue);
+    expect(secciones[1].items.map((item) => item.label), ['Paquetería']);
+    expect(secciones[1].items.last.selected, isFalse);
   });
 
   test('mapea las rutas administrativas', () {
     expect(rutaAdminModulo(_paqueteria), AppRoutes.paqueteriaGestion);
-    expect(
-      rutaAdminModulo(_instalaciones),
-      AppRoutes.adminModulo('instalaciones_extra'),
-    );
+    expect(rutaAdminModulo(_instalaciones), AppRoutes.reservas);
     expect(rutaAdminModulo(_marketplace), AppRoutes.adminModulo('marketplace'));
     expect(
       rutaAdminModulo(_proyecto),

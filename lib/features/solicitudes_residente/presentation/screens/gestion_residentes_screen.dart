@@ -18,7 +18,8 @@ import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../../dashboard/presentation/widgets/admin_secciones.dart';
+import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
+import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/solicitud_residente.dart';
@@ -40,6 +41,7 @@ class _GestionResidentesScreenState extends State<GestionResidentesScreen> {
   @override
   void initState() {
     super.initState();
+    context.read<FuncionesDashboardBloc>().add(const FuncionesSolicitadas());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<SolicitudesResidenteBloc>().add(
@@ -99,8 +101,9 @@ class _GestionResidentesScreenState extends State<GestionResidentesScreen> {
             final esEscritorio = constraints.maxWidth >= 900;
 
             return AppShell(
-              sections: seccionesAdmin(
+              sections: seccionesNavegacionPorRol(
                 context,
+                usuario: usuario,
                 location: GoRouterState.of(context).matchedLocation,
                 extras: _construirSecciones(state),
               ),

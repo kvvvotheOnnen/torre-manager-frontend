@@ -3,15 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/router/funcion_rutas.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../domain/entities/funcion_dashboard.dart';
-import 'admin_secciones.dart';
-import 'icono_funcion.dart';
+import 'navegacion_por_rol.dart';
 
 /// Shell compartido por las pantallas de funciones.
 ///
@@ -82,45 +80,12 @@ class ShellFunciones extends StatelessWidget {
   }
 
   List<AppNavSection> _construirSecciones(BuildContext context) {
-    if (usuario.rol == Rol.administrador) {
-      return seccionesAdmin(context, location: location, extras: extras);
-    }
-
-    return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
-      if (funciones.isNotEmpty)
-        AppNavSection(
-          title: 'Comunidad',
-          subtitle: 'Funciones del recinto',
-          items: funciones
-              .map(
-                (funcion) => AppNavItem(
-                  label: funcion.titulo,
-                  icon: iconoDeFuncion(funcion.icono),
-                  selected: _estaSeleccionada(funcion),
-                  onTap: () => abrirFuncionDashboard(context, funcion),
-                ),
-              )
-              .toList(),
-        ),
-      ...extras,
-    ];
-  }
-
-  bool _estaSeleccionada(FuncionDashboard funcion) {
-    if (location == funcion.ruta) return true;
-
-    return funcion.ruta == AppRoutes.paqueteria &&
-        (location == AppRoutes.paqueteriaGestion ||
-            location.startsWith('${AppRoutes.paqueteria}/'));
+    return seccionesNavegacionPorRol(
+      context,
+      usuario: usuario,
+      location: location,
+      extras: extras,
+      funciones: funciones,
+    );
   }
 }
