@@ -75,7 +75,9 @@ class LeyendaCalendario extends StatelessWidget {
       spacing: AppSpacing.md,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final estado in EstadoDia.values)
+        for (final estado in EstadoDia.values.where(
+          (estado) => estado != EstadoDia.pasado,
+        ))
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

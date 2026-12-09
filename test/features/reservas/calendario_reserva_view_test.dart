@@ -72,14 +72,14 @@ Future<void> _montar(WidgetTester tester, ValueChanged<DateTime> onDisponible) a
 void main() {
   test('mapea el estado pasado desde el backend', () {
     expect(EstadoDia.desde('pasado'), EstadoDia.pasado);
-    expect(EstadoDia.pasado.etiqueta, 'Día pasado');
+    expect(EstadoDia.pasado.etiqueta, 'No disponible');
   });
 
   testWidgets('un día pasado no se puede seleccionar y hoy sí', (tester) async {
     DateTime? seleccionada;
     await _montar(tester, (fecha) => seleccionada = fecha);
 
-    expect(find.text('Pasado'), findsOneWidget);
+    expect(find.text('Pasado'), findsNothing);
 
     await tester.tap(find.text('14'));
     await tester.pump();

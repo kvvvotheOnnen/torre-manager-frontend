@@ -14,7 +14,7 @@ el frontend lo bloquea visual y funcionalmente.
 
 ### `EstadoDia`
 - Nuevo estado `pasado`.
-- Parseo desde `'pasado'` y etiqueta `Día pasado`.
+- Parseo desde `'pasado'` y etiqueta interna `No disponible`.
 
 ### `estado_reserva_visual.dart`
 - Color muted para días pasados.
@@ -22,8 +22,8 @@ el frontend lo bloquea visual y funcionalmente.
 
 ### `calendario_reserva_view.dart`
 - Las celdas pasadas no ejecutan la acción de reserva.
-- La celda muestra el texto `Pasado`.
-- La leyenda incluye automáticamente `Día pasado`.
+- La celda pasada sólo se distingue por su color; no muestra texto ni ícono.
+- La leyenda excluye el estado pasado para no mostrarlo como una categoría más.
 
 ## Verificación
 

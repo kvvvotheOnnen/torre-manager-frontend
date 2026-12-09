@@ -449,7 +449,7 @@ class _CeldaDia extends StatelessWidget {
                           ?.copyWith(color: texto, fontWeight: FontWeight.w700),
                     ),
                     const Spacer(),
-                    if (!disponible)
+                    if (!disponible && dato.estado != EstadoDia.pasado)
                       Icon(
                         iconoEstadoDia(dato.estado),
                         size: 15,
@@ -458,14 +458,12 @@ class _CeldaDia extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                if (!disponible)
+                if (!disponible && dato.estado != EstadoDia.pasado)
                   Text(
                     dato.estado == EstadoDia.propio
                         ? 'Tu reserva'
                         : dato.estado == EstadoDia.pendiente
                         ? 'Pendiente'
-                        : dato.estado == EstadoDia.pasado
-                        ? 'Pasado'
                         : 'Ocupado',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

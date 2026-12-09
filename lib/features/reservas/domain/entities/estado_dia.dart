@@ -22,7 +22,7 @@ enum EstadoDia {
       EstadoDia.pendiente => 'Pendiente de aprobación',
       EstadoDia.ocupado => 'Agendado por otro residente',
       EstadoDia.propio => 'Tu reserva',
-      EstadoDia.pasado => 'Día pasado',
+      EstadoDia.pasado => 'No disponible',
     };
   }
 
