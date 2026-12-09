@@ -337,7 +337,7 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       emit(state.copyWith(espacios: resultado));
     });
     misReservas?.fold((failure) => error ??= failure.message, (resultado) {
-      emit(state.copyWith(misReservas: resultado));
+      emit(state.copyWith(misReservas: _ordenarMisReservas(resultado)));
     });
     unidades?.fold((failure) => error ??= failure.message, (resultado) {
       emit(state.copyWith(unidades: resultado));
@@ -466,10 +466,10 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     emit(
       state.copyWith(
         creando: false,
-        misReservas: [
+        misReservas: _ordenarMisReservas([
           reserva,
           ...state.misReservas.where((r) => r.id != reserva.id),
-        ],
+        ]),
         mensaje: reserva.estado == EstadoReserva.pendiente
             ? 'Solicitud de reserva enviada.'
             : 'Reserva confirmada.',
@@ -555,7 +555,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
 
     emit(
       state.copyWith(
-        misReservas: _reemplazar(state.misReservas, reserva),
+        misReservas: _ordenarMisReservas(
+          _reemplazar(state.misReservas, reserva),
+        ),
         reservasGestion: _reemplazar(state.reservasGestion, reserva),
         limpiarProcesando: true,
         mensaje: 'Reserva cancelada.',
@@ -579,7 +581,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     emit(
       state.copyWith(
         reservasGestion: _reemplazar(state.reservasGestion, reserva),
-        misReservas: _reemplazar(state.misReservas, reserva),
+        misReservas: _ordenarMisReservas(
+          _reemplazar(state.misReservas, reserva),
+        ),
         limpiarProcesando: true,
         mensaje: mensaje,
       ),
@@ -603,7 +607,7 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       emit(state.copyWith(espacios: resultado));
     });
     misReservas?.fold((failure) => error ??= failure.message, (resultado) {
-      emit(state.copyWith(misReservas: resultado));
+      emit(state.copyWith(misReservas: _ordenarMisReservas(resultado)));
     });
     gestion?.fold((failure) => error ??= failure.message, (resultado) {
       emit(state.copyWith(reservasGestion: resultado));
@@ -654,6 +658,25 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       (_) {},
       (reservas) => emit(state.copyWith(reservasGestion: reservas)),
     );
+  }
+
+  List<Reserva> _ordenarMisReservas(List<Reserva> reservas) {
+    final ordenadas = [...reservas];
+    ordenadas.sort((a, b) {
+      final fechaA = a.creadoEn;
+      final fechaB = b.creadoEn;
+
+      if (fechaA != null && fechaB != null && fechaA != fechaB) {
+        return fechaB.compareTo(fechaA);
+      }
+      if (fechaA != null && fechaB == null) return -1;
+      if (fechaA == null && fechaB != null) return 1;
+
+      final idA = int.tryParse(a.id) ?? 0;
+      final idB = int.tryParse(b.id) ?? 0;
+      return idB.compareTo(idA);
+    });
+    return ordenadas;
   }
 
   List<Reserva> _reemplazar(List<Reserva> reservas, Reserva actualizada) {

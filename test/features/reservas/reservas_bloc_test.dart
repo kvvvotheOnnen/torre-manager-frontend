@@ -51,6 +51,9 @@ Reserva _reserva({
   bool esPropia = true,
   bool puedeCancelar = true,
   String? motivoRechazo,
+  DateTime? creadoEn,
+  EstadoPagoReserva? estadoPago,
+  bool puedePagar = false,
 }) {
   return Reserva(
     id: id,
@@ -68,18 +71,18 @@ Reserva _reserva({
     estado: estado,
     estadoEtiqueta: estado.etiqueta,
     monto: null,
-    estadoPago: null,
-    estadoPagoEtiqueta: null,
+    estadoPago: estadoPago,
+    estadoPagoEtiqueta: estadoPago?.etiqueta,
     pagoExpiraEn: null,
     pagadoEn: null,
     precioReferencia: null,
     motivoRechazo: motivoRechazo,
     decididoPorNombre: null,
     decididoEn: null,
-    creadoEn: null,
+    creadoEn: creadoEn,
     esPropia: esPropia,
     puedeCancelar: puedeCancelar,
-    puedePagar: false,
+    puedePagar: puedePagar,
   );
 }
 
@@ -485,6 +488,22 @@ void main() {
 
     expect(estados.last.espacios.first.precioReferencia, 30000);
     expect(estados.last.mensaje, 'Precio de referencia actualizado.');
+  });
+
+  test('ordena mis reservas por creación más reciente', () async {
+    repository.misReservasLista = [
+      _reserva(id: '1', creadoEn: DateTime(2026, 12, 1)),
+      _reserva(id: '3', creadoEn: DateTime(2026, 12, 3)),
+      _reserva(id: '2', creadoEn: DateTime(2026, 12, 2)),
+    ];
+
+    bloc.add(const ReservasSolicitadas(esGestor: false, puedeSolicitar: true));
+    await pumpEventQueue();
+
+    expect(
+      estados.last.misReservas.map((reserva) => reserva.id).toList(),
+      ['3', '2', '1'],
+    );
   });
 
   test('conserva el mensaje de error al fallar la carga', () async {

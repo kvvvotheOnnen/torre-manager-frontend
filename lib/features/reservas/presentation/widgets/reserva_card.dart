@@ -26,7 +26,7 @@ class ReservaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final color = colorEstadoReserva(context, reserva.estado);
+    final color = colorEstadoReservaDe(context, reserva);
 
     return GlassCard(
       onTap: procesando ? null : onTap,
@@ -61,7 +61,7 @@ class ReservaCard extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     StatusPill(
-                      label: reserva.estadoEtiqueta,
+                      label: etiquetaEstadoReserva(reserva),
                       color: color,
                       compact: true,
                     ),

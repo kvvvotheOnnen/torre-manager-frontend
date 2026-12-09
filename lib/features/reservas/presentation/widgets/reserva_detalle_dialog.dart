@@ -44,7 +44,7 @@ class _ReservaDetalle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final color = colorEstadoReserva(context, reserva.estado);
+    final color = colorEstadoReservaDe(context, reserva);
     final puedeAprobar =
         esGestor && reserva.estado == EstadoReserva.pendiente && !procesando;
 
@@ -92,7 +92,7 @@ class _ReservaDetalle extends StatelessWidget {
                     ),
                   ),
                   StatusPill(
-                    label: reserva.estadoEtiqueta,
+                    label: etiquetaEstadoReserva(reserva),
                     color: color,
                     compact: true,
                   ),

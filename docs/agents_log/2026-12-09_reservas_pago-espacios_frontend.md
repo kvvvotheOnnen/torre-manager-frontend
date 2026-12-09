@@ -45,10 +45,22 @@ precio de referencia por instalación.
   mensaje específico y ofrece volver a reservas.
 - La pantalla de reservas refresca al volver del navegador externo.
 
+### Orden y estado visual de reservas
+
+- “Mis reservas” ordena por fecha de creación descendente en el BLoC, con
+  respaldo por id, para que la solicitud más reciente quede primero.
+- La píldora de estado ahora considera el pago:
+  - aprobada con pago pendiente o rechazado: amarillo y “Aprobada con pago
+    pendiente”;
+  - aprobada y pagada: verde y “Pagada”;
+  - aprobada legacy/sin cobro: verde y “Aprobada”.
+- Se actualizaron `ReservaCard` y `ReservaDetalleDialog`.
+- Se agregaron pruebas del orden en el BLoC y del texto de la tarjeta.
+
 ## Verificación
 
-- `flutter test test/features/reservas`: 19 pruebas aprobadas.
-- `flutter test`: 275 pruebas aprobadas.
+- `flutter test test/features/reservas`: 24 pruebas aprobadas.
+- `flutter test`: 279 pruebas aprobadas.
 - `flutter analyze`: sin observaciones.
 
 ## Pendientes
