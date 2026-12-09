@@ -86,7 +86,7 @@ void main() {
     expect(find.text('CONTROL DE ACCESO'), findsOneWidget);
     expect(find.text('MARKETPLACE'), findsOneWidget);
     expect(find.byType(DonutChart), findsNWidgets(2));
-    expect(find.byType(HorizontalBarChart), findsNWidgets(2));
+    expect(find.byType(HorizontalBarChart), findsOneWidget);
     expect(find.text('Paquetes sin retirar'), findsOneWidget);
     expect(find.text('Reservas por aprobar'), findsOneWidget);
     expect(find.text('Solicitudes de vinculación'), findsOneWidget);
@@ -111,7 +111,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.byType(DonutChart), findsNWidgets(2));
-    expect(find.byType(HorizontalBarChart), findsNWidgets(2));
+    expect(find.byType(HorizontalBarChart), findsOneWidget);
     expect(find.text('Solicitudes de vinculación'), findsOneWidget);
     expect(find.text('Visitas esperadas hoy'), findsOneWidget);
     expect(tester.takeException(), isNull);

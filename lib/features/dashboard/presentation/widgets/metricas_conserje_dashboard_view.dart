@@ -95,7 +95,7 @@ class _LayoutBento extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pendientes = _barrasPendientes(context, metricas);
+    final pendientes = _contadoresPendientes(context, metricas);
     final laterales = <Widget>[
       if (metricas.unidades != null)
         MetricasUnidadesCard(metricas: metricas.unidades!),
@@ -114,10 +114,10 @@ class _LayoutBento extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 3,
-                  child: MetricasBarrasCard(
+                  child: MetricasContadoresCard(
                     titulo: 'Pendientes de gestión',
                     subtitulo: 'Tareas que requieren atención',
-                    barras: pendientes,
+                    contadores: pendientes,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -128,10 +128,10 @@ class _LayoutBento extends StatelessWidget {
         else if (pendientes.isNotEmpty)
           SizedBox(
             height: 260,
-            child: MetricasBarrasCard(
+            child: MetricasContadoresCard(
               titulo: 'Pendientes de gestión',
               subtitulo: 'Tareas que requieren atención',
-              barras: pendientes,
+              contadores: pendientes,
             ),
           )
         else if (laterales.isNotEmpty)
@@ -152,18 +152,18 @@ class _LayoutApilado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pendientes = _barrasPendientes(context, metricas);
+    final pendientes = _contadoresPendientes(context, metricas);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (pendientes.isNotEmpty) ...[
           SizedBox(
-            height: 250,
-            child: MetricasBarrasCard(
+            height: 300,
+            child: MetricasContadoresCard(
               titulo: 'Pendientes de gestión',
               subtitulo: 'Tareas que requieren atención',
-              barras: pendientes,
+              contadores: pendientes,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -341,7 +341,7 @@ class _MarketplaceCard extends StatelessWidget {
   }
 }
 
-List<BarraHorizontal> _barrasPendientes(
+List<ContadorMetrica> _contadoresPendientes(
   BuildContext context,
   MetricasOperativasDashboard metricas,
 ) {
@@ -349,26 +349,26 @@ List<BarraHorizontal> _barrasPendientes(
 
   return [
     if (metricas.paquetesPendientes != null)
-      BarraHorizontal(
-        etiqueta: 'Paquetes sin retirar',
-        valor: metricas.paquetesPendientes!.toDouble(),
-        valorTexto: '${metricas.paquetesPendientes}',
+      ContadorMetrica(
+        label: 'Paquetes sin retirar',
+        valor: metricas.paquetesPendientes!,
+        icono: Icons.inventory_2_outlined,
         color: p.primary,
         onTap: () => context.push(AppRoutes.paqueteriaGestion),
       ),
     if (metricas.reservasPendientes != null)
-      BarraHorizontal(
-        etiqueta: 'Reservas por aprobar',
-        valor: metricas.reservasPendientes!.toDouble(),
-        valorTexto: '${metricas.reservasPendientes}',
+      ContadorMetrica(
+        label: 'Reservas por aprobar',
+        valor: metricas.reservasPendientes!,
+        icono: Icons.event_note_outlined,
         color: p.accent,
         onTap: () => context.push(AppRoutes.reservas),
       ),
     if (metricas.solicitudesResidentesPendientes != null)
-      BarraHorizontal(
-        etiqueta: 'Solicitudes de vinculación',
-        valor: metricas.solicitudesResidentesPendientes!.toDouble(),
-        valorTexto: '${metricas.solicitudesResidentesPendientes}',
+      ContadorMetrica(
+        label: 'Solicitudes de vinculación',
+        valor: metricas.solicitudesResidentesPendientes!,
+        icono: Icons.person_add_alt_1_outlined,
         color: p.primaryDeep,
         onTap: () => context.push(AppRoutes.solicitudesResidente),
       ),

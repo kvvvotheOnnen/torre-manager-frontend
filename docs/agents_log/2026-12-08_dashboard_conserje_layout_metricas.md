@@ -52,6 +52,10 @@ vinculación, control de acceso y marketplace.
   etiqueta, sin empujarlo al extremo derecho.
 - El centro de la dona muestra el total con la etiqueta corta `total` para
   evitar que el texto se superponga con el anillo.
+- “Pendientes de gestión” dejó de usar barras de progreso: ahora usa tarjetas
+  con la cantidad, porque no existe una meta o límite para esas métricas.
+  En escritorio se muestran tres tarjetas en fila; en móvil, tres filas
+  compactas.
 
 ## Pendientes
 
