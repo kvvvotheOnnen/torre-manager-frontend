@@ -43,8 +43,9 @@ comunes y reduciendo el scroll vertical.
 ## Ajuste posterior
 
 - “Pendientes de operación” del administrador dejó de usar barras de progreso:
-  ahora muestra tarjetas con la cantidad de reservas, paquetes y publicaciones
-  pendientes, porque no existe una meta o límite para esas métricas.
+  ahora muestra tarjetas con la cantidad de reservas, paquetes, publicaciones
+  y solicitudes de residentes pendientes, porque no existe una meta o límite
+  para esas métricas.
 - En escritorio las tarjetas se muestran en fila; en móvil se apilan.
 
 ## Pendientes

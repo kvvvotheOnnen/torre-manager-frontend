@@ -163,6 +163,14 @@ class MetricasPendientesCard extends StatelessWidget {
             color: p.primaryDeep,
             onTap: () => context.push(AppRoutes.marketplace),
           ),
+        if (metricas.solicitudesResidentesPendientes != null)
+          ContadorMetrica(
+            label: 'Solicitudes de residentes',
+            valor: metricas.solicitudesResidentesPendientes!,
+            icono: Icons.person_add_alt_1_outlined,
+            color: p.success,
+            onTap: () => context.push(AppRoutes.solicitudesResidente),
+          ),
       ],
     );
   }

@@ -130,7 +130,7 @@ class _LayoutApilado extends StatelessWidget {
         ],
         if (_tienePendientes(metricas)) ...[
           SizedBox(
-            height: 300,
+            height: 360,
             child: MetricasPendientesCard(metricas: metricas),
           ),
           const SizedBox(height: AppSpacing.md),

@@ -165,6 +165,7 @@ class _FakeMetricasDashboardRepository implements MetricasDashboardRepository {
         reservasPendientes: 3,
         paquetesPendientes: 4,
         publicacionesPendientes: 2,
+        solicitudesResidentesPendientes: 5,
       ),
     );
   }
@@ -349,6 +350,7 @@ void main() {
     expect(find.text('Reservas por aprobar'), findsOneWidget);
     expect(find.text('Paquetes sin retirar'), findsOneWidget);
     expect(find.text('Marketplace por aprobar'), findsOneWidget);
+    expect(find.text('Solicitudes de residentes'), findsOneWidget);
     expect(find.byType(DonutChart), findsNWidgets(3));
     expect(find.byType(LineChart), findsOneWidget);
     expect(find.byType(HorizontalBarChart), findsOneWidget);
