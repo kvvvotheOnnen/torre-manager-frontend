@@ -5,6 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/design_tokens.dart';
 import 'brand_mark.dart';
 import 'section_header.dart';
+import 'sidebar_collapse_state.dart';
 import 'top_bar.dart';
 
 class AppNavItem {
@@ -213,16 +214,8 @@ class _SidebarContent extends StatelessWidget {
               AppSpacing.xl,
             ),
             children: [
-              for (final section in sections) ...[
-                SectionHeader(title: section.title, subtitle: section.subtitle),
-                const SizedBox(height: AppSpacing.xs),
-                for (final item in section.items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: _SidebarItem(item: item, esDrawer: esDrawer),
-                  ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+              for (final section in sections)
+                _SidebarSection(section: section, esDrawer: esDrawer),
             ],
           ),
         ),
@@ -264,6 +257,81 @@ class _SidebarContent extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SidebarSection extends StatelessWidget {
+  const _SidebarSection({required this.section, required this.esDrawer});
+
+  final AppNavSection section;
+  final bool esDrawer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: SidebarCollapseState.colapsadas,
+      builder: (context, colapsadas, _) {
+        final colapsada = colapsadas.contains(section.title);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              button: true,
+              expanded: !colapsada,
+              label: section.title,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: AppRadii.mdAll,
+                  mouseCursor: SystemMouseCursors.click,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    SidebarCollapseState.alternar(section.title);
+                  },
+                  child: SectionHeader(
+                    title: section.title,
+                    subtitle: section.subtitle,
+                    trailing: AnimatedRotation(
+                      turns: colapsada ? 0 : 0.5,
+                      duration: AppDurations.fast,
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 20,
+                        color: p.inkMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: AppDurations.fast,
+              alignment: Alignment.topCenter,
+              child: colapsada
+                  ? const SizedBox(height: 0, width: double.infinity)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: AppSpacing.xs),
+                        for (final item in section.items)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: _SidebarItem(
+                              item: item,
+                              esDrawer: esDrawer,
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        );
+      },
     );
   }
 }
