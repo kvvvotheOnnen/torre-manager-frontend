@@ -21,6 +21,9 @@ class CalendarioReservaView extends StatelessWidget {
     required this.onDiaDisponible,
     required this.onDiaReservado,
     this.onEspacioCambiado,
+    this.modoBloqueo = false,
+    this.onDiaBloquear,
+    this.onDiaDesbloquear,
   });
 
   final CalendarioEspacio? calendario;
@@ -34,6 +37,9 @@ class CalendarioReservaView extends StatelessWidget {
   final void Function(int anio, int mes) onPeriodoCambiado;
   final ValueChanged<DateTime> onDiaDisponible;
   final ValueChanged<DiaCalendario> onDiaReservado;
+  final bool modoBloqueo;
+  final ValueChanged<DateTime>? onDiaBloquear;
+  final ValueChanged<DiaCalendario>? onDiaDesbloquear;
 
   @override
   Widget build(BuildContext context) {
@@ -116,8 +122,11 @@ class CalendarioReservaView extends StatelessWidget {
           _GrillaCalendario(
             calendario: datos,
             puedeSolicitar: puedeSolicitar,
+            modoBloqueo: modoBloqueo,
             onDiaDisponible: onDiaDisponible,
             onDiaReservado: onDiaReservado,
+            onDiaBloquear: onDiaBloquear,
+            onDiaDesbloquear: onDiaDesbloquear,
           ),
         const SizedBox(height: AppSpacing.lg),
         const LeyendaCalendario(),
@@ -315,14 +324,20 @@ class _GrillaCalendario extends StatelessWidget {
   const _GrillaCalendario({
     required this.calendario,
     required this.puedeSolicitar,
+    required this.modoBloqueo,
     required this.onDiaDisponible,
     required this.onDiaReservado,
+    this.onDiaBloquear,
+    this.onDiaDesbloquear,
   });
 
   final CalendarioEspacio calendario;
   final bool puedeSolicitar;
+  final bool modoBloqueo;
   final ValueChanged<DateTime> onDiaDisponible;
   final ValueChanged<DiaCalendario> onDiaReservado;
+  final ValueChanged<DateTime>? onDiaBloquear;
+  final ValueChanged<DiaCalendario>? onDiaDesbloquear;
 
   @override
   Widget build(BuildContext context) {
@@ -363,8 +378,11 @@ class _GrillaCalendario extends StatelessWidget {
                   ancho: ancho,
                   alto: alto,
                   puedeSolicitar: puedeSolicitar,
+                  modoBloqueo: modoBloqueo,
                   onDisponible: onDiaDisponible,
                   onReservado: onDiaReservado,
+                  onBloquear: onDiaBloquear,
+                  onDesbloquear: onDiaDesbloquear,
                 ),
             ];
 
@@ -386,16 +404,22 @@ class _CeldaDia extends StatelessWidget {
     required this.ancho,
     required this.alto,
     required this.puedeSolicitar,
+    required this.modoBloqueo,
     required this.onDisponible,
     required this.onReservado,
+    this.onBloquear,
+    this.onDesbloquear,
   });
 
   final DiaCalendario? dia;
   final double ancho;
   final double alto;
   final bool puedeSolicitar;
+  final bool modoBloqueo;
   final ValueChanged<DateTime> onDisponible;
   final ValueChanged<DiaCalendario> onReservado;
+  final ValueChanged<DateTime>? onBloquear;
+  final ValueChanged<DiaCalendario>? onDesbloquear;
 
   @override
   Widget build(BuildContext context) {
@@ -416,8 +440,18 @@ class _CeldaDia extends StatelessWidget {
         : colorEstadoDia(context, dato.estado).withValues(alpha: 0.7);
 
     final accion = disponible
-        ? (puedeSolicitar ? () => onDisponible(dato.fecha) : null)
-        : (dato.reserva == null ? null : () => onReservado(dato));
+        ? (modoBloqueo && onBloquear != null
+              ? () => onBloquear!(dato.fecha)
+              : (puedeSolicitar ? () => onDisponible(dato.fecha) : null))
+        : (dato.estado == EstadoDia.bloqueado &&
+                  modoBloqueo &&
+                  onDesbloquear != null
+              ? () => onDesbloquear!(dato)
+              : (dato.reserva == null ? null : () => onReservado(dato)));
+
+    final ocultarDetalle =
+        dato.estado == EstadoDia.pasado ||
+        (dato.estado == EstadoDia.bloqueado && !modoBloqueo);
 
     return Semantics(
       button: accion != null,
@@ -449,7 +483,7 @@ class _CeldaDia extends StatelessWidget {
                           ?.copyWith(color: texto, fontWeight: FontWeight.w700),
                     ),
                     const Spacer(),
-                    if (!disponible && dato.estado != EstadoDia.pasado)
+                    if (!disponible && !ocultarDetalle)
                       Icon(
                         iconoEstadoDia(dato.estado),
                         size: 15,
@@ -458,12 +492,14 @@ class _CeldaDia extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                if (!disponible && dato.estado != EstadoDia.pasado)
+                if (!disponible && !ocultarDetalle)
                   Text(
                     dato.estado == EstadoDia.propio
                         ? 'Tu reserva'
                         : dato.estado == EstadoDia.pendiente
                         ? 'Pendiente'
+                        : dato.estado == EstadoDia.bloqueado
+                        ? 'Bloqueado'
                         : 'Ocupado',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

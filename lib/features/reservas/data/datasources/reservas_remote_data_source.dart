@@ -1,5 +1,6 @@
 import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_client.dart';
+import '../models/bloqueo_reserva_dto.dart';
 import '../models/espacio_reservable_dto.dart';
 import '../models/pago_reserva_iniciado_dto.dart';
 import '../models/reserva_dto.dart';
@@ -116,6 +117,43 @@ class ReservasRemoteDataSource {
     return _leerReserva(response.data);
   }
 
+  Future<List<BloqueoReservaDto>> listarBloqueos({
+    String? espacioId,
+    bool? activo,
+  }) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.reservasBloqueosPath,
+      queryParameters: {
+        'espacio_id': ?espacioId,
+        'activo': ?activo,
+      },
+    );
+    return _leerLista(response.data, 'bloqueos', BloqueoReservaDto.fromJson);
+  }
+
+  Future<BloqueoReservaDto> bloquearDia({
+    required String espacioId,
+    required DateTime fecha,
+    required String motivo,
+  }) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.reservasBloqueosPath,
+      data: {
+        'instalacion_extra_id': espacioId,
+        'fecha': _fecha(fecha),
+        'motivo': motivo,
+      },
+    );
+    return _leerBloqueo(response.data);
+  }
+
+  Future<BloqueoReservaDto> desbloquearDia(String id) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.reservaDesbloquearPath(id),
+    );
+    return _leerBloqueo(response.data);
+  }
+
   Future<PagoReservaIniciadoDto> iniciarPago(String id) async {
     final response = await _client.post<Map<String, dynamic>>(
       AppConfig.reservaPagarPath(id),
@@ -163,6 +201,14 @@ class ReservasRemoteDataSource {
       throw const FormatException('Respuesta inesperada del servidor.');
     }
     return ReservaDto.fromJson(Map<String, dynamic>.from(reserva));
+  }
+
+  BloqueoReservaDto _leerBloqueo(Map<String, dynamic>? data) {
+    final bloqueo = data?['bloqueo'];
+    if (bloqueo is! Map) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+    return BloqueoReservaDto.fromJson(Map<String, dynamic>.from(bloqueo));
   }
 
   EspacioReservableDto _leerEspacio(Map<String, dynamic>? data) {

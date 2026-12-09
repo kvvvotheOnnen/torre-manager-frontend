@@ -102,6 +102,9 @@ class AppConfig {
   static const String reservasMisReservasPath =
       '$reservasBasePath/mis-reservas';
   static const String reservasTerminosPath = '$reservasBasePath/terminos';
+  static const String reservasBloqueosPath = '$reservasBasePath/bloqueos';
+  static String reservaDesbloquearPath(String id) =>
+      '$reservasBloqueosPath/${Uri.encodeComponent(id)}/desbloquear';
   static String reservaAprobarPath(String id) =>
       '$reservasBasePath/${Uri.encodeComponent(id)}/aprobar';
   static String reservaRechazarPath(String id) =>

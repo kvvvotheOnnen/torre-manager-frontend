@@ -4,7 +4,8 @@ enum EstadoDia {
   pendiente,
   ocupado,
   propio,
-  pasado;
+  pasado,
+  bloqueado;
 
   static EstadoDia desde(String valor) {
     return switch (valor) {
@@ -12,6 +13,7 @@ enum EstadoDia {
       'ocupado' => EstadoDia.ocupado,
       'propio' => EstadoDia.propio,
       'pasado' => EstadoDia.pasado,
+      'bloqueado' => EstadoDia.bloqueado,
       _ => EstadoDia.disponible,
     };
   }
@@ -23,6 +25,7 @@ enum EstadoDia {
       EstadoDia.ocupado => 'Agendado por otro residente',
       EstadoDia.propio => 'Tu reserva',
       EstadoDia.pasado => 'No disponible',
+      EstadoDia.bloqueado => 'No disponible',
     };
   }
 

@@ -53,6 +53,7 @@ Color colorEstadoDia(BuildContext context, EstadoDia estado) {
     EstadoDia.ocupado => p.danger,
     EstadoDia.propio => p.success,
     EstadoDia.pasado => p.inkMuted,
+    EstadoDia.bloqueado => p.inkMuted,
   };
 }
 
@@ -63,6 +64,7 @@ IconData iconoEstadoDia(EstadoDia estado) {
     EstadoDia.ocupado => Icons.block_rounded,
     EstadoDia.propio => Icons.check_circle_outline_rounded,
     EstadoDia.pasado => Icons.event_busy_rounded,
+    EstadoDia.bloqueado => Icons.lock_outline_rounded,
   };
 }
 
@@ -76,7 +78,8 @@ class LeyendaCalendario extends StatelessWidget {
       runSpacing: AppSpacing.sm,
       children: [
         for (final estado in EstadoDia.values.where(
-          (estado) => estado != EstadoDia.pasado,
+          (estado) =>
+              estado != EstadoDia.pasado && estado != EstadoDia.bloqueado,
         ))
           Row(
             mainAxisSize: MainAxisSize.min,

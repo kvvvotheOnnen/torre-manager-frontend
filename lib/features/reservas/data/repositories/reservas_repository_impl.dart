@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/api_exception.dart';
 import '../../../../core/errors/failures.dart';
+import '../../domain/entities/bloqueo_reserva.dart';
 import '../../domain/entities/espacio_reservable.dart';
 import '../../domain/entities/pago_reserva_iniciado.dart';
 import '../../domain/entities/reserva.dart';
@@ -134,6 +135,44 @@ class ReservasRepositoryImpl implements ReservasRepositoryInterface {
   Future<Either<Failure, PagoReservaIniciado>> iniciarPagoReserva(String id) {
     return _ejecutar(
       () async => (await _remoteDataSource.iniciarPago(id)).toEntity(),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<BloqueoReserva>>> listarBloqueos({
+    String? espacioId,
+    bool? activo,
+  }) {
+    return _ejecutar(
+      () async {
+        final dtos = await _remoteDataSource.listarBloqueos(
+          espacioId: espacioId,
+          activo: activo,
+        );
+        return dtos.map((dto) => dto.toEntity()).toList(growable: false);
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, BloqueoReserva>> bloquearDia({
+    required String espacioId,
+    required DateTime fecha,
+    required String motivo,
+  }) {
+    return _ejecutar(
+      () async => (await _remoteDataSource.bloquearDia(
+        espacioId: espacioId,
+        fecha: fecha,
+        motivo: motivo,
+      )).toEntity(),
+    );
+  }
+
+  @override
+  Future<Either<Failure, BloqueoReserva>> desbloquearDia(String id) {
+    return _ejecutar(
+      () async => (await _remoteDataSource.desbloquearDia(id)).toEntity(),
     );
   }
 

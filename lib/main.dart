@@ -157,9 +157,12 @@ import 'features/reservas/data/datasources/reservas_remote_data_source.dart';
 import 'features/reservas/data/repositories/reservas_repository_impl.dart';
 import 'features/reservas/domain/usecases/actualizar_precio_referencia_usecase.dart';
 import 'features/reservas/domain/usecases/aprobar_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/bloquear_dia_reserva_usecase.dart';
 import 'features/reservas/domain/usecases/cancelar_reserva_usecase.dart';
 import 'features/reservas/domain/usecases/crear_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/desbloquear_dia_reserva_usecase.dart';
 import 'features/reservas/domain/usecases/iniciar_pago_reserva_usecase.dart';
+import 'features/reservas/domain/usecases/listar_bloqueos_reserva_usecase.dart';
 import 'features/reservas/domain/usecases/listar_espacios_reservables_usecase.dart';
 import 'features/reservas/domain/usecases/listar_mis_reservas_usecase.dart';
 import 'features/reservas/domain/usecases/listar_reservas_gestion_usecase.dart';
@@ -571,6 +574,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       cancelar: CancelarReservaUseCase(reservasRepository),
       actualizarPrecio: ActualizarPrecioReferenciaUseCase(reservasRepository),
       iniciarPago: IniciarPagoReservaUseCase(reservasRepository),
+      listarBloqueos: ListarBloqueosReservaUseCase(reservasRepository),
+      bloquearDia: BloquearDiaReservaUseCase(reservasRepository),
+      desbloquearDia: DesbloquearDiaReservaUseCase(reservasRepository),
     );
 
     final votacionesDataSource = VotacionesRemoteDataSource(apiClient);

@@ -1,6 +1,8 @@
+import '../../domain/entities/bloqueo_reserva.dart';
 import '../../domain/entities/espacio_reservable.dart';
 import '../../domain/entities/estado_dia.dart';
 import '../../domain/entities/reserva.dart';
+import 'bloqueo_reserva_dto.dart';
 import 'reserva_dto.dart';
 import 'reservas_dto_utils.dart';
 
@@ -62,16 +64,23 @@ class DiaCalendarioDto {
     required this.estado,
     required this.esPropia,
     required this.reserva,
+    this.bloqueo,
   });
 
   factory DiaCalendarioDto.fromJson(Map<String, dynamic> json) {
     final reserva = json['reserva'];
+    final bloqueo = json['bloqueo'];
     return DiaCalendarioDto(
       fecha: fechaRequerida(json['fecha']),
       estado: EstadoDia.desde(textoRequerido(json['estado'])),
       esPropia: booleano(json['es_propia']),
       reserva: reserva is Map
           ? ReservaDto.fromJson(Map<String, dynamic>.from(reserva)).toEntity()
+          : null,
+      bloqueo: bloqueo is Map
+          ? BloqueoReservaDto.fromJson(
+              Map<String, dynamic>.from(bloqueo),
+            ).toEntity()
           : null,
     );
   }
@@ -80,6 +89,7 @@ class DiaCalendarioDto {
   final EstadoDia estado;
   final bool esPropia;
   final Reserva? reserva;
+  final BloqueoReserva? bloqueo;
 
   DiaCalendario toEntity() {
     return DiaCalendario(
@@ -87,6 +97,7 @@ class DiaCalendarioDto {
       estado: estado,
       esPropia: esPropia,
       reserva: reserva,
+      bloqueo: bloqueo,
     );
   }
 }
