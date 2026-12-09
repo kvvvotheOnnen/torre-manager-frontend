@@ -40,6 +40,13 @@ comunes y reduciendo el scroll vertical.
 - Suite completa frontend: **268 pruebas en verde**.
 - Pruebas específicas del dashboard y gráficos: 31 pruebas en verde.
 
+## Ajuste posterior
+
+- “Pendientes de operación” del administrador dejó de usar barras de progreso:
+  ahora muestra tarjetas con la cantidad de reservas, paquetes y publicaciones
+  pendientes, porque no existe una meta o límite para esas métricas.
+- En escritorio las tarjetas se muestran en fila; en móvil se apilan.
+
 ## Pendientes
 
 - Rediseñar las métricas del residente en una tarea posterior.

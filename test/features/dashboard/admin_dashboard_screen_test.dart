@@ -346,9 +346,12 @@ void main() {
     expect(find.text('VOTACIONES'), findsOneWidget);
     expect(find.text('UNIDADES Y RESIDENTES'), findsOneWidget);
     expect(find.text('PENDIENTES DE OPERACIÓN'), findsOneWidget);
+    expect(find.text('Reservas por aprobar'), findsOneWidget);
+    expect(find.text('Paquetes sin retirar'), findsOneWidget);
+    expect(find.text('Marketplace por aprobar'), findsOneWidget);
     expect(find.byType(DonutChart), findsNWidgets(3));
     expect(find.byType(LineChart), findsOneWidget);
-    expect(find.byType(HorizontalBarChart), findsNWidgets(2));
+    expect(find.byType(HorizontalBarChart), findsOneWidget);
     expect(find.text('habilitados'), findsNothing);
   });
 

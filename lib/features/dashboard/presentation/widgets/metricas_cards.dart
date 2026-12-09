@@ -135,31 +135,31 @@ class MetricasPendientesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
 
-    return MetricasBarrasCard(
+    return MetricasContadoresCard(
       titulo: 'Pendientes de operación',
       subtitulo: 'Tareas que requieren atención',
-      barras: [
+      contadores: [
         if (metricas.reservasPendientes != null)
-          BarraHorizontal(
-            etiqueta: 'Reservas por aprobar',
-            valor: metricas.reservasPendientes!.toDouble(),
-            valorTexto: '${metricas.reservasPendientes}',
+          ContadorMetrica(
+            label: 'Reservas por aprobar',
+            valor: metricas.reservasPendientes!,
+            icono: Icons.event_note_outlined,
             color: p.accent,
             onTap: () => context.push(AppRoutes.reservas),
           ),
         if (metricas.paquetesPendientes != null)
-          BarraHorizontal(
-            etiqueta: 'Paquetes sin retirar',
-            valor: metricas.paquetesPendientes!.toDouble(),
-            valorTexto: '${metricas.paquetesPendientes}',
+          ContadorMetrica(
+            label: 'Paquetes sin retirar',
+            valor: metricas.paquetesPendientes!,
+            icono: Icons.inventory_2_outlined,
             color: p.primary,
             onTap: () => context.push(AppRoutes.paqueteriaGestion),
           ),
         if (metricas.publicacionesPendientes != null)
-          BarraHorizontal(
-            etiqueta: 'Marketplace por aprobar',
-            valor: metricas.publicacionesPendientes!.toDouble(),
-            valorTexto: '${metricas.publicacionesPendientes}',
+          ContadorMetrica(
+            label: 'Marketplace por aprobar',
+            valor: metricas.publicacionesPendientes!,
+            icono: Icons.storefront_outlined,
             color: p.primaryDeep,
             onTap: () => context.push(AppRoutes.marketplace),
           ),
