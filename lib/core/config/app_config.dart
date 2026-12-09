@@ -183,6 +183,14 @@ class AppConfig {
       '$gastosComunesBoletasPath/${Uri.encodeComponent(boletaId)}/pagar';
   static const String gastosComunesPagosAdminPath =
       '$gastosComunesAdminBasePath/pagos';
+  static const String gastosComunesUnidadesMultaPath =
+      '$gastosComunesAdminBasePath/unidades';
+  static const String gastosComunesMultasPath =
+      '$gastosComunesAdminBasePath/multas';
+  static const String gastosComunesHistorialMultasPath =
+      '$gastosComunesMultasPath/historial';
+  static String gastosComunesMultaPath(String multaId) =>
+      '$gastosComunesMultasPath/${Uri.encodeComponent(multaId)}';
 
   static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
   static const String cambioUnidadOcupantesPath =

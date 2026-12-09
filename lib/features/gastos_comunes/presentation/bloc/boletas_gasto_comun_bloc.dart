@@ -17,9 +17,10 @@ final class BoletasSolicitadas extends BoletasGastoComunEvent {
 }
 
 final class PagoSolicitado extends BoletasGastoComunEvent {
-  const PagoSolicitado(this.boletaId);
+  const PagoSolicitado(this.boletaId, {this.incluirMultas = false});
 
   final String boletaId;
+  final bool incluirMultas;
 }
 
 final class PagoRedireccionConsumida extends BoletasGastoComunEvent {
@@ -147,7 +148,10 @@ class BoletasGastoComunBloc
       ),
     );
 
-    final resultado = await _iniciarPago.execute(event.boletaId);
+    final resultado = await _iniciarPago.execute(
+      event.boletaId,
+      incluirMultas: event.incluirMultas,
+    );
 
     resultado.fold(
       (failure) => emit(

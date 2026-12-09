@@ -7,9 +7,11 @@ import '../../domain/entities/cambio_gasto_comun.dart';
 import '../../domain/entities/configuracion_gasto_comun.dart';
 import '../../domain/entities/estado_cuenta_gasto_comun.dart';
 import '../../domain/entities/metricas_gasto_comun.dart';
+import '../../domain/entities/multa_unidad.dart';
 import '../../domain/entities/pago_gasto_comun.dart';
 import '../../domain/entities/pago_iniciado_gasto_comun.dart';
 import '../../domain/entities/periodo_gasto_comun.dart';
+import '../../domain/entities/unidad_multa.dart';
 import '../../domain/repositories/gastos_comunes_repository.dart';
 import '../datasources/gastos_comunes_remote_data_source.dart';
 
@@ -173,11 +175,97 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
 
   @override
   Future<Either<Failure, PagoIniciadoGastoComun>> iniciarPago(
-    String boletaId,
-  ) async {
+    String boletaId, {
+    bool incluirMultas = false,
+  }) async {
     try {
-      final dto = await _remoteDataSource.iniciarPago(boletaId);
+      final dto = await _remoteDataSource.iniciarPago(
+        boletaId,
+        incluirMultas: incluirMultas,
+      );
       return Right(dto.toEntity());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<UnidadMulta>>> listarUnidadesMulta({
+    String? busqueda,
+  }) async {
+    try {
+      final dtos = await _remoteDataSource.listarUnidadesMulta(
+        busqueda: busqueda,
+      );
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<MultaUnidad>>> listarMultas() async {
+    try {
+      final dtos = await _remoteDataSource.listarMultas();
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<MultaUnidad>>> listarHistorialMultas() async {
+    try {
+      final dtos = await _remoteDataSource.listarHistorialMultas();
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, MultaUnidad>> crearMulta({
+    required String unidadPrincipalId,
+    required int monto,
+    required String motivo,
+  }) async {
+    try {
+      final dto = await _remoteDataSource.crearMulta(
+        unidadPrincipalId: unidadPrincipalId,
+        monto: monto,
+        motivo: motivo,
+      );
+      return Right(dto.toEntity());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> eliminarMulta(String multaId) async {
+    try {
+      await _remoteDataSource.eliminarMulta(multaId);
+      return const Right(null);
     } on ApiException catch (error) {
       return Left(_failureDesde(error));
     } on FormatException {

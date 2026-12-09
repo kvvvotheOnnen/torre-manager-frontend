@@ -21,6 +21,8 @@ class PagoGastoComunDto {
     required this.transaccionEn,
     required this.pagadoEn,
     required this.creadoEn,
+    this.incluyeMultas = false,
+    this.montoMultas = 0,
   });
 
   factory PagoGastoComunDto.fromJson(Map<String, dynamic> json) {
@@ -48,6 +50,8 @@ class PagoGastoComunDto {
       transaccionEn: _fecha(json['transaccion_en']),
       pagadoEn: _fecha(json['pagado_en']),
       creadoEn: _fecha(json['creado_en']),
+      incluyeMultas: json['incluye_multas'] as bool? ?? false,
+      montoMultas: _entero(json['monto_multas']),
     );
   }
 
@@ -70,6 +74,8 @@ class PagoGastoComunDto {
   final DateTime? transaccionEn;
   final DateTime? pagadoEn;
   final DateTime? creadoEn;
+  final bool incluyeMultas;
+  final int montoMultas;
 
   PagoGastoComun toEntity() {
     return PagoGastoComun(
@@ -92,6 +98,8 @@ class PagoGastoComunDto {
       transaccionEn: transaccionEn,
       pagadoEn: pagadoEn,
       creadoEn: creadoEn,
+      incluyeMultas: incluyeMultas,
+      montoMultas: montoMultas,
     );
   }
 }

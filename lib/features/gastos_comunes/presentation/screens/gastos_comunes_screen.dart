@@ -19,12 +19,16 @@ import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../widgets/configuracion_gasto_comun_view.dart';
 import '../widgets/historial_gasto_comun_view.dart';
+import '../widgets/historial_multas_gasto_comun_view.dart';
 import '../widgets/metricas_gasto_comun_view.dart';
+import '../widgets/multas_gasto_comun_view.dart';
 import '../widgets/visor_pagos_gasto_comun_view.dart';
 
 enum _SeccionGastosComunes {
   metricas('Métricas', Icons.insights_outlined),
   configuracion('Configuración del gasto común', Icons.tune_rounded),
+  multas('Multas', Icons.gavel_rounded),
+  historialMultas('Historial de multas', Icons.history_rounded),
   historial('Historial de cambios', Icons.history_rounded),
   visorPagos('Visor de pagos', Icons.receipt_long_outlined);
 
@@ -136,6 +140,9 @@ class _ContenidoGastosComunes extends StatelessWidget {
             _SeccionGastosComunes.metricas => const MetricasGastoComunView(),
             _SeccionGastosComunes.configuracion =>
               const ConfiguracionGastoComunView(),
+            _SeccionGastosComunes.multas => const MultasGastoComunView(),
+            _SeccionGastosComunes.historialMultas =>
+              const HistorialMultasGastoComunView(),
             _SeccionGastosComunes.historial => const HistorialGastoComunView(),
             _SeccionGastosComunes.visorPagos =>
               const VisorPagosGastoComunView(),

@@ -179,9 +179,7 @@ class _MisGastosComunesScreenState extends State<MisGastosComunesScreen>
                         pagando: state.pagandoBoletaId == boleta.id,
                         onTap: () => _mostrarDetalle(context, boleta),
                         onPagar: boleta.estado == 'pendiente'
-                            ? () => context.read<BoletasGastoComunBloc>().add(
-                                PagoSolicitado(boleta.id),
-                              )
+                            ? () => _iniciarPago(context, boleta)
                             : null,
                       ),
                     ),
@@ -191,6 +189,69 @@ class _MisGastosComunesScreenState extends State<MisGastosComunesScreen>
           );
         },
       ),
+    );
+  }
+
+  Future<void> _iniciarPago(BuildContext context, BoletaGastoComun boleta) async {
+    if (!boleta.tieneMulta) {
+      context.read<BoletasGastoComunBloc>().add(PagoSolicitado(boleta.id));
+      return;
+    }
+
+    final incluirMultas = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pagar gasto común'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _FilaPago(
+              etiqueta: 'Gasto común',
+              monto: boleta.totalAPagar,
+            ),
+            _FilaPago(
+              etiqueta: 'Multa',
+              monto: boleta.montoMultas,
+            ),
+            const Divider(),
+            _FilaPago(
+              etiqueta: 'Total gasto + multa',
+              monto: boleta.totalConMultas,
+              destacado: true,
+            ),
+            if (!boleta.puedePagarSoloGasto) ...[
+              const SizedBox(height: 12),
+              Text(
+                'La multa es obligatoria desde la cuarta boleta: debes pagar '
+                'el gasto común junto con la multa.',
+                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancelar'),
+          ),
+          if (boleta.puedePagarSoloGasto)
+            OutlinedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Pagar solo gasto'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Pagar gasto + multa'),
+          ),
+        ],
+      ),
+    );
+
+    if (incluirMultas == null || !context.mounted) return;
+
+    context.read<BoletasGastoComunBloc>().add(
+      PagoSolicitado(boleta.id, incluirMultas: incluirMultas),
     );
   }
 
@@ -568,6 +629,11 @@ class _TarjetaBoleta extends StatelessWidget {
     final p = context.palette;
     final theme = Theme.of(context);
     final pagada = boleta.estado == 'pagada';
+    final mostrarConMulta =
+        boleta.tieneMulta && (!pagada || boleta.multasPagadas);
+    final totalMostrar = mostrarConMulta
+        ? boleta.totalConMultas
+        : boleta.totalAPagar;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
@@ -613,11 +679,23 @@ class _TarjetaBoleta extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      formatearPrecio(boleta.totalAPagar),
+                      formatearPrecio(totalMostrar),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    if (boleta.tieneMulta) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        pagada && !boleta.multasPagadas
+                            ? 'Multa pendiente ${formatearPrecio(boleta.montoMultas)}'
+                            : 'Gasto ${formatearPrecio(boleta.totalAPagar)} + '
+                                  'multa ${formatearPrecio(boleta.montoMultas)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.danger,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     StatusPill(
                       label: boleta.estado.toUpperCase(),
@@ -652,6 +730,46 @@ class _TarjetaBoleta extends StatelessWidget {
   }
 }
 
+class _FilaPago extends StatelessWidget {
+  const _FilaPago({
+    required this.etiqueta,
+    required this.monto,
+    this.destacado = false,
+  });
+
+  final String etiqueta;
+  final int monto;
+  final bool destacado;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              etiqueta,
+              style: destacado
+                  ? theme.textTheme.titleSmall
+                  : theme.textTheme.bodyMedium,
+            ),
+          ),
+          Text(
+            formatearPrecio(monto),
+            style: destacado
+                ? theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  )
+                : theme.textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DetalleBoleta extends StatelessWidget {
   const _DetalleBoleta({required this.boleta});
 
@@ -661,6 +779,10 @@ class _DetalleBoleta extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = context.palette;
+    final pagada = boleta.estado == 'pagada';
+    final totalMostrar = boleta.tieneMulta && (!pagada || boleta.multasPagadas)
+        ? boleta.totalConMultas
+        : boleta.totalAPagar;
 
     return SafeArea(
       child: Padding(
@@ -701,7 +823,11 @@ class _DetalleBoleta extends StatelessWidget {
                 boleta.montoUsoInstalaciones,
               ),
             if (boleta.montoMultas > 0)
-              _fila(context, 'Multas', boleta.montoMultas),
+              _fila(
+                context,
+                pagada && !boleta.multasPagadas ? 'Multa pendiente' : 'Multas',
+                boleta.montoMultas,
+              ),
             if (boleta.saldoAnterior > 0)
               _fila(context, 'Saldo anterior', boleta.saldoAnterior),
             if (boleta.interesMora > 0)
@@ -710,9 +836,16 @@ class _DetalleBoleta extends StatelessWidget {
             _fila(
               context,
               'Total a pagar',
-              boleta.totalAPagar,
+              totalMostrar,
               destacado: true,
             ),
+            if (boleta.multasObligatorias && !pagada) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'La multa es obligatoria desde la cuarta boleta.',
+                style: theme.textTheme.bodySmall?.copyWith(color: p.danger),
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             OutlinedButton(
               onPressed: () => Navigator.of(context).maybePop(),

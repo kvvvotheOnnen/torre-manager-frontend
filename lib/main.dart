@@ -56,11 +56,16 @@ import 'features/dashboard/presentation/bloc/resumen_residente_bloc.dart';
 import 'features/gastos_comunes/data/datasources/gastos_comunes_remote_data_source.dart';
 import 'features/gastos_comunes/data/repositories/gastos_comunes_repository_impl.dart';
 import 'features/gastos_comunes/domain/usecases/generar_boletas_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/crear_multa_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/eliminar_multa_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/guardar_configuracion_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/guardar_periodo_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/iniciar_pago_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/listar_historial_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/listar_historial_multas_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/listar_multas_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/listar_pagos_gasto_comun_usecase.dart';
+import 'features/gastos_comunes/domain/usecases/listar_unidades_multa_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_configuracion_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_estado_cuenta_gasto_comun_usecase.dart';
 import 'features/gastos_comunes/domain/usecases/obtener_metricas_gasto_comun_usecase.dart';
@@ -68,6 +73,7 @@ import 'features/gastos_comunes/domain/usecases/obtener_periodo_gasto_comun_usec
 import 'features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/metricas_gasto_comun_bloc.dart';
+import 'features/gastos_comunes/presentation/bloc/multas_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/pagos_gasto_comun_admin_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
@@ -240,6 +246,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final BoletasGastoComunBloc _boletasGastoComunBloc;
   late final MetricasGastoComunBloc _metricasGastoComunBloc;
   late final PagosGastoComunAdminBloc _pagosGastoComunAdminBloc;
+  late final MultasGastoComunBloc _multasGastoComunBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
   late final MetricasDashboardBloc _metricasDashboardBloc;
   late final ResumenResidenteBloc _resumenResidenteBloc;
@@ -401,6 +408,15 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     );
     _pagosGastoComunAdminBloc = PagosGastoComunAdminBloc(
       listarPagos: ListarPagosGastoComunUseCase(gastosComunesRepository),
+    );
+    _multasGastoComunBloc = MultasGastoComunBloc(
+      listarMultas: ListarMultasGastoComunUseCase(gastosComunesRepository),
+      listarHistorial: ListarHistorialMultasGastoComunUseCase(
+        gastosComunesRepository,
+      ),
+      listarUnidades: ListarUnidadesMultaUseCase(gastosComunesRepository),
+      crearMulta: CrearMultaGastoComunUseCase(gastosComunesRepository),
+      eliminarMulta: EliminarMultaGastoComunUseCase(gastosComunesRepository),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
@@ -719,6 +735,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _boletasGastoComunBloc.close();
     _metricasGastoComunBloc.close();
     _pagosGastoComunAdminBloc.close();
+    _multasGastoComunBloc.close();
     _residenteMiInformacionBloc.close();
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
@@ -758,6 +775,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _boletasGastoComunBloc),
         BlocProvider.value(value: _metricasGastoComunBloc),
         BlocProvider.value(value: _pagosGastoComunAdminBloc),
+        BlocProvider.value(value: _multasGastoComunBloc),
         BlocProvider.value(value: _residenteMiInformacionBloc),
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),

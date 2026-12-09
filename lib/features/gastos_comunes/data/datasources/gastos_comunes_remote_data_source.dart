@@ -5,9 +5,11 @@ import '../models/cambio_gasto_comun_dto.dart';
 import '../models/configuracion_gasto_comun_dto.dart';
 import '../models/metricas_gasto_comun_dto.dart';
 import '../models/estado_cuenta_gasto_comun_dto.dart';
+import '../models/multa_unidad_dto.dart';
 import '../models/pago_gasto_comun_dto.dart';
 import '../models/pago_iniciado_gasto_comun_dto.dart';
 import '../models/periodo_gasto_comun_dto.dart';
+import '../models/unidad_multa_dto.dart';
 
 class GastosComunesRemoteDataSource {
   const GastosComunesRemoteDataSource(this._client);
@@ -100,9 +102,13 @@ class GastosComunesRemoteDataSource {
     return EstadoCuentaGastoComunDto.fromJson(response.data ?? const {});
   }
 
-  Future<PagoIniciadoGastoComunDto> iniciarPago(String boletaId) async {
+  Future<PagoIniciadoGastoComunDto> iniciarPago(
+    String boletaId, {
+    bool incluirMultas = false,
+  }) async {
     final response = await _client.post<Map<String, dynamic>>(
       AppConfig.gastosComunesPagarPath(boletaId),
+      data: {'incluir_multas': incluirMultas},
     );
 
     return PagoIniciadoGastoComunDto.fromJson(response.data ?? const {});
@@ -152,6 +158,76 @@ class GastosComunesRemoteDataSource {
           (item) =>
               BoletaGastoComunDto.fromJson(Map<String, dynamic>.from(item)),
         )
+        .toList();
+  }
+
+  Future<List<UnidadMultaDto>> listarUnidadesMulta({String? busqueda}) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesUnidadesMultaPath,
+      queryParameters: {
+        if (busqueda != null && busqueda.isNotEmpty) 'busqueda': busqueda,
+      },
+    );
+
+    final items = response.data?['unidades'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) =>
+              UnidadMultaDto.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  Future<List<MultaUnidadDto>> listarMultas() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesMultasPath,
+    );
+
+    return _leerMultas(response.data);
+  }
+
+  Future<List<MultaUnidadDto>> listarHistorialMultas() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.gastosComunesHistorialMultasPath,
+    );
+
+    return _leerMultas(response.data);
+  }
+
+  Future<MultaUnidadDto> crearMulta({
+    required String unidadPrincipalId,
+    required int monto,
+    required String motivo,
+  }) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.gastosComunesMultasPath,
+      data: {
+        'unidad_principal_id': unidadPrincipalId,
+        'monto': monto,
+        'motivo': motivo,
+      },
+    );
+
+    final multa = response.data?['multa'];
+    if (multa is! Map) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+
+    return MultaUnidadDto.fromJson(Map<String, dynamic>.from(multa));
+  }
+
+  Future<void> eliminarMulta(String multaId) async {
+    await _client.delete<Map<String, dynamic>>(
+      AppConfig.gastosComunesMultaPath(multaId),
+    );
+  }
+
+  List<MultaUnidadDto> _leerMultas(Map<String, dynamic>? data) {
+    final items = data?['multas'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map((item) => MultaUnidadDto.fromJson(Map<String, dynamic>.from(item)))
         .toList();
   }
 

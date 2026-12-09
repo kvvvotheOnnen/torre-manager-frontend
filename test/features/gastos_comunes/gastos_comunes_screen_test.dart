@@ -14,6 +14,7 @@ import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/c
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/configuracion_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/estado_cuenta_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/metricas_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/multa_unidad.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/pago_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/pago_iniciado_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_metrica_gasto_comun.dart';
@@ -21,6 +22,7 @@ import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/p
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/periodo_gasto_comun.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/resumen_alicuotas.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/tarifa_clasificacion_gasto_comun.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/domain/entities/unidad_multa.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/repositories/gastos_comunes_repository.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/generar_boletas_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/domain/usecases/guardar_configuracion_gasto_comun_usecase.dart';
@@ -255,8 +257,9 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
 
   @override
   Future<Either<Failure, PagoIniciadoGastoComun>> iniciarPago(
-    String boletaId,
-  ) async {
+    String boletaId, {
+    bool incluirMultas = false,
+  }) async {
     return const Left(ServerFailure('No disponible en la prueba.'));
   }
 
@@ -266,6 +269,37 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
     String? estado,
   }) async {
     return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, List<UnidadMulta>>> listarUnidadesMulta({
+    String? busqueda,
+  }) async {
+    return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, List<MultaUnidad>>> listarMultas() async {
+    return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, List<MultaUnidad>>> listarHistorialMultas() async {
+    return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, MultaUnidad>> crearMulta({
+    required String unidadPrincipalId,
+    required int monto,
+    required String motivo,
+  }) async {
+    return const Left(ServerFailure('No disponible en la prueba.'));
+  }
+
+  @override
+  Future<Either<Failure, void>> eliminarMulta(String multaId) async {
+    return const Left(ServerFailure('No disponible en la prueba.'));
   }
 }
 

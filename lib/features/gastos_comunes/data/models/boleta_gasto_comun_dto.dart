@@ -22,9 +22,16 @@ class BoletaGastoComunDto {
     required this.totalMes,
     required this.totalAPagar,
     required this.estado,
+    required this.totalConMultas,
+    required this.puedePagarSoloGasto,
+    required this.multasObligatorias,
+    required this.multasPagadas,
   });
 
   factory BoletaGastoComunDto.fromJson(Map<String, dynamic> json) {
+    final totalAPagar = _entero(json['total_a_pagar']);
+    final montoMultas = _entero(json['monto_multas']);
+
     return BoletaGastoComunDto(
       id: '${json['id'] ?? ''}',
       periodo: '${json['periodo'] ?? ''}',
@@ -40,12 +47,18 @@ class BoletaGastoComunDto {
       cobroFondoReserva: _entero(json['cobro_fondo_reserva']),
       cobroConsumo: _entero(json['cobro_consumo']),
       montoUsoInstalaciones: _entero(json['monto_uso_instalaciones']),
-      montoMultas: _entero(json['monto_multas']),
+      montoMultas: montoMultas,
       saldoAnterior: _entero(json['saldo_anterior']),
       interesMora: _entero(json['interes_mora']),
       totalMes: _entero(json['total_mes']),
-      totalAPagar: _entero(json['total_a_pagar']),
+      totalAPagar: totalAPagar,
       estado: '${json['estado'] ?? 'pendiente'}',
+      totalConMultas: json['total_con_multas'] != null
+          ? _entero(json['total_con_multas'])
+          : totalAPagar + montoMultas,
+      puedePagarSoloGasto: json['puede_pagar_solo_gasto'] as bool? ?? true,
+      multasObligatorias: json['multas_obligatorias'] as bool? ?? false,
+      multasPagadas: json['multas_pagadas'] as bool? ?? false,
     );
   }
 
@@ -69,6 +82,10 @@ class BoletaGastoComunDto {
   final int totalMes;
   final int totalAPagar;
   final String estado;
+  final int totalConMultas;
+  final bool puedePagarSoloGasto;
+  final bool multasObligatorias;
+  final bool multasPagadas;
 
   BoletaGastoComun toEntity() {
     return BoletaGastoComun(
@@ -92,6 +109,10 @@ class BoletaGastoComunDto {
       totalMes: totalMes,
       totalAPagar: totalAPagar,
       estado: estado,
+      totalConMultas: totalConMultas,
+      puedePagarSoloGasto: puedePagarSoloGasto,
+      multasObligatorias: multasObligatorias,
+      multasPagadas: multasPagadas,
     );
   }
 }

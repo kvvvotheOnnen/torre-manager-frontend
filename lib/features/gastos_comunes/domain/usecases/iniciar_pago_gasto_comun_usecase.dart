@@ -9,7 +9,10 @@ class IniciarPagoGastoComunUseCase {
 
   final GastosComunesRepository _repository;
 
-  Future<Either<Failure, PagoIniciadoGastoComun>> execute(String boletaId) {
-    return _repository.iniciarPago(boletaId);
+  Future<Either<Failure, PagoIniciadoGastoComun>> execute(
+    String boletaId, {
+    bool incluirMultas = false,
+  }) {
+    return _repository.iniciarPago(boletaId, incluirMultas: incluirMultas);
   }
 }

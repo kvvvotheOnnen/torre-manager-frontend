@@ -21,6 +21,8 @@ class PagoGastoComun extends Equatable {
     required this.transaccionEn,
     required this.pagadoEn,
     required this.creadoEn,
+    this.incluyeMultas = false,
+    this.montoMultas = 0,
   });
 
   final String id;
@@ -42,6 +44,8 @@ class PagoGastoComun extends Equatable {
   final DateTime? transaccionEn;
   final DateTime? pagadoEn;
   final DateTime? creadoEn;
+  final bool incluyeMultas;
+  final int montoMultas;
 
   bool get aprobado => estado == 'aprobado';
   bool get rechazado => estado == 'rechazado';
@@ -68,5 +72,7 @@ class PagoGastoComun extends Equatable {
     transaccionEn,
     pagadoEn,
     creadoEn,
+    incluyeMultas,
+    montoMultas,
   ];
 }

@@ -22,6 +22,10 @@ class BoletaGastoComun extends Equatable {
     required this.totalMes,
     required this.totalAPagar,
     required this.estado,
+    this.totalConMultas = 0,
+    this.puedePagarSoloGasto = true,
+    this.multasObligatorias = false,
+    this.multasPagadas = false,
   });
 
   final String id;
@@ -44,6 +48,12 @@ class BoletaGastoComun extends Equatable {
   final int totalMes;
   final int totalAPagar;
   final String estado;
+  final int totalConMultas;
+  final bool puedePagarSoloGasto;
+  final bool multasObligatorias;
+  final bool multasPagadas;
+
+  bool get tieneMulta => montoMultas > 0;
 
   @override
   List<Object?> get props => [
@@ -67,5 +77,9 @@ class BoletaGastoComun extends Equatable {
     totalMes,
     totalAPagar,
     estado,
+    totalConMultas,
+    puedePagarSoloGasto,
+    multasObligatorias,
+    multasPagadas,
   ];
 }

@@ -6,9 +6,11 @@ import '../entities/cambio_gasto_comun.dart';
 import '../entities/configuracion_gasto_comun.dart';
 import '../entities/estado_cuenta_gasto_comun.dart';
 import '../entities/metricas_gasto_comun.dart';
+import '../entities/multa_unidad.dart';
 import '../entities/pago_gasto_comun.dart';
 import '../entities/pago_iniciado_gasto_comun.dart';
 import '../entities/periodo_gasto_comun.dart';
+import '../entities/unidad_multa.dart';
 
 abstract interface class GastosComunesRepository {
   Future<Either<Failure, ConfiguracionGastoComun>> obtenerConfiguracion();
@@ -41,7 +43,26 @@ abstract interface class GastosComunesRepository {
 
   Future<Either<Failure, EstadoCuentaGastoComun>> obtenerEstadoCuenta();
 
-  Future<Either<Failure, PagoIniciadoGastoComun>> iniciarPago(String boletaId);
+  Future<Either<Failure, PagoIniciadoGastoComun>> iniciarPago(
+    String boletaId, {
+    bool incluirMultas = false,
+  });
+
+  Future<Either<Failure, List<UnidadMulta>>> listarUnidadesMulta({
+    String? busqueda,
+  });
+
+  Future<Either<Failure, List<MultaUnidad>>> listarMultas();
+
+  Future<Either<Failure, List<MultaUnidad>>> listarHistorialMultas();
+
+  Future<Either<Failure, MultaUnidad>> crearMulta({
+    required String unidadPrincipalId,
+    required int monto,
+    required String motivo,
+  });
+
+  Future<Either<Failure, void>> eliminarMulta(String multaId);
 
   Future<Either<Failure, List<PagoGastoComun>>> listarPagosAdmin({
     String? periodo,
