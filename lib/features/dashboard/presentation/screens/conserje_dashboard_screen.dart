@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/funcion_rutas.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/top_bar.dart';
@@ -137,25 +138,22 @@ class _ContenidoConserje extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppLayout.maxContent),
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.xl,
-            AppSpacing.lg,
-            AppSpacing.xl,
-            AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _HeroConserje(usuario: usuario),
-              const SizedBox(height: AppSpacing.lg),
-              const MetricasConserjeDashboardView(),
-            ],
-          ),
+    return AppContent(
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.lg,
+          AppSpacing.xl,
+          AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _HeroConserje(usuario: usuario),
+            const SizedBox(height: AppSpacing.lg),
+            const MetricasConserjeDashboardView(),
+          ],
         ),
       ),
     );

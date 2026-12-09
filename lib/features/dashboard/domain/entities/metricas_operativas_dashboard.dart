@@ -94,6 +94,19 @@ class MetricasUnidadesDashboard extends Equatable {
   List<Object?> get props => [total, conResidentes, sinResidentes];
 }
 
+class MetricasControlAccesoDashboard extends Equatable {
+  const MetricasControlAccesoDashboard({
+    required this.visitasEsperadasHoy,
+    required this.accesosAbiertos,
+  });
+
+  final int visitasEsperadasHoy;
+  final int accesosAbiertos;
+
+  @override
+  List<Object?> get props => [visitasEsperadasHoy, accesosAbiertos];
+}
+
 class MetricasOperativasDashboard extends Equatable {
   const MetricasOperativasDashboard({
     this.gastosComunes,
@@ -102,6 +115,9 @@ class MetricasOperativasDashboard extends Equatable {
     this.reservasPendientes,
     this.paquetesPendientes,
     this.publicacionesPendientes,
+    this.publicacionesDisponibles,
+    this.solicitudesResidentesPendientes,
+    this.controlAcceso,
   });
 
   final MetricasGastosComunesDashboard? gastosComunes;
@@ -110,6 +126,9 @@ class MetricasOperativasDashboard extends Equatable {
   final int? reservasPendientes;
   final int? paquetesPendientes;
   final int? publicacionesPendientes;
+  final int? publicacionesDisponibles;
+  final int? solicitudesResidentesPendientes;
+  final MetricasControlAccesoDashboard? controlAcceso;
 
   bool get tieneDatos =>
       gastosComunes != null ||
@@ -117,7 +136,10 @@ class MetricasOperativasDashboard extends Equatable {
       unidades != null ||
       reservasPendientes != null ||
       paquetesPendientes != null ||
-      publicacionesPendientes != null;
+      publicacionesPendientes != null ||
+      publicacionesDisponibles != null ||
+      solicitudesResidentesPendientes != null ||
+      controlAcceso != null;
 
   @override
   List<Object?> get props => [
@@ -127,5 +149,8 @@ class MetricasOperativasDashboard extends Equatable {
     reservasPendientes,
     paquetesPendientes,
     publicacionesPendientes,
+    publicacionesDisponibles,
+    solicitudesResidentesPendientes,
+    controlAcceso,
   ];
 }

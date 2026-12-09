@@ -92,9 +92,7 @@ class MetricasGastosComunesDashboardDto {
       montoRecaudado: montoRecaudado,
       montoEmitido: montoEmitido,
       montoGastosOrdinarios: montoGastosOrdinarios,
-      recaudacion: recaudacion
-          .map((punto) => punto.toEntity())
-          .toList(),
+      recaudacion: recaudacion.map((punto) => punto.toEntity()).toList(),
     );
   }
 }
@@ -159,6 +157,32 @@ class MetricasUnidadesDashboardDto {
   }
 }
 
+class MetricasControlAccesoDashboardDto {
+  const MetricasControlAccesoDashboardDto({
+    required this.visitasEsperadasHoy,
+    required this.accesosAbiertos,
+  });
+
+  factory MetricasControlAccesoDashboardDto.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return MetricasControlAccesoDashboardDto(
+      visitasEsperadasHoy: _int(json['visitas_esperadas_hoy']),
+      accesosAbiertos: _int(json['accesos_abiertos']),
+    );
+  }
+
+  final int visitasEsperadasHoy;
+  final int accesosAbiertos;
+
+  MetricasControlAccesoDashboard toEntity() {
+    return MetricasControlAccesoDashboard(
+      visitasEsperadasHoy: visitasEsperadasHoy,
+      accesosAbiertos: accesosAbiertos,
+    );
+  }
+}
+
 class MetricasOperativasDashboardDto {
   const MetricasOperativasDashboardDto({
     this.gastosComunes,
@@ -167,6 +191,9 @@ class MetricasOperativasDashboardDto {
     this.reservasPendientes,
     this.paquetesPendientes,
     this.publicacionesPendientes,
+    this.publicacionesDisponibles,
+    this.solicitudesResidentesPendientes,
+    this.controlAcceso,
   });
 
   factory MetricasOperativasDashboardDto.fromJson(Map<String, dynamic> json) {
@@ -186,6 +213,14 @@ class MetricasOperativasDashboardDto {
       reservasPendientes: _intOrNull(json['reservas_pendientes']),
       paquetesPendientes: _intOrNull(json['paquetes_pendientes']),
       publicacionesPendientes: _intOrNull(json['publicaciones_pendientes']),
+      publicacionesDisponibles: _intOrNull(json['publicaciones_disponibles']),
+      solicitudesResidentesPendientes: _intOrNull(
+        json['solicitudes_residentes_pendientes'],
+      ),
+      controlAcceso: _mapOrNull(
+        json['control_acceso'],
+        MetricasControlAccesoDashboardDto.fromJson,
+      ),
     );
   }
 
@@ -195,6 +230,9 @@ class MetricasOperativasDashboardDto {
   final int? reservasPendientes;
   final int? paquetesPendientes;
   final int? publicacionesPendientes;
+  final int? publicacionesDisponibles;
+  final int? solicitudesResidentesPendientes;
+  final MetricasControlAccesoDashboardDto? controlAcceso;
 
   MetricasOperativasDashboard toEntity() {
     return MetricasOperativasDashboard(
@@ -204,6 +242,9 @@ class MetricasOperativasDashboardDto {
       reservasPendientes: reservasPendientes,
       paquetesPendientes: paquetesPendientes,
       publicacionesPendientes: publicacionesPendientes,
+      publicacionesDisponibles: publicacionesDisponibles,
+      solicitudesResidentesPendientes: solicitudesResidentesPendientes,
+      controlAcceso: controlAcceso?.toEntity(),
     );
   }
 }

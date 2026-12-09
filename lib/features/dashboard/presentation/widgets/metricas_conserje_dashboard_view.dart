@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_router.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/charts/donut_chart.dart';
+import '../../../../core/widgets/charts/horizontal_bar_chart.dart';
 import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../domain/entities/metricas_operativas_dashboard.dart';
 import '../bloc/metricas_dashboard_bloc.dart';
@@ -70,46 +76,72 @@ class MetricasConserjeDashboardView extends StatelessWidget {
           builder: (context, constraints) {
             final ancho = constraints.maxWidth;
 
-            if (ancho < 900) {
+            if (ancho < 1050) {
               return _LayoutApilado(metricas: metricas);
             }
 
-            final tarjetas = _tarjetas(metricas);
-
-            if (tarjetas.length == 1) {
-              return SizedBox(height: 260, child: tarjetas.first);
-            }
-
-            return SizedBox(
-              height: 260,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(flex: 2, child: tarjetas[0]),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(flex: 3, child: tarjetas[1]),
-                ],
-              ),
-            );
+            return _LayoutBento(metricas: metricas);
           },
         ),
       ],
     );
   }
+}
 
-  List<Widget> _tarjetas(MetricasOperativasDashboard metricas) {
-    return [
+class _LayoutBento extends StatelessWidget {
+  const _LayoutBento({required this.metricas});
+
+  final MetricasOperativasDashboard metricas;
+
+  @override
+  Widget build(BuildContext context) {
+    final pendientes = _barrasPendientes(context, metricas);
+    final laterales = <Widget>[
       if (metricas.unidades != null)
         MetricasUnidadesCard(metricas: metricas.unidades!),
-      if (_tienePendientes(metricas))
-        MetricasPendientesCard(metricas: metricas),
+      if (metricas.controlAcceso != null)
+        _ControlAccesoCard(metricas: metricas.controlAcceso!),
     ];
-  }
 
-  bool _tienePendientes(MetricasOperativasDashboard metricas) {
-    return metricas.reservasPendientes != null ||
-        metricas.paquetesPendientes != null ||
-        metricas.publicacionesPendientes != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (pendientes.isNotEmpty && laterales.isNotEmpty)
+          SizedBox(
+            height: 400,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: MetricasBarrasCard(
+                    titulo: 'Pendientes de gestión',
+                    subtitulo: 'Tareas que requieren atención',
+                    barras: pendientes,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(flex: 2, child: _ColumnaLateral(tarjetas: laterales)),
+              ],
+            ),
+          )
+        else if (pendientes.isNotEmpty)
+          SizedBox(
+            height: 260,
+            child: MetricasBarrasCard(
+              titulo: 'Pendientes de gestión',
+              subtitulo: 'Tareas que requieren atención',
+              barras: pendientes,
+            ),
+          )
+        else if (laterales.isNotEmpty)
+          SizedBox(height: 400, child: _ColumnaLateral(tarjetas: laterales)),
+        if (_tieneMarketplace(metricas)) ...[
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: 230, child: _MarketplaceCard(metricas: metricas)),
+        ],
+      ],
+    );
   }
 }
 
@@ -120,9 +152,22 @@ class _LayoutApilado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pendientes = _barrasPendientes(context, metricas);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (pendientes.isNotEmpty) ...[
+          SizedBox(
+            height: 250,
+            child: MetricasBarrasCard(
+              titulo: 'Pendientes de gestión',
+              subtitulo: 'Tareas que requieren atención',
+              barras: pendientes,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (metricas.unidades != null) ...[
           SizedBox(
             height: 230,
@@ -130,18 +175,202 @@ class _LayoutApilado extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
-        if (_tienePendientes(metricas))
+        if (metricas.controlAcceso != null) ...[
           SizedBox(
-            height: 250,
-            child: MetricasPendientesCard(metricas: metricas),
+            height: 230,
+            child: _ControlAccesoCard(metricas: metricas.controlAcceso!),
           ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (_tieneMarketplace(metricas))
+          SizedBox(height: 230, child: _MarketplaceCard(metricas: metricas)),
       ],
     );
   }
+}
 
-  bool _tienePendientes(MetricasOperativasDashboard metricas) {
-    return metricas.reservasPendientes != null ||
-        metricas.paquetesPendientes != null ||
-        metricas.publicacionesPendientes != null;
+class _ColumnaLateral extends StatelessWidget {
+  const _ColumnaLateral({required this.tarjetas});
+
+  final List<Widget> tarjetas;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tarjetas.length == 1) {
+      return SizedBox(height: 400, child: tarjetas.first);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: tarjetas[0]),
+        const SizedBox(height: AppSpacing.md),
+        Expanded(child: tarjetas[1]),
+      ],
+    );
   }
+}
+
+class _ControlAccesoCard extends StatelessWidget {
+  const _ControlAccesoCard({required this.metricas});
+
+  final MetricasControlAccesoDashboard metricas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return MetricasBarrasCard(
+      titulo: 'Control de acceso',
+      subtitulo: 'Operación de hoy',
+      trailing: IconButton(
+        tooltip: 'Ver control de acceso',
+        onPressed: () => context.push(AppRoutes.controlAcceso),
+        icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+      ),
+      barras: [
+        BarraHorizontal(
+          etiqueta: 'Visitas esperadas hoy',
+          valor: metricas.visitasEsperadasHoy.toDouble(),
+          valorTexto: '${metricas.visitasEsperadasHoy}',
+          color: p.primary,
+        ),
+        BarraHorizontal(
+          etiqueta: 'Accesos abiertos',
+          valor: metricas.accesosAbiertos.toDouble(),
+          valorTexto: '${metricas.accesosAbiertos}',
+          color: p.accent,
+        ),
+      ],
+    );
+  }
+}
+
+class _MarketplaceCard extends StatelessWidget {
+  const _MarketplaceCard({required this.metricas});
+
+  final MetricasOperativasDashboard metricas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+    final pendientes = metricas.publicacionesPendientes ?? 0;
+    final disponibles = metricas.publicacionesDisponibles ?? 0;
+    final total = pendientes + disponibles;
+
+    return GlassCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Marketplace',
+            subtitle: 'Publicaciones por aprobar vs disponibles',
+            trailing: IconButton(
+              tooltip: 'Ver marketplace',
+              onPressed: () => context.push(AppRoutes.marketplace),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Expanded(
+            child: Row(
+              children: [
+                DonutChart(
+                  size: 104,
+                  grosor: 12,
+                  segmentos: [
+                    DonutSegmento(
+                      etiqueta: 'Por aprobar',
+                      valor: pendientes.toDouble(),
+                      color: p.accent,
+                    ),
+                    DonutSegmento(
+                      etiqueta: 'Disponibles',
+                      valor: disponibles.toDouble(),
+                      color: p.success,
+                    ),
+                  ],
+                  centro: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '$total',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'publicaciones',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: p.inkMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: DonutLegend(
+                    segmentos: [
+                      DonutSegmento(
+                        etiqueta: 'Por aprobar',
+                        valor: pendientes.toDouble(),
+                        color: p.accent,
+                      ),
+                      DonutSegmento(
+                        etiqueta: 'Disponibles',
+                        valor: disponibles.toDouble(),
+                        color: p.success,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<BarraHorizontal> _barrasPendientes(
+  BuildContext context,
+  MetricasOperativasDashboard metricas,
+) {
+  final p = context.palette;
+
+  return [
+    if (metricas.paquetesPendientes != null)
+      BarraHorizontal(
+        etiqueta: 'Paquetes sin retirar',
+        valor: metricas.paquetesPendientes!.toDouble(),
+        valorTexto: '${metricas.paquetesPendientes}',
+        color: p.primary,
+        onTap: () => context.push(AppRoutes.paqueteriaGestion),
+      ),
+    if (metricas.reservasPendientes != null)
+      BarraHorizontal(
+        etiqueta: 'Reservas por aprobar',
+        valor: metricas.reservasPendientes!.toDouble(),
+        valorTexto: '${metricas.reservasPendientes}',
+        color: p.accent,
+        onTap: () => context.push(AppRoutes.reservas),
+      ),
+    if (metricas.solicitudesResidentesPendientes != null)
+      BarraHorizontal(
+        etiqueta: 'Solicitudes de vinculación',
+        valor: metricas.solicitudesResidentesPendientes!.toDouble(),
+        valorTexto: '${metricas.solicitudesResidentesPendientes}',
+        color: p.primaryDeep,
+        onTap: () => context.push(AppRoutes.solicitudesResidente),
+      ),
+  ];
+}
+
+bool _tieneMarketplace(MetricasOperativasDashboard metricas) {
+  return metricas.publicacionesPendientes != null ||
+      metricas.publicacionesDisponibles != null;
 }

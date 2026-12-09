@@ -33,6 +33,9 @@ void main() {
       'reservas_pendientes': 4,
       'paquetes_pendientes': 5,
       'publicaciones_pendientes': 6,
+      'publicaciones_disponibles': 7,
+      'solicitudes_residentes_pendientes': 8,
+      'control_acceso': {'visitas_esperadas_hoy': 9, 'accesos_abiertos': 10},
     });
 
     final metricas = dto.toEntity();
@@ -46,6 +49,10 @@ void main() {
     expect(metricas.reservasPendientes, 4);
     expect(metricas.paquetesPendientes, 5);
     expect(metricas.publicacionesPendientes, 6);
+    expect(metricas.publicacionesDisponibles, 7);
+    expect(metricas.solicitudesResidentesPendientes, 8);
+    expect(metricas.controlAcceso?.visitasEsperadasHoy, 9);
+    expect(metricas.controlAcceso?.accesosAbiertos, 10);
     expect(metricas.tieneDatos, isTrue);
   });
 

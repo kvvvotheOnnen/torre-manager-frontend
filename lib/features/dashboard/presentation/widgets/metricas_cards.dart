@@ -96,6 +96,36 @@ class MetricasUnidadesCard extends StatelessWidget {
   }
 }
 
+class MetricasBarrasCard extends StatelessWidget {
+  const MetricasBarrasCard({
+    super.key,
+    required this.titulo,
+    required this.barras,
+    this.subtitulo,
+    this.trailing,
+  });
+
+  final String titulo;
+  final String? subtitulo;
+  final Widget? trailing;
+  final List<BarraHorizontal> barras;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(title: titulo, subtitle: subtitulo, trailing: trailing),
+          const SizedBox(height: AppSpacing.md),
+          HorizontalBarChart(barras: barras),
+        ],
+      ),
+    );
+  }
+}
+
 class MetricasPendientesCard extends StatelessWidget {
   const MetricasPendientesCard({super.key, required this.metricas});
 
@@ -105,46 +135,35 @@ class MetricasPendientesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
 
-    return GlassCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader(
-            title: 'Pendientes de operación',
-            subtitle: 'Tareas que requieren atención',
+    return MetricasBarrasCard(
+      titulo: 'Pendientes de operación',
+      subtitulo: 'Tareas que requieren atención',
+      barras: [
+        if (metricas.reservasPendientes != null)
+          BarraHorizontal(
+            etiqueta: 'Reservas por aprobar',
+            valor: metricas.reservasPendientes!.toDouble(),
+            valorTexto: '${metricas.reservasPendientes}',
+            color: p.accent,
+            onTap: () => context.push(AppRoutes.reservas),
           ),
-          const SizedBox(height: AppSpacing.md),
-          HorizontalBarChart(
-            barras: [
-              if (metricas.reservasPendientes != null)
-                BarraHorizontal(
-                  etiqueta: 'Reservas por aprobar',
-                  valor: metricas.reservasPendientes!.toDouble(),
-                  valorTexto: '${metricas.reservasPendientes}',
-                  color: p.accent,
-                  onTap: () => context.push(AppRoutes.reservas),
-                ),
-              if (metricas.paquetesPendientes != null)
-                BarraHorizontal(
-                  etiqueta: 'Paquetes sin retirar',
-                  valor: metricas.paquetesPendientes!.toDouble(),
-                  valorTexto: '${metricas.paquetesPendientes}',
-                  color: p.primary,
-                  onTap: () => context.push(AppRoutes.paqueteriaGestion),
-                ),
-              if (metricas.publicacionesPendientes != null)
-                BarraHorizontal(
-                  etiqueta: 'Marketplace por aprobar',
-                  valor: metricas.publicacionesPendientes!.toDouble(),
-                  valorTexto: '${metricas.publicacionesPendientes}',
-                  color: p.primaryDeep,
-                  onTap: () => context.push(AppRoutes.marketplace),
-                ),
-            ],
+        if (metricas.paquetesPendientes != null)
+          BarraHorizontal(
+            etiqueta: 'Paquetes sin retirar',
+            valor: metricas.paquetesPendientes!.toDouble(),
+            valorTexto: '${metricas.paquetesPendientes}',
+            color: p.primary,
+            onTap: () => context.push(AppRoutes.paqueteriaGestion),
           ),
-        ],
-      ),
+        if (metricas.publicacionesPendientes != null)
+          BarraHorizontal(
+            etiqueta: 'Marketplace por aprobar',
+            valor: metricas.publicacionesPendientes!.toDouble(),
+            valorTexto: '${metricas.publicacionesPendientes}',
+            color: p.primaryDeep,
+            onTap: () => context.push(AppRoutes.marketplace),
+          ),
+      ],
     );
   }
 }

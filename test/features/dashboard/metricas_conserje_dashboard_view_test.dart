@@ -26,6 +26,12 @@ class _FakeRepository implements MetricasDashboardRepository {
         reservasPendientes: 3,
         paquetesPendientes: 4,
         publicacionesPendientes: 2,
+        publicacionesDisponibles: 5,
+        solicitudesResidentesPendientes: 6,
+        controlAcceso: MetricasControlAccesoDashboard(
+          visitasEsperadasHoy: 4,
+          accesosAbiertos: 2,
+        ),
       ),
     );
   }
@@ -76,12 +82,18 @@ void main() {
     expect(find.text('GASTOS COMUNES'), findsNothing);
     expect(find.text('VOTACIONES'), findsNothing);
     expect(find.text('UNIDADES Y RESIDENTES'), findsOneWidget);
-    expect(find.text('PENDIENTES DE OPERACIÓN'), findsOneWidget);
-    expect(find.byType(DonutChart), findsOneWidget);
-    expect(find.byType(HorizontalBarChart), findsOneWidget);
-    expect(find.text('Reservas por aprobar'), findsOneWidget);
+    expect(find.text('PENDIENTES DE GESTIÓN'), findsOneWidget);
+    expect(find.text('CONTROL DE ACCESO'), findsOneWidget);
+    expect(find.text('MARKETPLACE'), findsOneWidget);
+    expect(find.byType(DonutChart), findsNWidgets(2));
+    expect(find.byType(HorizontalBarChart), findsNWidgets(2));
     expect(find.text('Paquetes sin retirar'), findsOneWidget);
-    expect(find.text('Marketplace por aprobar'), findsOneWidget);
+    expect(find.text('Reservas por aprobar'), findsOneWidget);
+    expect(find.text('Solicitudes de vinculación'), findsOneWidget);
+    expect(find.text('Visitas esperadas hoy'), findsOneWidget);
+    expect(find.text('Accesos abiertos'), findsOneWidget);
+    expect(find.text('Por aprobar'), findsOneWidget);
+    expect(find.text('Disponibles'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -98,8 +110,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.byType(DonutChart), findsOneWidget);
-    expect(find.byType(HorizontalBarChart), findsOneWidget);
+    expect(find.byType(DonutChart), findsNWidgets(2));
+    expect(find.byType(HorizontalBarChart), findsNWidgets(2));
+    expect(find.text('Solicitudes de vinculación'), findsOneWidget);
+    expect(find.text('Visitas esperadas hoy'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
