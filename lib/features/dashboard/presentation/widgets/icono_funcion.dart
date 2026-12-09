@@ -9,6 +9,7 @@ IconData iconoDeFuncion(String nombre) {
     'domain' => Icons.domain_outlined,
     'event' => Icons.event_available_outlined,
     'handyman' => Icons.handyman_outlined,
+    'history' => Icons.history_rounded,
     'payments' => Icons.payments_outlined,
     'package' => Icons.inventory_2_outlined,
     'storefront' => Icons.storefront_outlined,

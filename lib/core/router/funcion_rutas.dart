@@ -49,6 +49,8 @@ void abrirFuncionDashboard(BuildContext context, FuncionDashboard funcion) {
           descripcion: funcion.descripcion,
         ),
       );
+    case AppRoutes.residenteHistorialGastos:
+      context.push(AppRoutes.residenteHistorialGastos);
     case AppRoutes.paqueteria:
       context.push(
         funcion.puede('gestionar')

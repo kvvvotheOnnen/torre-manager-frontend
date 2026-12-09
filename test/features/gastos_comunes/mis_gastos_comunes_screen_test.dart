@@ -30,6 +30,7 @@ import 'package:torre_manager_frontend/features/dashboard/domain/repositories/fu
 import 'package:torre_manager_frontend/features/dashboard/domain/usecases/obtener_funciones_dashboard_usecase.dart';
 import 'package:torre_manager_frontend/features/dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/bloc/boletas_gasto_comun_bloc.dart';
+import 'package:torre_manager_frontend/features/gastos_comunes/presentation/screens/historial_pagos_gasto_comun_screen.dart';
 import 'package:torre_manager_frontend/features/gastos_comunes/presentation/screens/mis_gastos_comunes_screen.dart';
 
 class _FakeAuthRepository implements AuthRepositoryInterface {
@@ -48,9 +49,13 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
 }
 
 class _FakeGastosComunesRepository implements GastosComunesRepository {
-  _FakeGastosComunesRepository({this.boleta = boletaSinMulta});
+  _FakeGastosComunesRepository({
+    this.boleta = boletaSinMulta,
+    this.pagos = const [],
+  });
 
   final BoletaGastoComun boleta;
+  final List<PagoGastoComun> pagos;
   bool? ultimoIncluirMultas;
 
   static const boletaSinMulta = BoletaGastoComun(
@@ -127,6 +132,28 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
     multasObligatorias: true,
   );
 
+  static const pagoDemo = PagoGastoComun(
+    id: 'p1',
+    boletaId: '1',
+    periodo: '2026-12',
+    periodoNombre: 'diciembre 2026',
+    unidadPrincipalId: '10',
+    unidadIdentificador: 'Torre A-101',
+    agrupacion: 'Torre A',
+    usuario: 'Residente Demo',
+    monto: 50000,
+    estado: 'aprobado',
+    responseCode: 0,
+    estadoTransbank: 'AUTHORIZED',
+    authorizationCode: '123456',
+    paymentTypeCode: 'VN',
+    installmentsNumber: 0,
+    cardLast4: '6623',
+    transaccionEn: null,
+    pagadoEn: null,
+    creadoEn: null,
+  );
+
   @override
   Future<Either<Failure, List<BoletaGastoComun>>> listarBoletas() async {
     return Right([boleta]);
@@ -137,7 +164,7 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
     return Right(
       EstadoCuentaGastoComun(
         boletas: [boleta],
-        pagos: [],
+        pagos: pagos,
         multasTotal: boleta.montoMultas,
         multasDetalle: const [],
         atrasos: const [],
@@ -301,8 +328,9 @@ void _configurarVista(WidgetTester tester) {
 
 Future<void> _montarPantalla(
   WidgetTester tester,
-  _FakeGastosComunesRepository repository,
-) async {
+  _FakeGastosComunesRepository repository, {
+  String location = AppRoutes.residenteGastos,
+}) async {
   final authBloc = AuthBloc(
     LoginUseCase(_FakeAuthRepository()),
     _FakeAuthRepository(),
@@ -321,7 +349,7 @@ Future<void> _montarPantalla(
   addTearDown(funcionesBloc.close);
 
   final router = GoRouter(
-    initialLocation: AppRoutes.residenteGastos,
+    initialLocation: location,
     routes: [
       GoRoute(
         path: AppRoutes.dashboard,
@@ -331,6 +359,11 @@ Future<void> _montarPantalla(
         path: AppRoutes.residenteGastos,
         builder: (context, state) =>
             const MisGastosComunesScreen(usuario: _usuario),
+      ),
+      GoRoute(
+        path: AppRoutes.residenteHistorialGastos,
+        builder: (context, state) =>
+            const HistorialPagosGastoComunScreen(usuario: _usuario),
       ),
     ],
   );
@@ -460,5 +493,36 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.ultimoIncluirMultas, isTrue);
+  });
+
+  testWidgets('muestra el historial de pagos en una pantalla aparte', (
+    tester,
+  ) async {
+    _configurarVista(tester);
+    final repository = _FakeGastosComunesRepository(
+      pagos: const [_FakeGastosComunesRepository.pagoDemo],
+    );
+    await _montarPantalla(
+      tester,
+      repository,
+      location: AppRoutes.residenteHistorialGastos,
+    );
+
+    expect(find.text('Historial de pagos'), findsWidgets);
+    expect(find.text('PAGOS REALIZADOS'), findsOneWidget);
+    expect(find.textContaining('Torre A-101'), findsWidgets);
+    expect(find.text(r'$50.000'), findsWidgets);
+  });
+
+  testWidgets('muestra estado vacío cuando no hay pagos', (tester) async {
+    _configurarVista(tester);
+    final repository = _FakeGastosComunesRepository();
+    await _montarPantalla(
+      tester,
+      repository,
+      location: AppRoutes.residenteHistorialGastos,
+    );
+
+    expect(find.text('Sin pagos registrados'), findsOneWidget);
   });
 }

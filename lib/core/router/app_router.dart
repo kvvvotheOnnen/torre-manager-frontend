@@ -13,6 +13,7 @@ import '../../features/cambio_unidad_residente/presentation/screens/cambio_unida
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/dashboard/presentation/screens/modulo_proximamente_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/gastos_comunes_screen.dart';
+import '../../features/gastos_comunes/presentation/screens/historial_pagos_gasto_comun_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/mis_gastos_comunes_screen.dart';
 import '../../features/gastos_comunes/presentation/screens/pago_resultado_screen.dart';
 import '../../features/registro_residente/presentation/screens/registro_wizard_screen.dart';
@@ -50,6 +51,8 @@ class AppRoutes {
   static const String residenteMiInformacion = '/residente/mi-informacion';
   static const String residenteAsistente = '/residente/ia';
   static const String residenteGastos = '/residente/gastos-comunes';
+  static const String residenteHistorialGastos =
+      '/residente/gastos-comunes/historial';
   static const String adminAsistente = '/admin/modulos/asistente_ia_admin';
   static const String gastosComunes = '/admin/modulos/gastos_comunes';
   static const String solicitudesResidente =
@@ -407,6 +410,18 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           return AppTitle(
             title: 'Gastos comunes',
             child: MisGastosComunesScreen(usuario: usuario),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.residenteHistorialGastos,
+        builder: (context, state) {
+          final usuario = state.extra is Usuario
+              ? state.extra! as Usuario
+              : _usuarioDesdeBloc(context);
+          return AppTitle(
+            title: 'Historial de pagos',
+            child: HistorialPagosGastoComunScreen(usuario: usuario),
           );
         },
       ),
