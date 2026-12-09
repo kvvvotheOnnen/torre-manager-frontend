@@ -17,8 +17,9 @@ class DioClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          final esLogin = options.path == AppConfig.loginPath;
           final token = await _tokenStorage.readToken();
-          if (token != null && token.isNotEmpty) {
+          if (!esLogin && token != null && token.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $token';
           }
 
@@ -35,8 +36,9 @@ class DioClient {
             'Authorization',
           );
           final esLogout = error.requestOptions.path == AppConfig.logoutPath;
+          final esLogin = error.requestOptions.path == AppConfig.loginPath;
 
-          if (esNoAutorizado && teniaToken && !esLogout) {
+          if (esNoAutorizado && teniaToken && !esLogout && !esLogin) {
             final token = await _tokenStorage.readToken();
             if (token != null && token.isNotEmpty) {
               await _tokenStorage.clear();

@@ -27,8 +27,17 @@ class AuthRepositoryImpl implements AuthRepositoryInterface {
       return Right(response.usuario.toEntity());
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
-        return const Left(ServerFailure('Credenciales incorrectas'));
+        return const Left(ServerFailure('Correo o contraseña incorrectas.'));
       }
+
+      final data = error.data;
+      if (data is Map) {
+        final mensaje = data['message'];
+        if (mensaje is String && mensaje.isNotEmpty) {
+          return Left(ServerFailure(mensaje));
+        }
+      }
+
       return const Left(ServerFailure());
     } on FormatException {
       return const Left(ServerFailure());

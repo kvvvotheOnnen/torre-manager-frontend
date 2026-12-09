@@ -410,6 +410,10 @@ class _LoginCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (state is AuthError) ...[
+                  _ErrorAviso(mensaje: state.message),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (state is AuthUnauthenticated &&
                     (state.mensaje?.isNotEmpty ?? false)) ...[
                   _SesionAviso(mensaje: state.mensaje!),
@@ -514,8 +518,9 @@ class _LoginCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       '¿Aún no tienes cuenta?',
@@ -535,6 +540,43 @@ class _LoginCard extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _ErrorAviso extends StatelessWidget {
+  const _ErrorAviso({required this.mensaje});
+
+  final String mensaje;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: p.danger.withValues(alpha: 0.12),
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: p.danger.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline_rounded, size: 18, color: p.danger),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              mensaje,
+              style: theme.textTheme.bodySmall?.copyWith(color: p.ink),
+            ),
+          ),
+        ],
       ),
     );
   }

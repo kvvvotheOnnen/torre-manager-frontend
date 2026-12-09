@@ -110,7 +110,7 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       switch (authState) {
         case AuthInitial():
         case AuthLoading():
-          return isSplash || isRegistro || isPagoResultado
+          return isSplash || isLogin || isRegistro || isPagoResultado
               ? null
               : AppRoutes.splash;
         case AuthSuccess():
