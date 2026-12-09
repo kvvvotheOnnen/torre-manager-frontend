@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/exportador_operaciones_pdf_service.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
@@ -259,7 +260,18 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         SectionHeader(
                           title: 'Marketplace',
                           subtitle: 'Compra y venta entre vecinos del recinto',
-                          trailing: puedePublicar
+                          trailing: state.vista == MarketplaceVista.operaciones
+                              ? FilledButton.tonalIcon(
+                                  onPressed: state.publicacionesVisibles.isEmpty
+                                      ? null
+                                      : () => _exportarOperacionesPdf(state),
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Exportar PDF'),
+                                )
+                              : puedePublicar
                               ? FilledButton.icon(
                                   onPressed: state.ocupado
                                       ? null
@@ -597,6 +609,23 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _exportarOperacionesPdf(MarketplaceState state) async {
+    final publicaciones = state.publicacionesVisibles;
+    if (publicaciones.isEmpty) return;
+    try {
+      await ExportadorOperacionesPdfService.exportarOperacionesMarketplace(
+        publicaciones: publicaciones,
+        filtroBusqueda: state.busqueda,
+        filtroCategoria: state.categoria?.etiqueta,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo exportar el PDF: $e')));
+    }
   }
 
   Future<void> _gestionarRechazo(PublicacionMarketplace publicacion) async {

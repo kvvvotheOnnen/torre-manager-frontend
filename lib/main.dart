@@ -188,6 +188,7 @@ import 'features/control_acceso/domain/usecases/listar_mis_unidades_usecase.dart
 import 'features/control_acceso/domain/usecases/listar_mis_visitas_usecase.dart';
 import 'features/control_acceso/domain/usecases/listar_unidades_control_acceso_usecase.dart';
 import 'features/control_acceso/domain/usecases/listar_visitas_esperadas_usecase.dart';
+import 'features/control_acceso/domain/usecases/listar_visitas_pasadas_usecase.dart';
 import 'features/control_acceso/domain/usecases/obtener_configuracion_usecase.dart';
 import 'features/control_acceso/domain/usecases/registrar_acceso_usecase.dart';
 import 'features/control_acceso/domain/usecases/registrar_salida_usecase.dart';
@@ -613,6 +614,9 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       cancelarVisita: CancelarVisitaUseCase(controlAccesoRepository),
       listarMisUnidades: ListarMisUnidadesUseCase(controlAccesoRepository),
       listarVisitasEsperadas: ListarVisitasEsperadasUseCase(
+        controlAccesoRepository,
+      ),
+      listarVisitasPasadas: ListarVisitasPasadasUseCase(
         controlAccesoRepository,
       ),
       listarUnidades: ListarUnidadesControlAccesoUseCase(

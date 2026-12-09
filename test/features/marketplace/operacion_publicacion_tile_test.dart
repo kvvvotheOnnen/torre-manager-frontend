@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:torre_manager_frontend/core/services/exportador_operaciones_pdf_service.dart';
 import 'package:torre_manager_frontend/core/theme/app_theme.dart';
 import 'package:torre_manager_frontend/core/utils/formato_moneda.dart';
 import 'package:torre_manager_frontend/features/marketplace/domain/entities/categoria_producto.dart';
@@ -52,7 +53,7 @@ Widget _app({required Widget child, double width = 360}) {
 
 void main() {
   testWidgets(
-    'muestra estado, fecha, categoría, precio y motivo sin descripción',
+    'muestra descripción, estado, fecha, categoría, precio y motivo',
     (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
@@ -73,7 +74,7 @@ void main() {
 
       expect(find.text(publicacion.titulo), findsOneWidget);
       expect(find.text(publicacion.estado.etiqueta), findsOneWidget);
-      expect(find.text(_descripcion), findsNothing);
+      expect(find.text(_descripcion), findsOneWidget);
       expect(find.textContaining(_motivo), findsOneWidget);
       expect(
         find.textContaining(
@@ -120,5 +121,21 @@ void main() {
 
     expect(find.text(EstadoPublicacion.vendida.etiqueta), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('generarBytesOperacionesMarketplace produce un documento PDF válido', () async {
+    final bytes =
+        await ExportadorOperacionesPdfService.generarBytesOperacionesMarketplace(
+          publicaciones: [
+            _publicacion(estado: EstadoPublicacion.eliminada),
+            _publicacion(estado: EstadoPublicacion.vendida),
+          ],
+          filtroBusqueda: 'Mesa',
+          filtroCategoria: 'Muebles',
+          proyectoNombre: 'Torre Oriente',
+        );
+
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.sublist(0, 4)), '%PDF');
   });
 }

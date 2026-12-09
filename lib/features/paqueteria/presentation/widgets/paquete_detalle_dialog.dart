@@ -75,6 +75,15 @@ class PaqueteDetalleDialog extends StatelessWidget {
                         valor: paquete.unidadIdentificador!,
                       ),
                     ],
+                    if (paquete.residenteNombre != null &&
+                        paquete.residenteNombre!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      _FilaDetalle(
+                        icono: Icons.person_pin_outlined,
+                        etiqueta: 'Destinatario',
+                        valor: paquete.residenteNombre!,
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     _FilaDetalle(
                       icono: Icons.calendar_today_outlined,

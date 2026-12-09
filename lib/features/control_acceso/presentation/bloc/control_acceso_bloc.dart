@@ -19,6 +19,7 @@ import '../../domain/usecases/listar_mis_unidades_usecase.dart';
 import '../../domain/usecases/listar_mis_visitas_usecase.dart';
 import '../../domain/usecases/listar_unidades_control_acceso_usecase.dart';
 import '../../domain/usecases/listar_visitas_esperadas_usecase.dart';
+import '../../domain/usecases/listar_visitas_pasadas_usecase.dart';
 import '../../domain/usecases/obtener_configuracion_usecase.dart';
 import '../../domain/usecases/registrar_acceso_usecase.dart';
 import '../../domain/usecases/registrar_salida_usecase.dart';
@@ -149,6 +150,7 @@ class ControlAccesoState extends Equatable {
     this.misVisitas = const [],
     this.misUnidades = const [],
     this.visitasEsperadas = const [],
+    this.visitasPasadas = const [],
     this.unidades = const [],
     this.accesos = const [],
     this.estacionamientos = const [],
@@ -168,6 +170,7 @@ class ControlAccesoState extends Equatable {
   final List<Visita> misVisitas;
   final List<UnidadDisponible> misUnidades;
   final List<Visita> visitasEsperadas;
+  final List<Visita> visitasPasadas;
   final List<UnidadConOcupantes> unidades;
   final List<Acceso> accesos;
   final List<Estacionamiento> estacionamientos;
@@ -197,6 +200,7 @@ class ControlAccesoState extends Equatable {
     List<Visita>? misVisitas,
     List<UnidadDisponible>? misUnidades,
     List<Visita>? visitasEsperadas,
+    List<Visita>? visitasPasadas,
     List<UnidadConOcupantes>? unidades,
     List<Acceso>? accesos,
     List<Estacionamiento>? estacionamientos,
@@ -219,6 +223,7 @@ class ControlAccesoState extends Equatable {
       misVisitas: misVisitas ?? this.misVisitas,
       misUnidades: misUnidades ?? this.misUnidades,
       visitasEsperadas: visitasEsperadas ?? this.visitasEsperadas,
+      visitasPasadas: visitasPasadas ?? this.visitasPasadas,
       unidades: unidades ?? this.unidades,
       accesos: accesos ?? this.accesos,
       estacionamientos: estacionamientos ?? this.estacionamientos,
@@ -245,6 +250,7 @@ class ControlAccesoState extends Equatable {
     misVisitas,
     misUnidades,
     visitasEsperadas,
+    visitasPasadas,
     unidades,
     accesos,
     estacionamientos,
@@ -269,6 +275,7 @@ class ControlAccesoBloc
     required CancelarVisitaUseCase cancelarVisita,
     required ListarMisUnidadesUseCase listarMisUnidades,
     required ListarVisitasEsperadasUseCase listarVisitasEsperadas,
+    required ListarVisitasPasadasUseCase listarVisitasPasadas,
     required ListarUnidadesControlAccesoUseCase listarUnidades,
     required ListarBitacoraUseCase listarBitacora,
     required ListarEstacionamientosUseCase listarEstacionamientos,
@@ -281,6 +288,7 @@ class ControlAccesoBloc
        _cancelarVisita = cancelarVisita,
        _listarMisUnidades = listarMisUnidades,
        _listarVisitasEsperadas = listarVisitasEsperadas,
+       _listarVisitasPasadas = listarVisitasPasadas,
        _listarUnidades = listarUnidades,
        _listarBitacora = listarBitacora,
        _listarEstacionamientos = listarEstacionamientos,
@@ -307,6 +315,7 @@ class ControlAccesoBloc
   final CancelarVisitaUseCase _cancelarVisita;
   final ListarMisUnidadesUseCase _listarMisUnidades;
   final ListarVisitasEsperadasUseCase _listarVisitasEsperadas;
+  final ListarVisitasPasadasUseCase _listarVisitasPasadas;
   final ListarUnidadesControlAccesoUseCase _listarUnidades;
   final ListarBitacoraUseCase _listarBitacora;
   final ListarEstacionamientosUseCase _listarEstacionamientos;
@@ -356,6 +365,7 @@ class ControlAccesoBloc
 
     if (state.puedeBitacora) {
       final esperadas = await _listarVisitasEsperadas();
+      final pasadas = await _listarVisitasPasadas();
       final unidades = await _listarUnidades();
       final accesos = await _listarBitacora(
         fecha: state.filtroFecha,
@@ -366,6 +376,9 @@ class ControlAccesoBloc
 
       esperadas.fold((failure) => error ??= failure.message, (resultado) {
         emit(state.copyWith(visitasEsperadas: resultado));
+      });
+      pasadas.fold((failure) => error ??= failure.message, (resultado) {
+        emit(state.copyWith(visitasPasadas: resultado));
       });
       unidades.fold((failure) => error ??= failure.message, (resultado) {
         emit(state.copyWith(unidades: resultado));
@@ -454,6 +467,9 @@ class ControlAccesoBloc
               state.visitasEsperadas,
               visita,
             ),
+            visitasPasadas: state.puedeBitacora
+                ? _reemplazarVisita(state.visitasPasadas, visita)
+                : state.visitasPasadas,
             mensaje: 'Visita cancelada.',
           ),
         );
@@ -588,6 +604,7 @@ class ControlAccesoBloc
     if (!state.puedeBitacora) return;
 
     final esperadas = await _listarVisitasEsperadas();
+    final pasadas = await _listarVisitasPasadas();
     final accesos = await _listarBitacora(
       fecha: state.filtroFecha,
       tipoPersona: state.filtroTipoPersona,
@@ -597,6 +614,9 @@ class ControlAccesoBloc
 
     esperadas.fold((_) {}, (resultado) {
       emit(state.copyWith(visitasEsperadas: resultado));
+    });
+    pasadas.fold((_) {}, (resultado) {
+      emit(state.copyWith(visitasPasadas: resultado));
     });
     accesos.fold((_) {}, (resultado) {
       emit(state.copyWith(accesos: resultado));

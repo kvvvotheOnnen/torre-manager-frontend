@@ -76,6 +76,13 @@ class ControlAccesoRemoteDataSource {
     return _leerLista(response.data, 'visitas', VisitaDto.fromJson);
   }
 
+  Future<List<VisitaDto>> listarVisitasPasadas() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.controlAccesoVisitasPasadasPath,
+    );
+    return _leerLista(response.data, 'visitas', VisitaDto.fromJson);
+  }
+
   Future<List<UnidadConOcupantesDto>> listarUnidades() async {
     final response = await _client.get<Map<String, dynamic>>(
       AppConfig.controlAccesoUnidadesPath,

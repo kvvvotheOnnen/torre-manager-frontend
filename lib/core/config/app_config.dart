@@ -118,6 +118,8 @@ class AppConfig {
       '$controlAccesoBasePath/mis-visitas';
   static const String controlAccesoVisitasEsperadasPath =
       '$controlAccesoBasePath/visitas-esperadas';
+  static const String controlAccesoVisitasPasadasPath =
+      '$controlAccesoBasePath/visitas-pasadas';
   static const String controlAccesoUnidadesPath =
       '$controlAccesoBasePath/unidades';
   static const String controlAccesoBitacoraPath =

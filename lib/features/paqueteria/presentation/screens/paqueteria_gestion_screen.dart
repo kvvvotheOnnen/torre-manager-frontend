@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/services/exportador_operaciones_pdf_service.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../../core/widgets/buscador_unidad.dart';
+import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/selector_foto.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
@@ -14,6 +16,7 @@ import '../bloc/paqueteria_bloc.dart';
 import '../../domain/entities/paquete.dart';
 import '../../domain/entities/paquete_foto.dart';
 import '../../domain/entities/unidad_gestionable.dart';
+import '../widgets/operacion_paquete_tile.dart';
 import '../widgets/paquete_card_image.dart';
 import '../widgets/paquete_detalle_dialog.dart';
 import '../widgets/selector_estado_paquete.dart';
@@ -271,9 +274,42 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
       return p.descripcion.toLowerCase().contains(q) ||
           (p.remitente?.toLowerCase().contains(q) ?? false) ||
           (p.unidadIdentificador?.toLowerCase().contains(q) ?? false) ||
+          (p.residenteNombre?.toLowerCase().contains(q) ?? false) ||
+          (p.retiradoPorNombre?.toLowerCase().contains(q) ?? false) ||
           p.fechaRecepcion.toLowerCase().contains(q) ||
+          (p.fechaRetiro?.toLowerCase().contains(q) ?? false) ||
           p.estado.toLowerCase().contains(q);
     }).toList();
+  }
+
+  Future<void> _exportarRetiradosPdf(List<Paquete> paquetes) async {
+    if (paquetes.isEmpty) return;
+    try {
+      await ExportadorOperacionesPdfService.exportarPaquetesRetirados(
+        paquetes: paquetes,
+        filtroBusqueda: _busqueda,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('No se pudo exportar el PDF: $e')));
+    }
+  }
+
+  void _abrirDetallePaquete(Paquete paquete) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => PaqueteDetalleDialog(
+        paquete: paquete,
+        onRetirar: paquete.estaPendiente
+            ? () {
+                Navigator.of(context).pop();
+                _solicitarRetiro(context, paquete);
+              }
+            : null,
+      ),
+    );
   }
 
   @override
@@ -322,24 +358,45 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: AppFieldWidth(
-                    child: TextField(
-                      controller: _busquedaController,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar por descripción, remitente o fecha',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _busqueda.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _busquedaController.clear();
-                                  setState(() => _busqueda = '');
-                                },
-                              )
-                            : null,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AppFieldWidth(
+                          child: TextField(
+                            controller: _busquedaController,
+                            decoration: InputDecoration(
+                              hintText: _vista == EstadoPaqueteVista.retirados
+                                  ? 'Buscar por paquete, unidad, residente, quien retiró o fecha'
+                                  : 'Buscar por descripción, remitente o fecha',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _busqueda.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () {
+                                        _busquedaController.clear();
+                                        setState(() => _busqueda = '');
+                                      },
+                                    )
+                                  : null,
+                            ),
+                            onChanged: (v) => setState(() => _busqueda = v),
+                          ),
+                        ),
                       ),
-                      onChanged: (v) => setState(() => _busqueda = v),
-                    ),
+                      if (_vista == EstadoPaqueteVista.retirados) ...[
+                        const SizedBox(width: 12),
+                        FilledButton.tonalIcon(
+                          onPressed: paquetesFiltrados.isEmpty
+                              ? null
+                              : () => _exportarRetiradosPdf(paquetesFiltrados),
+                          icon: const Icon(
+                            Icons.picture_as_pdf_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Exportar PDF'),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 Padding(
@@ -376,6 +433,33 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
                                     : 'No hay paquetes retirados.',
                               ),
                             ],
+                          ),
+                        )
+                      : _vista == EstadoPaqueteVista.retirados
+                      ? SingleChildScrollView(
+                          padding: appScrollPadding(
+                            context,
+                            padding: const EdgeInsets.all(16),
+                          ),
+                          child: GlassCard(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < paquetesFiltrados.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0) const Divider(height: 1),
+                                  OperacionPaqueteTile(
+                                    paquete: paquetesFiltrados[i],
+                                    onAbrir: () => _abrirDetallePaquete(
+                                      paquetesFiltrados[i],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         )
                       : LayoutBuilder(
