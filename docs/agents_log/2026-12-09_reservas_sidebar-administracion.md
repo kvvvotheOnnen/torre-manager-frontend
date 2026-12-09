@@ -35,11 +35,19 @@ La sección se muestra bajo el grupo `Instalaciones extra`.
   (solo listado).
 - El residente conserva los botones “Reservar” y “Mis reservas”.
 
+## Consecuencias de permisos
+
+- El conserje ahora ve también **Bloqueos** e **Historial de bloqueos**.
+- Puede bloquear y desbloquear días.
+- No ve **Precios**, porque la edición del precio de referencia sigue siendo
+  exclusiva del administrador.
+
 ## Verificación
 
 - `flutter analyze`: sin observaciones.
 - `flutter test test/features/reservas`: 32 pruebas aprobadas.
 - `flutter test`: 288 pruebas aprobadas.
+- Se actualizó la prueba del sidebar para el caso conserje.
 
 ## Pendientes
 

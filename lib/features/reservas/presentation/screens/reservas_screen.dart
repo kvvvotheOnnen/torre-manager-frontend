@@ -143,7 +143,10 @@ class _ReservasScreenState extends State<ReservasScreen>
 
   bool _resolverPuedeBloquearDias(FuncionesDashboardState state) {
     if (state.status == FuncionesDashboardStatus.error) {
-      return _rol() == Rol.administrador || _rol() == Rol.superadmin;
+      final rol = _rol();
+      return rol == Rol.administrador ||
+          rol == Rol.conserje ||
+          rol == Rol.superadmin;
     }
 
     return state.funciones.any((funcion) => funcion.puede('bloquear_dias'));

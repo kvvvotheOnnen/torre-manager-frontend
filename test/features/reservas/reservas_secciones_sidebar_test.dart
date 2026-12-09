@@ -25,19 +25,23 @@ void main() {
     );
   });
 
-  test('conserje solo ve solicitudes e historial', () {
+  test('conserje ve bloqueos e historial, pero no precios', () {
     final secciones = construirSeccionesInstalacionesExtra(
       activa: SeccionInstalacionesExtra.solicitudes,
       puedeGestionar: true,
       puedeConfigurarPrecio: false,
-      puedeBloquearDias: false,
+      puedeBloquearDias: true,
       onSeleccionar: (_) {},
     );
 
-    expect(
-      secciones.single.items.map((item) => item.label),
-      ['Solicitudes', 'Historial'],
-    );
+    final labels = secciones.single.items.map((item) => item.label).toList();
+    expect(labels, [
+      'Solicitudes',
+      'Historial',
+      'Bloqueos',
+      'Historial de bloqueos',
+    ]);
+    expect(labels, isNot(contains('Precios')));
   });
 
   test('sin permiso de gestión no se construye la sección', () {
