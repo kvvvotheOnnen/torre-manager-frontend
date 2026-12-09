@@ -279,6 +279,7 @@ class _MarketplaceCard extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     DonutChart(
                       size: 104,
@@ -305,7 +306,7 @@ class _MarketplaceCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            'publicaciones',
+                            'total',
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: p.inkMuted,
                             ),
@@ -314,21 +315,20 @@ class _MarketplaceCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.lg),
-                    Expanded(
-                      child: DonutLegend(
-                        segmentos: [
-                          DonutSegmento(
-                            etiqueta: 'Por aprobar',
-                            valor: pendientes.toDouble(),
-                            color: p.accent,
-                          ),
-                          DonutSegmento(
-                            etiqueta: 'Disponibles',
-                            valor: disponibles.toDouble(),
-                            color: p.success,
-                          ),
-                        ],
-                      ),
+                    DonutLegend(
+                      compacto: true,
+                      segmentos: [
+                        DonutSegmento(
+                          etiqueta: 'Por aprobar',
+                          valor: pendientes.toDouble(),
+                          color: p.accent,
+                        ),
+                        DonutSegmento(
+                          etiqueta: 'Disponibles',
+                          valor: disponibles.toDouble(),
+                          color: p.success,
+                        ),
+                      ],
                     ),
                   ],
                 ),

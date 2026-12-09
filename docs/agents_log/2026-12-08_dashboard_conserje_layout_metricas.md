@@ -48,6 +48,10 @@ vinculación, control de acceso y marketplace.
 
 - La métrica de marketplace se centra dentro de su tarjeta full-width usando
   `Center` + `ConstrainedBox`, para que no quede apegada al borde izquierdo.
+- La leyenda de marketplace ahora es compacta: el valor queda junto a su
+  etiqueta, sin empujarlo al extremo derecho.
+- El centro de la dona muestra el total con la etiqueta corta `total` para
+  evitar que el texto se superponga con el anillo.
 
 ## Pendientes
 

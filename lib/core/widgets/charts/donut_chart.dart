@@ -79,10 +79,12 @@ class DonutLegend extends StatelessWidget {
     super.key,
     required this.segmentos,
     this.mostrarValores = true,
+    this.compacto = false,
   });
 
   final List<DonutSegmento> segmentos;
   final bool mostrarValores;
+  final bool compacto;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +97,7 @@ class DonutLegend extends StatelessWidget {
       children: [
         for (final segmento in segmentos) ...[
           Row(
+            mainAxisSize: compacto ? MainAxisSize.min : MainAxisSize.max,
             children: [
               Container(
                 width: 9,
@@ -105,20 +108,35 @@ class DonutLegend extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  segmento.etiqueta,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: p.inkMuted),
+              if (compacto)
+                Flexible(
+                  child: Text(
+                    segmento.etiqueta,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.inkMuted,
+                    ),
+                  ),
+                )
+              else
+                Expanded(
+                  child: Text(
+                    segmento.etiqueta,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.inkMuted,
+                    ),
+                  ),
                 ),
-              ),
-              if (mostrarValores)
+              if (mostrarValores) ...[
+                if (compacto) const SizedBox(width: AppSpacing.sm),
                 Text(
                   _formatearNumero(segmento.valor),
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
