@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/reserva.dart';
@@ -91,6 +92,16 @@ class ReservaCard extends StatelessWidget {
                         icono: Icons.person_outline_rounded,
                         texto: reserva.solicitanteNombre,
                       ),
+                    if (reserva.monto != null && reserva.monto! > 0)
+                      _Dato(
+                        icono: Icons.payments_outlined,
+                        texto: formatearPrecio(reserva.monto!),
+                      ),
+                    if (reserva.estadoPagoEtiqueta != null)
+                      _Dato(
+                        icono: Icons.receipt_long_outlined,
+                        texto: reserva.estadoPagoEtiqueta!,
+                      ),
                   ],
                 ),
                 if (reserva.estado == EstadoReserva.rechazada &&
@@ -111,6 +122,15 @@ class ReservaCard extends StatelessWidget {
                     'Reserva cancelada por el residente.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: p.inkMuted,
+                    ),
+                  ),
+                ],
+                if (reserva.estado == EstadoReserva.expirada) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'El plazo de pago venció y el día fue liberado.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: p.danger,
                     ),
                   ),
                 ],

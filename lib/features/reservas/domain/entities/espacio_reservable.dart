@@ -9,6 +9,7 @@ class EspacioReservable extends Equatable {
     required this.nombre,
     required this.descripcion,
     required this.capacidad,
+    required this.precioReferencia,
     required this.requiereAprobacion,
     required this.diasAnticipacion,
     required this.imagen,
@@ -19,6 +20,7 @@ class EspacioReservable extends Equatable {
   final String nombre;
   final String? descripcion;
   final int capacidad;
+  final int precioReferencia;
   final bool requiereAprobacion;
   final int diasAnticipacion;
   final String? imagen;
@@ -30,6 +32,7 @@ class EspacioReservable extends Equatable {
     nombre,
     descripcion,
     capacidad,
+    precioReferencia,
     requiereAprobacion,
     diasAnticipacion,
     imagen,

@@ -8,6 +8,7 @@ const _quincho = EspacioReservable(
   nombre: 'Quincho',
   descripcion: 'Espacio común',
   capacidad: 25,
+  precioReferencia: 25000,
   requiereAprobacion: true,
   diasAnticipacion: 1,
   imagen: null,

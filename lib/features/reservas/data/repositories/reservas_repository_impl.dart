@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/api_exception.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/espacio_reservable.dart';
+import '../../domain/entities/pago_reserva_iniciado.dart';
 import '../../domain/entities/reserva.dart';
 import '../../domain/repositories/reservas_repository.dart';
 import '../datasources/reservas_remote_data_source.dart';
@@ -18,6 +19,22 @@ class ReservasRepositoryImpl implements ReservasRepositoryInterface {
       () async {
         final dtos = await _remoteDataSource.listarEspacios();
         return dtos.map((dto) => dto.toEntity()).toList(growable: false);
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, EspacioReservable>> actualizarPrecioReferencia({
+    required String espacioId,
+    required int precioReferencia,
+  }) {
+    return _ejecutar(
+      () async {
+        final dto = await _remoteDataSource.actualizarPrecioReferencia(
+          espacioId: espacioId,
+          precioReferencia: precioReferencia,
+        );
+        return dto.toEntity();
       },
     );
   }
@@ -107,9 +124,16 @@ class ReservasRepositoryImpl implements ReservasRepositoryInterface {
   }
 
   @override
-  Future<Either<Failure, Reserva>> aprobarReserva(String id) {
+  Future<Either<Failure, Reserva>> aprobarReserva(String id, {required int monto}) {
     return _ejecutar(
-      () async => (await _remoteDataSource.aprobar(id)).toEntity(),
+      () async => (await _remoteDataSource.aprobar(id, monto: monto)).toEntity(),
+    );
+  }
+
+  @override
+  Future<Either<Failure, PagoReservaIniciado>> iniciarPagoReserva(String id) {
+    return _ejecutar(
+      () async => (await _remoteDataSource.iniciarPago(id)).toEntity(),
     );
   }
 

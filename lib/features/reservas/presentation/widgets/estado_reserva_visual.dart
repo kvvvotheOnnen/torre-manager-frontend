@@ -12,6 +12,7 @@ Color colorEstadoReserva(BuildContext context, EstadoReserva estado) {
     EstadoReserva.aprobada => p.success,
     EstadoReserva.rechazada => p.danger,
     EstadoReserva.cancelada => p.inkMuted,
+    EstadoReserva.expirada => p.inkMuted,
   };
 }
 

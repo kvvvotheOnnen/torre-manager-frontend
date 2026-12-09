@@ -95,6 +95,8 @@ class AppConfig {
   static const String reservasEspaciosPath = '$reservasBasePath/espacios';
   static String reservasCalendarioPath(String espacioId) =>
       '$reservasEspaciosPath/${Uri.encodeComponent(espacioId)}/calendario';
+  static String reservaPrecioReferenciaPath(String espacioId) =>
+      '$reservasEspaciosPath/${Uri.encodeComponent(espacioId)}/precio-referencia';
   static const String reservasMisUnidadesPath =
       '$reservasBasePath/mis-unidades';
   static const String reservasMisReservasPath =
@@ -106,6 +108,8 @@ class AppConfig {
       '$reservasBasePath/${Uri.encodeComponent(id)}/rechazar';
   static String reservaCancelarPath(String id) =>
       '$reservasBasePath/${Uri.encodeComponent(id)}/cancelar';
+  static String reservaPagarPath(String id) =>
+      '$reservasBasePath/${Uri.encodeComponent(id)}/pagar';
   static const String controlAccesoBasePath = '/api/control-acceso';
   static const String controlAccesoMisVisitasPath =
       '$controlAccesoBasePath/mis-visitas';
