@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
@@ -161,9 +162,13 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                 TextFormField(
                   controller: _cantidad,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
                     labelText: 'Cantidad de personas',
-                    prefixIcon: Icon(Icons.groups_outlined),
+                    prefixIcon: const Icon(Icons.groups_outlined),
+                    helperText:
+                        'Máximo: ${widget.espacio.capacidad} personas.',
                   ),
                   validator: (valor) {
                     final cantidad = int.tryParse(valor?.trim() ?? '');
@@ -183,8 +188,7 @@ class _ReservaCrearFormState extends State<_ReservaCrearForm> {
                     left: AppSpacing.xs,
                   ),
                   child: Text(
-                    'La reserva cubre el día completo. Capacidad máxima: '
-                    '${widget.espacio.capacidad} personas.',
+                    'La reserva cubre el día completo.',
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: p.inkMuted),
                   ),
