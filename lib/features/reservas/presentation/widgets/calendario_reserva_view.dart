@@ -464,6 +464,8 @@ class _CeldaDia extends StatelessWidget {
                         ? 'Tu reserva'
                         : dato.estado == EstadoDia.pendiente
                         ? 'Pendiente'
+                        : dato.estado == EstadoDia.pasado
+                        ? 'Pasado'
                         : 'Ocupado',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

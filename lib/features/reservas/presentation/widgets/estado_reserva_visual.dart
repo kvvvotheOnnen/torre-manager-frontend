@@ -52,6 +52,7 @@ Color colorEstadoDia(BuildContext context, EstadoDia estado) {
     EstadoDia.pendiente => p.accent,
     EstadoDia.ocupado => p.danger,
     EstadoDia.propio => p.success,
+    EstadoDia.pasado => p.inkMuted,
   };
 }
 
@@ -61,6 +62,7 @@ IconData iconoEstadoDia(EstadoDia estado) {
     EstadoDia.pendiente => Icons.hourglass_top_rounded,
     EstadoDia.ocupado => Icons.block_rounded,
     EstadoDia.propio => Icons.check_circle_outline_rounded,
+    EstadoDia.pasado => Icons.event_busy_rounded,
   };
 }
 
