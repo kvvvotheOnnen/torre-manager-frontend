@@ -19,19 +19,22 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
 import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
+import '../../domain/entities/bloqueo_reserva.dart';
 import '../../domain/entities/espacio_reservable.dart';
 import '../../domain/entities/reserva.dart';
 import '../bloc/reservas_bloc.dart';
+import '../utils/fecha_reserva.dart';
 import '../widgets/aprobar_reserva_dialog.dart';
+import '../widgets/bloquear_dia_dialog.dart';
 import '../widgets/calendario_reserva_view.dart';
+import '../widgets/desbloquear_dia_dialog.dart';
 import '../widgets/mini_calendario_solicitudes.dart';
 import '../widgets/precio_referencia_dialog.dart';
 import '../widgets/rechazar_reserva_dialog.dart';
 import '../widgets/reserva_card.dart';
 import '../widgets/reserva_crear_dialog.dart';
 import '../widgets/reserva_detalle_dialog.dart';
-
-enum _SeccionGestion { solicitudes, historial, precios }
+import '../widgets/reservas_secciones_sidebar.dart';
 
 enum _FiltroHistorial { todas, aprobadas, rechazadas }
 
@@ -47,9 +50,10 @@ class _ReservasScreenState extends State<ReservasScreen>
   bool _esGestor = false;
   bool _puedeSolicitar = false;
   bool _puedeConfigurarPrecio = false;
+  bool _puedeBloquearDias = false;
   bool _capacidadesListas = false;
   String _firmaCapacidades = '';
-  _SeccionGestion _seccionGestion = _SeccionGestion.solicitudes;
+  SeccionInstalacionesExtra _seccionGestion = SeccionInstalacionesExtra.solicitudes;
   _FiltroHistorial _filtroHistorial = _FiltroHistorial.todas;
   DateTime _mesMiniCalendario = DateTime.now();
 
@@ -94,7 +98,8 @@ class _ReservasScreenState extends State<ReservasScreen>
     final gestor = _resolverGestor(state);
     final solicitar = _resolverPuedeSolicitar(state);
     final configurarPrecio = _resolverPuedeConfigurarPrecio(state);
-    final firma = '$gestor|$solicitar|$configurarPrecio';
+    final bloquearDias = _resolverPuedeBloquearDias(state);
+    final firma = '$gestor|$solicitar|$configurarPrecio|$bloquearDias';
 
     if (_capacidadesListas && firma == _firmaCapacidades) return;
 
@@ -102,6 +107,7 @@ class _ReservasScreenState extends State<ReservasScreen>
       _esGestor = gestor;
       _puedeSolicitar = solicitar;
       _puedeConfigurarPrecio = configurarPrecio;
+      _puedeBloquearDias = bloquearDias;
       _capacidadesListas = true;
       _firmaCapacidades = firma;
     });
@@ -133,6 +139,17 @@ class _ReservasScreenState extends State<ReservasScreen>
     }
 
     return state.funciones.any((funcion) => funcion.puede('configurar_precio'));
+  }
+
+  bool _resolverPuedeBloquearDias(FuncionesDashboardState state) {
+    if (state.status == FuncionesDashboardStatus.error) {
+      final rol = _rol();
+      return rol == Rol.administrador ||
+          rol == Rol.conserje ||
+          rol == Rol.superadmin;
+    }
+
+    return state.funciones.any((funcion) => funcion.puede('bloquear_dias'));
   }
 
   bool _resolverPuedeSolicitar(FuncionesDashboardState state) {
@@ -287,6 +304,7 @@ class _ReservasScreenState extends State<ReservasScreen>
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funcionesState = context.watch<FuncionesDashboardBloc>().state;
     final location = GoRouterState.of(context).matchedLocation;
+    final extras = _construirSeccionesGestion();
     final secciones = usuario == null
         ? const <AppNavSection>[]
         : seccionesNavegacionPorRol(
@@ -294,6 +312,7 @@ class _ReservasScreenState extends State<ReservasScreen>
             usuario: usuario,
             location: location,
             funciones: funcionesState.funciones,
+            extras: extras,
           );
 
     return LayoutBuilder(
@@ -357,6 +376,20 @@ class _ReservasScreenState extends State<ReservasScreen>
     );
   }
 
+  List<AppNavSection> _construirSeccionesGestion() {
+    return construirSeccionesInstalacionesExtra(
+      activa: _seccionGestion,
+      puedeGestionar: _esGestor,
+      puedeConfigurarPrecio: _puedeConfigurarPrecio,
+      puedeBloquearDias: _puedeBloquearDias,
+      onSeleccionar: (seccion) => _abrirSeccion(
+        context,
+        context.read<ReservasBloc>().state,
+        seccion,
+      ),
+    );
+  }
+
   Widget _contenido(BuildContext context) {
     if (!_capacidadesListas) {
       return const AppContent(
@@ -405,16 +438,10 @@ class _ReservasScreenState extends State<ReservasScreen>
                     ),
                   )
                 else ...[
-                  if (_esGestor && state.vista == ReservasVista.gestion) ...[
-                    MiniCalendarioSolicitudes(
-                      reservas: state.reservasGestion,
-                      mes: _mesMiniCalendario,
-                      onMesMovido: _moverMesMini,
-                    ),
+                  if (_puedeSolicitar) ...[
+                    _selectorVistas(context, state),
                     const SizedBox(height: AppSpacing.lg),
                   ],
-                  _selectorVistas(context, state),
-                  const SizedBox(height: AppSpacing.lg),
                   _cuerpoVista(context, state),
                 ],
               ],
@@ -426,67 +453,26 @@ class _ReservasScreenState extends State<ReservasScreen>
   }
 
   Widget _selectorVistas(BuildContext context, ReservasState state) {
-    final pendientes = state.reservasGestion
-        .where((reserva) => reserva.estado == EstadoReserva.pendiente)
-        .length;
-    final historial = state.reservasGestion
-        .where((reserva) => reserva.estado != EstadoReserva.pendiente)
-        .length;
-
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        if (_puedeSolicitar)
-          _BotonVista(
-            icono: Icons.calendar_month_outlined,
-            etiqueta: 'Reservar',
-            activo: state.vista == ReservasVista.espacios,
-            onPressed: () => context.read<ReservasBloc>().add(
-              const VistaReservasCambiada(ReservasVista.espacios),
-            ),
+        _BotonVista(
+          icono: Icons.calendar_month_outlined,
+          etiqueta: 'Reservar',
+          activo: state.vista == ReservasVista.espacios,
+          onPressed: () => context.read<ReservasBloc>().add(
+            const VistaReservasCambiada(ReservasVista.espacios),
           ),
-        if (_puedeSolicitar)
-          _BotonVista(
-            icono: Icons.event_note_outlined,
-            etiqueta: 'Mis reservas',
-            activo: state.vista == ReservasVista.misReservas,
-            onPressed: () => context.read<ReservasBloc>().add(
-              const VistaReservasCambiada(ReservasVista.misReservas),
-            ),
+        ),
+        _BotonVista(
+          icono: Icons.event_note_outlined,
+          etiqueta: 'Mis reservas',
+          activo: state.vista == ReservasVista.misReservas,
+          onPressed: () => context.read<ReservasBloc>().add(
+            const VistaReservasCambiada(ReservasVista.misReservas),
           ),
-        if (_esGestor) ...[
-          _BotonVista(
-            icono: Icons.pending_actions_outlined,
-            etiqueta: 'Solicitudes',
-            contador: pendientes,
-            activo:
-                state.vista == ReservasVista.gestion &&
-                _seccionGestion == _SeccionGestion.solicitudes,
-            onPressed: () =>
-                _abrirSeccion(context, state, _SeccionGestion.solicitudes),
-          ),
-          _BotonVista(
-            icono: Icons.history_rounded,
-            etiqueta: 'Historial',
-            contador: historial,
-            activo:
-                state.vista == ReservasVista.gestion &&
-                _seccionGestion == _SeccionGestion.historial,
-            onPressed: () =>
-                _abrirSeccion(context, state, _SeccionGestion.historial),
-          ),
-        ],
-        if (_puedeConfigurarPrecio)
-          _BotonVista(
-            icono: Icons.price_change_outlined,
-            etiqueta: 'Precios',
-            activo:
-                state.vista == ReservasVista.gestion &&
-                _seccionGestion == _SeccionGestion.precios,
-            onPressed: () =>
-                _abrirSeccion(context, state, _SeccionGestion.precios),
-          ),
+        ),
       ],
     );
   }
@@ -494,13 +480,28 @@ class _ReservasScreenState extends State<ReservasScreen>
   void _abrirSeccion(
     BuildContext context,
     ReservasState state,
-    _SeccionGestion seccion,
+    SeccionInstalacionesExtra seccion,
   ) {
     setState(() => _seccionGestion = seccion);
     if (state.vista != ReservasVista.gestion) {
       context.read<ReservasBloc>().add(
         const VistaReservasCambiada(ReservasVista.gestion),
       );
+    }
+
+    final bloc = context.read<ReservasBloc>();
+
+    if (seccion == SeccionInstalacionesExtra.bloqueos) {
+      final espacio = state.espacios.isEmpty ? null : state.espacios.first;
+      if (espacio != null &&
+          (state.calendario == null ||
+              state.calendario!.espacio.id != espacio.id)) {
+        bloc.add(EspacioReservaSeleccionado(espacio));
+      }
+    }
+
+    if (seccion == SeccionInstalacionesExtra.historialBloqueos) {
+      bloc.add(const BloqueosSolicitados());
     }
   }
 
@@ -511,8 +512,14 @@ class _ReservasScreenState extends State<ReservasScreen>
       case ReservasVista.misReservas:
         return _vistaMisReservas(context, state);
       case ReservasVista.gestion:
-        if (_seccionGestion == _SeccionGestion.precios) {
+        if (_seccionGestion == SeccionInstalacionesExtra.precios) {
           return _vistaPrecios(context, state);
+        }
+        if (_seccionGestion == SeccionInstalacionesExtra.bloqueos) {
+          return _vistaBloqueos(context, state);
+        }
+        if (_seccionGestion == SeccionInstalacionesExtra.historialBloqueos) {
+          return _vistaHistorialBloqueos(context, state);
         }
         return _vistaGestion(context, state);
     }
@@ -622,6 +629,131 @@ class _ReservasScreenState extends State<ReservasScreen>
     );
   }
 
+  Widget _vistaBloqueos(BuildContext context, ReservasState state) {
+    if (state.espacios.isEmpty) {
+      return const AppEmptyState(
+        icon: Icons.meeting_room_outlined,
+        title: 'Sin espacios reservables',
+        message: 'No hay instalaciones disponibles para bloquear.',
+      );
+    }
+
+    final calendario = state.calendario;
+    if (calendario == null) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          title: 'Bloqueo de días',
+          subtitle:
+              'Bloquea un día disponible o desbloquea uno bloqueado. El '
+              'residente no verá el motivo.',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        CalendarioReservaView(
+          calendario: calendario,
+          espacios: state.espacios,
+          anio: state.anio,
+          mes: state.mes,
+          cargando: state.cargandoCalendario,
+          puedeSolicitar: false,
+          modoBloqueo: true,
+          onMesMovido: (delta) =>
+              context.read<ReservasBloc>().add(MesReservaMovido(delta)),
+          onPeriodoCambiado: (anio, mes) => context.read<ReservasBloc>().add(
+            PeriodoReservaCambiado(anio: anio, mes: mes),
+          ),
+          onDiaDisponible: (_) {},
+          onDiaReservado: (dia) {
+            final reserva = dia.reserva;
+            if (reserva != null) _abrirDetalle(reserva);
+          },
+          onDiaBloquear: _bloquearDia,
+          onDiaDesbloquear: _desbloquearDia,
+          onEspacioCambiado: (espacio) => context.read<ReservasBloc>().add(
+            EspacioReservaSeleccionado(espacio),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _vistaHistorialBloqueos(BuildContext context, ReservasState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          title: 'Historial de bloqueos',
+          subtitle: 'Registro de días bloqueados y desbloqueados.',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (state.cargandoBloqueos && state.bloqueos.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (state.bloqueos.isEmpty)
+          const AppEmptyState(
+            icon: Icons.event_busy_outlined,
+            title: 'Sin bloqueos registrados',
+            message: 'Los bloqueos y desbloqueos aparecerán aquí.',
+          )
+        else
+          for (final bloqueo in state.bloqueos) ...[
+            _TarjetaBloqueo(
+              bloqueo: bloqueo,
+              procesando: state.procesandoBloqueoId != null,
+              onDesbloquear: () => _desbloquearBloqueo(bloqueo),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+      ],
+    );
+  }
+
+  Future<void> _bloquearDia(DateTime fecha) async {
+    final estado = context.read<ReservasBloc>().state;
+    final espacio = estado.calendario?.espacio;
+    if (espacio == null) return;
+
+    final motivo = await BloquearDiaDialog.mostrar(
+      context,
+      espacio: espacio,
+      fecha: fecha,
+    );
+    if (!mounted || motivo == null || motivo.trim().isEmpty) return;
+
+    context.read<ReservasBloc>().add(
+      BloqueoDiaSolicitado(
+        espacioId: espacio.id,
+        fecha: fecha,
+        motivo: motivo.trim(),
+      ),
+    );
+  }
+
+  Future<void> _desbloquearDia(DiaCalendario dia) async {
+    final bloqueo = dia.bloqueo;
+    if (bloqueo == null) return;
+    await _desbloquearBloqueo(bloqueo);
+  }
+
+  Future<void> _desbloquearBloqueo(BloqueoReserva bloqueo) async {
+    final confirmado = await DesbloquearDiaDialog.mostrar(
+      context,
+      bloqueo: bloqueo,
+    );
+    if (!mounted || !confirmado) return;
+
+    context.read<ReservasBloc>().add(DesbloqueoDiaSolicitado(bloqueo.id));
+  }
+
   Widget _vistaGestion(BuildContext context, ReservasState state) {
     final pendientes = state.reservasGestion
         .where((reserva) => reserva.estado == EstadoReserva.pendiente)
@@ -630,10 +762,16 @@ class _ReservasScreenState extends State<ReservasScreen>
         .where((reserva) => reserva.estado != EstadoReserva.pendiente)
         .toList(growable: false);
 
-    if (_seccionGestion == _SeccionGestion.solicitudes) {
+    if (_seccionGestion == SeccionInstalacionesExtra.solicitudes) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          MiniCalendarioSolicitudes(
+            reservas: state.reservasGestion,
+            mes: _mesMiniCalendario,
+            onMesMovido: _moverMesMini,
+          ),
+          const SizedBox(height: AppSpacing.lg),
           SectionHeader(
             title: 'Solicitudes pendientes',
             subtitle: '${pendientes.length} solicitud(es) por revisar',
@@ -781,20 +919,16 @@ class _BotonVista extends StatelessWidget {
     required this.etiqueta,
     required this.activo,
     required this.onPressed,
-    this.contador = 0,
   });
 
   final IconData icono;
   final String etiqueta;
   final bool activo;
   final VoidCallback onPressed;
-  final int contador;
 
   @override
   Widget build(BuildContext context) {
-    final iconoWidget = contador > 0
-        ? Badge.count(count: contador, child: Icon(icono, size: 18))
-        : Icon(icono, size: 18);
+    final iconoWidget = Icon(icono, size: 18);
 
     if (activo) {
       return FilledButton.tonalIcon(
@@ -890,6 +1024,146 @@ class _TarjetaPrecioEspacio extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TarjetaBloqueo extends StatelessWidget {
+  const _TarjetaBloqueo({
+    required this.bloqueo,
+    required this.procesando,
+    required this.onDesbloquear,
+  });
+
+  final BloqueoReserva bloqueo;
+  final bool procesando;
+  final VoidCallback onDesbloquear;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final color = bloqueo.activo ? p.accent : p.inkMuted;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: AppRadii.mdAll,
+                ),
+                child: Icon(Icons.event_busy_outlined, color: color),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${bloqueo.espacioNombre} · '
+                      '${fechaCortaReserva(bloqueo.fecha)}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      bloqueo.motivo,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: p.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: color.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  bloqueo.activo ? 'Bloqueado' : 'Desbloqueado',
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: color),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            children: [
+              _DatoBloqueo(
+                icono: Icons.person_outline_rounded,
+                texto: bloqueo.creadoPorNombre ?? 'Administrador',
+              ),
+              if (bloqueo.creadoEn != null)
+                _DatoBloqueo(
+                  icono: Icons.schedule_rounded,
+                  texto: fechaCortaHoraReserva(bloqueo.creadoEn!),
+                ),
+              if (!bloqueo.activo && bloqueo.desbloqueadoEn != null)
+                _DatoBloqueo(
+                  icono: Icons.lock_open_rounded,
+                  texto:
+                      'Desbloqueado ${fechaCortaHoraReserva(bloqueo.desbloqueadoEn!)}',
+                ),
+            ],
+          ),
+          if (bloqueo.activo) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: procesando ? null : onDesbloquear,
+                icon: const Icon(Icons.lock_open_rounded, size: 18),
+                label: const Text('Desbloquear'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DatoBloqueo extends StatelessWidget {
+  const _DatoBloqueo({required this.icono, required this.texto});
+
+  final IconData icono;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icono, size: 14, color: p.inkMuted),
+        const SizedBox(width: 4),
+        Text(
+          texto,
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: p.inkMuted),
+        ),
+      ],
     );
   }
 }

@@ -6,13 +6,17 @@ import 'package:fpdart/fpdart.dart';
 // ignore_for_file: prefer_initializing_formals
 
 import '../../../../core/errors/failures.dart';
+import '../../domain/entities/bloqueo_reserva.dart';
 import '../../domain/entities/espacio_reservable.dart';
 import '../../domain/entities/reserva.dart';
 import '../../domain/usecases/actualizar_precio_referencia_usecase.dart';
 import '../../domain/usecases/aprobar_reserva_usecase.dart';
+import '../../domain/usecases/bloquear_dia_reserva_usecase.dart';
 import '../../domain/usecases/cancelar_reserva_usecase.dart';
 import '../../domain/usecases/crear_reserva_usecase.dart';
+import '../../domain/usecases/desbloquear_dia_reserva_usecase.dart';
 import '../../domain/usecases/iniciar_pago_reserva_usecase.dart';
+import '../../domain/usecases/listar_bloqueos_reserva_usecase.dart';
 import '../../domain/usecases/listar_espacios_reservables_usecase.dart';
 import '../../domain/usecases/listar_mis_reservas_usecase.dart';
 import '../../domain/usecases/listar_reservas_gestion_usecase.dart';
@@ -124,6 +128,30 @@ final class ReservaCancelarSolicitada extends ReservasEvent {
   final String id;
 }
 
+final class BloqueosSolicitados extends ReservasEvent {
+  const BloqueosSolicitados({this.espacioId});
+
+  final String? espacioId;
+}
+
+final class BloqueoDiaSolicitado extends ReservasEvent {
+  const BloqueoDiaSolicitado({
+    required this.espacioId,
+    required this.fecha,
+    required this.motivo,
+  });
+
+  final String espacioId;
+  final DateTime fecha;
+  final String motivo;
+}
+
+final class DesbloqueoDiaSolicitado extends ReservasEvent {
+  const DesbloqueoDiaSolicitado(this.id);
+
+  final String id;
+}
+
 final class ReservasRefrescadas extends ReservasEvent {
   const ReservasRefrescadas();
 }
@@ -139,14 +167,17 @@ class ReservasState extends Equatable {
     this.espacios = const [],
     this.misReservas = const [],
     this.reservasGestion = const [],
+    this.bloqueos = const [],
     this.unidades = const [],
     this.terminos,
     this.calendario,
     this.anio = 0,
     this.mes = 0,
     this.cargandoCalendario = false,
+    this.cargandoBloqueos = false,
     this.creando = false,
     this.procesandoId,
+    this.procesandoBloqueoId,
     this.mensaje,
     this.redirectUrlPago,
     this.esGestor = false,
@@ -158,14 +189,17 @@ class ReservasState extends Equatable {
   final List<EspacioReservable> espacios;
   final List<Reserva> misReservas;
   final List<Reserva> reservasGestion;
+  final List<BloqueoReserva> bloqueos;
   final List<UnidadReservable> unidades;
   final TerminosReserva? terminos;
   final CalendarioEspacio? calendario;
   final int anio;
   final int mes;
   final bool cargandoCalendario;
+  final bool cargandoBloqueos;
   final bool creando;
   final String? procesandoId;
+  final String? procesandoBloqueoId;
   final String? mensaje;
   final String? redirectUrlPago;
   final bool esGestor;
@@ -185,15 +219,19 @@ class ReservasState extends Equatable {
     List<EspacioReservable>? espacios,
     List<Reserva>? misReservas,
     List<Reserva>? reservasGestion,
+    List<BloqueoReserva>? bloqueos,
     List<UnidadReservable>? unidades,
     TerminosReserva? terminos,
     CalendarioEspacio? calendario,
     int? anio,
     int? mes,
     bool? cargandoCalendario,
+    bool? cargandoBloqueos,
     bool? creando,
     String? procesandoId,
     bool limpiarProcesando = false,
+    String? procesandoBloqueoId,
+    bool limpiarProcesandoBloqueo = false,
     String? mensaje,
     bool limpiarMensaje = false,
     String? redirectUrlPago,
@@ -207,16 +245,21 @@ class ReservasState extends Equatable {
       espacios: espacios ?? this.espacios,
       misReservas: misReservas ?? this.misReservas,
       reservasGestion: reservasGestion ?? this.reservasGestion,
+      bloqueos: bloqueos ?? this.bloqueos,
       unidades: unidades ?? this.unidades,
       terminos: terminos ?? this.terminos,
       calendario: calendario ?? this.calendario,
       anio: anio ?? this.anio,
       mes: mes ?? this.mes,
       cargandoCalendario: cargandoCalendario ?? this.cargandoCalendario,
+      cargandoBloqueos: cargandoBloqueos ?? this.cargandoBloqueos,
       creando: creando ?? this.creando,
       procesandoId: limpiarProcesando
           ? null
           : (procesandoId ?? this.procesandoId),
+      procesandoBloqueoId: limpiarProcesandoBloqueo
+          ? null
+          : (procesandoBloqueoId ?? this.procesandoBloqueoId),
       mensaje: limpiarMensaje ? null : (mensaje ?? this.mensaje),
       redirectUrlPago: limpiarRedirect
           ? null
@@ -233,14 +276,17 @@ class ReservasState extends Equatable {
     espacios,
     misReservas,
     reservasGestion,
+    bloqueos,
     unidades,
     terminos,
     calendario,
     anio,
     mes,
     cargandoCalendario,
+    cargandoBloqueos,
     creando,
     procesandoId,
+    procesandoBloqueoId,
     mensaje,
     redirectUrlPago,
     esGestor,
@@ -262,6 +308,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     required CancelarReservaUseCase cancelar,
     required ActualizarPrecioReferenciaUseCase actualizarPrecio,
     required IniciarPagoReservaUseCase iniciarPago,
+    required ListarBloqueosReservaUseCase listarBloqueos,
+    required BloquearDiaReservaUseCase bloquearDia,
+    required DesbloquearDiaReservaUseCase desbloquearDia,
   }) : _listarEspacios = listarEspacios,
        _obtenerCalendario = obtenerCalendario,
        _listarUnidades = listarUnidades,
@@ -274,6 +323,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
        _cancelar = cancelar,
        _actualizarPrecio = actualizarPrecio,
        _iniciarPago = iniciarPago,
+       _listarBloqueos = listarBloqueos,
+       _bloquearDia = bloquearDia,
+       _desbloquearDia = desbloquearDia,
        super(const ReservasState()) {
     on<ReservasSolicitadas>(_cargar);
     on<VistaReservasCambiada>(_cambiarVista);
@@ -286,6 +338,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     on<ReservaCancelarSolicitada>(_cancelarReserva);
     on<ReservaPagoSolicitado>(_pagarReserva);
     on<ReservaPrecioReferenciaActualizado>(_actualizarPrecioReferencia);
+    on<BloqueosSolicitados>(_cargarBloqueos);
+    on<BloqueoDiaSolicitado>(_bloquearDiaReserva);
+    on<DesbloqueoDiaSolicitado>(_desbloquearDiaReserva);
     on<ReservaPagoRedirectConsumido>(
       (event, emit) => emit(state.copyWith(limpiarRedirect: true)),
     );
@@ -307,6 +362,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
   final CancelarReservaUseCase _cancelar;
   final ActualizarPrecioReferenciaUseCase _actualizarPrecio;
   final IniciarPagoReservaUseCase _iniciarPago;
+  final ListarBloqueosReservaUseCase _listarBloqueos;
+  final BloquearDiaReservaUseCase _bloquearDia;
+  final DesbloquearDiaReservaUseCase _desbloquearDia;
 
   Future<void> _cargar(
     ReservasSolicitadas event,
@@ -478,6 +536,105 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
 
     await _refrescarCalendarioActual(emit);
     if (state.esGestor) await _refrescarGestion(emit);
+  }
+
+  Future<void> _cargarBloqueos(
+    BloqueosSolicitados event,
+    Emitter<ReservasState> emit,
+  ) async {
+    emit(state.copyWith(cargandoBloqueos: true, limpiarMensaje: true));
+    final resultado = await _listarBloqueos(espacioId: event.espacioId);
+
+    resultado.fold(
+      (failure) => emit(
+        state.copyWith(cargandoBloqueos: false, mensaje: failure.message),
+      ),
+      (bloqueos) => emit(
+        state.copyWith(cargandoBloqueos: false, bloqueos: bloqueos),
+      ),
+    );
+  }
+
+  Future<void> _bloquearDiaReserva(
+    BloqueoDiaSolicitado event,
+    Emitter<ReservasState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        procesandoBloqueoId: event.fecha.toIso8601String(),
+        limpiarMensaje: true,
+      ),
+    );
+
+    final resultado = await _bloquearDia(
+      espacioId: event.espacioId,
+      fecha: event.fecha,
+      motivo: event.motivo,
+    );
+
+    final bloqueo = resultado.fold<BloqueoReserva?>((failure) {
+      emit(
+        state.copyWith(
+          limpiarProcesandoBloqueo: true,
+          mensaje: failure.message,
+        ),
+      );
+      return null;
+    }, (bloqueo) => bloqueo);
+
+    if (bloqueo == null) return;
+
+    emit(
+      state.copyWith(
+        limpiarProcesandoBloqueo: true,
+        mensaje: 'Día bloqueado.',
+      ),
+    );
+    await _refrescarCalendarioActual(emit);
+    await _recargarHistorialBloqueos(emit);
+  }
+
+  Future<void> _desbloquearDiaReserva(
+    DesbloqueoDiaSolicitado event,
+    Emitter<ReservasState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        procesandoBloqueoId: event.id,
+        limpiarMensaje: true,
+      ),
+    );
+
+    final resultado = await _desbloquearDia(event.id);
+
+    final bloqueo = resultado.fold<BloqueoReserva?>((failure) {
+      emit(
+        state.copyWith(
+          limpiarProcesandoBloqueo: true,
+          mensaje: failure.message,
+        ),
+      );
+      return null;
+    }, (bloqueo) => bloqueo);
+
+    if (bloqueo == null) return;
+
+    emit(
+      state.copyWith(
+        limpiarProcesandoBloqueo: true,
+        mensaje: 'Día desbloqueado.',
+      ),
+    );
+    await _refrescarCalendarioActual(emit);
+    await _recargarHistorialBloqueos(emit);
+  }
+
+  Future<void> _recargarHistorialBloqueos(Emitter<ReservasState> emit) async {
+    final resultado = await _listarBloqueos();
+    resultado.fold(
+      (_) {},
+      (bloqueos) => emit(state.copyWith(bloqueos: bloqueos)),
+    );
   }
 
   Future<void> _aprobarReserva(

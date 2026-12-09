@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/entities/bloqueo_reserva.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/entities/espacio_reservable.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/entities/estado_dia.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/entities/pago_reserva_iniciado.dart';
@@ -8,9 +9,12 @@ import 'package:torre_manager_frontend/features/reservas/domain/entities/reserva
 import 'package:torre_manager_frontend/features/reservas/domain/repositories/reservas_repository.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/actualizar_precio_referencia_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/aprobar_reserva_usecase.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/usecases/bloquear_dia_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/cancelar_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/crear_reserva_usecase.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/usecases/desbloquear_dia_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/iniciar_pago_reserva_usecase.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_bloqueos_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_espacios_reservables_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_mis_reservas_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_reservas_gestion_usecase.dart';
@@ -90,6 +94,7 @@ class _FakeReservasRepository implements ReservasRepositoryInterface {
   List<EspacioReservable> espacios = const [_quincho];
   List<Reserva> misReservasLista = [];
   List<Reserva> gestionLista = [];
+  List<BloqueoReserva> bloqueosLista = [];
   List<UnidadReservable> unidadesLista = const [
     UnidadReservable(id: 'unidad-1', identificador: 'Unidad 801'),
   ];
@@ -111,6 +116,8 @@ class _FakeReservasRepository implements ReservasRepositoryInterface {
   String? rechazadaId;
   String? motivoRechazo;
   String? canceladaId;
+  String? bloqueadaFecha;
+  String? desbloqueadaId;
 
   @override
   Future<Either<Failure, List<EspacioReservable>>> listarEspacios() async {
@@ -215,6 +222,53 @@ class _FakeReservasRepository implements ReservasRepositoryInterface {
     return Right(actualizado);
   }
 
+  BloqueoReserva _bloqueo({
+    String id = 'bloqueo-1',
+    DateTime? fecha,
+    bool activo = true,
+  }) {
+    return BloqueoReserva(
+      id: id,
+      espacioId: '1',
+      espacioNombre: 'Quincho',
+      fecha: fecha ?? DateTime(2026, 12, 20),
+      motivo: 'Mantenimiento',
+      activo: activo,
+      creadoPorNombre: 'Administrador',
+      creadoEn: DateTime(2026, 12, 10),
+      desbloqueadoPorNombre: activo ? null : 'Administrador',
+      desbloqueadoEn: activo ? null : DateTime(2026, 12, 11),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<BloqueoReserva>>> listarBloqueos({
+    String? espacioId,
+    bool? activo,
+  }) async {
+    return Right(bloqueosLista);
+  }
+
+  @override
+  Future<Either<Failure, BloqueoReserva>> bloquearDia({
+    required String espacioId,
+    required DateTime fecha,
+    required String motivo,
+  }) async {
+    bloqueadaFecha = fecha.toIso8601String();
+    final bloqueo = _bloqueo(fecha: fecha);
+    bloqueosLista = [bloqueo, ...bloqueosLista];
+    return Right(bloqueo);
+  }
+
+  @override
+  Future<Either<Failure, BloqueoReserva>> desbloquearDia(String id) async {
+    desbloqueadaId = id;
+    final bloqueo = _bloqueo(id: id, activo: false);
+    bloqueosLista = [bloqueo];
+    return Right(bloqueo);
+  }
+
   @override
   Future<Either<Failure, PagoReservaIniciado>> iniciarPagoReserva(
     String id,
@@ -303,6 +357,9 @@ ReservasBloc _crearBloc(_FakeReservasRepository repository) {
     cancelar: CancelarReservaUseCase(repository),
     actualizarPrecio: ActualizarPrecioReferenciaUseCase(repository),
     iniciarPago: IniciarPagoReservaUseCase(repository),
+    listarBloqueos: ListarBloqueosReservaUseCase(repository),
+    bloquearDia: BloquearDiaReservaUseCase(repository),
+    desbloquearDia: DesbloquearDiaReservaUseCase(repository),
   );
 }
 
@@ -504,6 +561,73 @@ void main() {
       estados.last.misReservas.map((reserva) => reserva.id).toList(),
       ['3', '2', '1'],
     );
+  });
+
+  test('carga el historial de bloqueos', () async {
+    repository.bloqueosLista = [
+      BloqueoReserva(
+        id: 'bloqueo-1',
+        espacioId: '1',
+        espacioNombre: 'Quincho',
+        fecha: DateTime(2026, 12, 20),
+        motivo: 'Mantenimiento',
+        activo: true,
+        creadoPorNombre: 'Administrador',
+        creadoEn: DateTime(2026, 12, 10),
+        desbloqueadoPorNombre: null,
+        desbloqueadoEn: null,
+      ),
+    ];
+
+    bloc.add(const BloqueosSolicitados());
+    await pumpEventQueue();
+
+    expect(estados.last.bloqueos, hasLength(1));
+    expect(estados.last.bloqueos.first.motivo, 'Mantenimiento');
+  });
+
+  test('bloquea un día y refresca el historial', () async {
+    bloc.add(const BloqueosSolicitados());
+    await pumpEventQueue();
+
+    bloc.add(
+      BloqueoDiaSolicitado(
+        espacioId: '1',
+        fecha: DateTime(2026, 12, 20),
+        motivo: 'Mantenimiento',
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(repository.bloqueadaFecha, DateTime(2026, 12, 20).toIso8601String());
+    expect(estados.last.mensaje, 'Día bloqueado.');
+    expect(estados.last.bloqueos, hasLength(1));
+  });
+
+  test('desbloquea un día y actualiza el historial', () async {
+    repository.bloqueosLista = [
+      BloqueoReserva(
+        id: 'bloqueo-1',
+        espacioId: '1',
+        espacioNombre: 'Quincho',
+        fecha: DateTime(2026, 12, 20),
+        motivo: 'Mantenimiento',
+        activo: true,
+        creadoPorNombre: 'Administrador',
+        creadoEn: DateTime(2026, 12, 10),
+        desbloqueadoPorNombre: null,
+        desbloqueadoEn: null,
+      ),
+    ];
+    bloc.add(const BloqueosSolicitados());
+    await pumpEventQueue();
+
+    bloc.add(const DesbloqueoDiaSolicitado('bloqueo-1'));
+    await pumpEventQueue();
+
+    expect(repository.desbloqueadaId, 'bloqueo-1');
+    expect(estados.last.mensaje, 'Día desbloqueado.');
+    expect(estados.last.bloqueos.first.activo, isFalse);
   });
 
   test('conserva el mensaje de error al fallar la carga', () async {

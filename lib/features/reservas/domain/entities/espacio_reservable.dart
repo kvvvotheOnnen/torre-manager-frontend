@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'bloqueo_reserva.dart';
 import 'reserva.dart';
 import 'estado_dia.dart';
 
@@ -46,17 +47,19 @@ class DiaCalendario extends Equatable {
     required this.estado,
     required this.esPropia,
     required this.reserva,
+    this.bloqueo,
   });
 
   final DateTime fecha;
   final EstadoDia estado;
   final bool esPropia;
   final Reserva? reserva;
+  final BloqueoReserva? bloqueo;
 
   bool get disponible => estado == EstadoDia.disponible;
 
   @override
-  List<Object?> get props => [fecha, estado, esPropia, reserva];
+  List<Object?> get props => [fecha, estado, esPropia, reserva, bloqueo];
 }
 
 class CalendarioEspacio extends Equatable {
