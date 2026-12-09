@@ -9,7 +9,7 @@ class AprobarReservaUseCase {
 
   final ReservasRepositoryInterface _repository;
 
-  Future<Either<Failure, Reserva>> call(String id) {
-    return _repository.aprobarReserva(id);
+  Future<Either<Failure, Reserva>> call(String id, {required int monto}) {
+    return _repository.aprobarReserva(id, monto: monto);
   }
 }

@@ -22,6 +22,7 @@ class PagoResultadoScreen extends StatelessWidget {
     final estado = params['estado'] ?? 'error';
     final monto = int.tryParse(params['monto'] ?? '') ?? 0;
     final pagoId = params['pago_id'];
+    final esReserva = params['origen'] == 'reserva';
     final auth = context.watch<AuthBloc>().state;
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final aprobado = estado == 'aprobado';
@@ -42,12 +43,16 @@ class PagoResultadoScreen extends StatelessWidget {
         ? 'Pago cancelado'
         : 'No pudimos confirmar el pago';
     final mensaje = aprobado
-        ? 'El pago fue confirmado correctamente. Tu boleta ya aparece como pagada.'
+        ? esReserva
+              ? 'El pago fue confirmado correctamente. Tu reserva quedó concretada.'
+              : 'El pago fue confirmado correctamente. Tu boleta ya aparece como pagada.'
         : rechazado
-        ? 'El pago no fue autorizado. No se generó ningún cobro ni consecuencia adicional.'
+        ? esReserva
+              ? 'El pago no fue autorizado. Puedes reintentar mientras el plazo de la reserva siga vigente.'
+              : 'El pago no fue autorizado. No se generó ningún cobro ni consecuencia adicional.'
         : cancelado
         ? 'El pago fue cancelado antes de finalizar.'
-        : 'No se pudo obtener el resultado del pago. Revisa tu estado de cuenta.';
+        : 'No se pudo obtener el resultado del pago. Revisa el estado de tu reserva.';
 
     return Scaffold(
       body: AppBackground(
@@ -121,11 +126,13 @@ class PagoResultadoScreen extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
-                          onPressed: () => _volver(context, usuario),
+                          onPressed: () => _volver(context, usuario, esReserva),
                           icon: const Icon(Icons.arrow_forward_rounded),
                           label: Text(
                             usuario == null
                                 ? 'Iniciar sesión'
+                                : esReserva
+                                ? 'Ir a mis reservas'
                                 : 'Ir a gastos comunes',
                           ),
                         ),
@@ -141,9 +148,14 @@ class PagoResultadoScreen extends StatelessWidget {
     );
   }
 
-  void _volver(BuildContext context, Usuario? usuario) {
+  void _volver(BuildContext context, Usuario? usuario, bool esReserva) {
     if (usuario == null) {
       context.go(AppRoutes.login);
+      return;
+    }
+
+    if (esReserva) {
+      context.go(AppRoutes.reservas);
       return;
     }
 

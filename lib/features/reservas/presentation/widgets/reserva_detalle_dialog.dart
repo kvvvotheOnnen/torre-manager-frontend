@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/reserva.dart';
 import '../utils/fecha_reserva.dart';
 import 'estado_reserva_visual.dart';
 
-enum AccionReservaDetalle { aprobar, rechazar, cancelar }
+enum AccionReservaDetalle { aprobar, rechazar, cancelar, pagar }
 
 class ReservaDetalleDialog {
   const ReservaDetalleDialog._();
@@ -43,7 +44,7 @@ class _ReservaDetalle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final color = colorEstadoReserva(context, reserva.estado);
+    final color = colorEstadoReservaDe(context, reserva);
     final puedeAprobar =
         esGestor && reserva.estado == EstadoReserva.pendiente && !procesando;
 
@@ -91,7 +92,7 @@ class _ReservaDetalle extends StatelessWidget {
                     ),
                   ),
                   StatusPill(
-                    label: reserva.estadoEtiqueta,
+                    label: etiquetaEstadoReserva(reserva),
                     color: color,
                     compact: true,
                   ),
@@ -127,6 +128,28 @@ class _ReservaDetalle extends StatelessWidget {
                 etiqueta: 'Motivo',
                 valor: reserva.motivo,
               ),
+              if (reserva.monto != null)
+                _FilaDetalle(
+                  icono: Icons.payments_outlined,
+                  etiqueta: 'Monto',
+                  valor: reserva.monto! > 0
+                      ? formatearPrecio(reserva.monto!)
+                      : 'Sin cobro',
+                ),
+              if (reserva.estadoPagoEtiqueta != null)
+                _FilaDetalle(
+                  icono: Icons.receipt_long_outlined,
+                  etiqueta: 'Pago',
+                  valor: reserva.estadoPagoEtiqueta!,
+                  color: reserva.puedePagar ? p.danger : null,
+                ),
+              if (reserva.pagoExpiraEn != null && reserva.puedePagar)
+                _FilaDetalle(
+                  icono: Icons.timer_outlined,
+                  etiqueta: 'Pagar antes de',
+                  valor: fechaCortaHoraReserva(reserva.pagoExpiraEn!),
+                  color: p.danger,
+                ),
               if (reserva.estado == EstadoReserva.rechazada &&
                   reserva.motivoRechazo != null)
                 _FilaDetalle(
@@ -159,6 +182,16 @@ class _ReservaDetalle extends StatelessWidget {
                         : () => Navigator.of(context).pop(),
                     child: const Text('Cerrar'),
                   ),
+                  if (reserva.puedePagar)
+                    FilledButton.icon(
+                      onPressed: procesando
+                          ? null
+                          : () => Navigator.of(
+                              context,
+                            ).pop(AccionReservaDetalle.pagar),
+                      icon: const Icon(Icons.payment_rounded),
+                      label: const Text('Pagar reserva'),
+                    ),
                   if (reserva.puedeCancelar)
                     OutlinedButton.icon(
                       onPressed: procesando

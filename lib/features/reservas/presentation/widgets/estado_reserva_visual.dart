@@ -12,7 +12,37 @@ Color colorEstadoReserva(BuildContext context, EstadoReserva estado) {
     EstadoReserva.aprobada => p.success,
     EstadoReserva.rechazada => p.danger,
     EstadoReserva.cancelada => p.inkMuted,
+    EstadoReserva.expirada => p.inkMuted,
   };
+}
+
+String etiquetaEstadoReserva(Reserva reserva) {
+  if (reserva.estado != EstadoReserva.aprobada) {
+    return reserva.estadoEtiqueta;
+  }
+
+  return switch (reserva.estadoPago) {
+    EstadoPagoReserva.pendiente || EstadoPagoReserva.rechazado =>
+      'Aprobada con pago pendiente',
+    EstadoPagoReserva.aprobado => 'Pagada',
+    EstadoPagoReserva.expirado || null => reserva.estadoEtiqueta,
+  };
+}
+
+Color colorEstadoReservaDe(BuildContext context, Reserva reserva) {
+  if (reserva.estado == EstadoReserva.aprobada) {
+    return switch (reserva.estadoPago) {
+      EstadoPagoReserva.pendiente || EstadoPagoReserva.rechazado =>
+        context.palette.accent,
+      EstadoPagoReserva.aprobado => context.palette.success,
+      EstadoPagoReserva.expirado || null => colorEstadoReserva(
+        context,
+        reserva.estado,
+      ),
+    };
+  }
+
+  return colorEstadoReserva(context, reserva.estado);
 }
 
 Color colorEstadoDia(BuildContext context, EstadoDia estado) {

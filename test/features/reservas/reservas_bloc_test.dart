@@ -3,11 +3,14 @@ import 'package:fpdart/fpdart.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/entities/espacio_reservable.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/entities/estado_dia.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/entities/pago_reserva_iniciado.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/entities/reserva.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/repositories/reservas_repository.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/usecases/actualizar_precio_referencia_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/aprobar_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/cancelar_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/crear_reserva_usecase.dart';
+import 'package:torre_manager_frontend/features/reservas/domain/usecases/iniciar_pago_reserva_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_espacios_reservables_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_mis_reservas_usecase.dart';
 import 'package:torre_manager_frontend/features/reservas/domain/usecases/listar_reservas_gestion_usecase.dart';
@@ -22,6 +25,7 @@ const _quincho = EspacioReservable(
   nombre: 'Quincho',
   descripcion: 'Quincho del edificio.',
   capacidad: 25,
+  precioReferencia: 25000,
   requiereAprobacion: true,
   diasAnticipacion: 30,
   imagen: null,
@@ -33,6 +37,7 @@ const _piscina = EspacioReservable(
   nombre: 'Piscina',
   descripcion: 'Piscina del condominio.',
   capacidad: 30,
+  precioReferencia: 0,
   requiereAprobacion: true,
   diasAnticipacion: 15,
   imagen: null,
@@ -46,6 +51,9 @@ Reserva _reserva({
   bool esPropia = true,
   bool puedeCancelar = true,
   String? motivoRechazo,
+  DateTime? creadoEn,
+  EstadoPagoReserva? estadoPago,
+  bool puedePagar = false,
 }) {
   return Reserva(
     id: id,
@@ -62,12 +70,19 @@ Reserva _reserva({
     nombreResponsable: 'Ana Pérez',
     estado: estado,
     estadoEtiqueta: estado.etiqueta,
+    monto: null,
+    estadoPago: estadoPago,
+    estadoPagoEtiqueta: estadoPago?.etiqueta,
+    pagoExpiraEn: null,
+    pagadoEn: null,
+    precioReferencia: null,
     motivoRechazo: motivoRechazo,
     decididoPorNombre: null,
     decididoEn: null,
-    creadoEn: null,
+    creadoEn: creadoEn,
     esPropia: esPropia,
     puedeCancelar: puedeCancelar,
+    puedePagar: puedePagar,
   );
 }
 
@@ -92,6 +107,7 @@ class _FakeReservasRepository implements ReservasRepositoryInterface {
   int calendarioLlamadas = 0;
   int crearLlamadas = 0;
   String? aprobadaId;
+  int? aprobadaMonto;
   String? rechazadaId;
   String? motivoRechazo;
   String? canceladaId;
@@ -177,8 +193,48 @@ class _FakeReservasRepository implements ReservasRepositoryInterface {
   }
 
   @override
-  Future<Either<Failure, Reserva>> aprobarReserva(String id) async {
+  Future<Either<Failure, EspacioReservable>> actualizarPrecioReferencia({
+    required String espacioId,
+    required int precioReferencia,
+  }) async {
+    final actual = espacios.firstWhere((item) => item.id == espacioId);
+    final actualizado = EspacioReservable(
+      id: actual.id,
+      nombre: actual.nombre,
+      descripcion: actual.descripcion,
+      capacidad: actual.capacidad,
+      precioReferencia: precioReferencia,
+      requiereAprobacion: actual.requiereAprobacion,
+      diasAnticipacion: actual.diasAnticipacion,
+      imagen: actual.imagen,
+      atributos: actual.atributos,
+    );
+    espacios = espacios
+        .map((item) => item.id == espacioId ? actualizado : item)
+        .toList();
+    return Right(actualizado);
+  }
+
+  @override
+  Future<Either<Failure, PagoReservaIniciado>> iniciarPagoReserva(
+    String id,
+  ) async {
+    return const Right(
+      PagoReservaIniciado(
+        pagoId: 'pago-1',
+        redirectUrl: 'https://webpay.test/pagar',
+        monto: 30000,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Reserva>> aprobarReserva(
+    String id, {
+    required int monto,
+  }) async {
     aprobadaId = id;
+    aprobadaMonto = monto;
     final actual = gestionLista.firstWhere((reserva) => reserva.id == id);
     final aprobada = _reserva(
       id: actual.id,
@@ -245,6 +301,8 @@ ReservasBloc _crearBloc(_FakeReservasRepository repository) {
     aprobar: AprobarReservaUseCase(repository),
     rechazar: RechazarReservaUseCase(repository),
     cancelar: CancelarReservaUseCase(repository),
+    actualizarPrecio: ActualizarPrecioReferenciaUseCase(repository),
+    iniciarPago: IniciarPagoReservaUseCase(repository),
   );
 }
 
@@ -347,7 +405,7 @@ void main() {
     bloc.add(const ReservasSolicitadas(esGestor: true, puedeSolicitar: false));
     await pumpEventQueue();
 
-    bloc.add(const ReservaAprobarSolicitada('1'));
+    bloc.add(const ReservaAprobarSolicitada(id: '1', monto: 30000));
     await pumpEventQueue();
 
     expect(repository.aprobadaId, '1');
@@ -391,6 +449,61 @@ void main() {
     expect(repository.canceladaId, '1');
     expect(estados.last.mensaje, 'Reserva cancelada.');
     expect(estados.last.misReservas.first.estado, EstadoReserva.cancelada);
+  });
+
+  test('aprueba con el monto indicado por el administrador', () async {
+    repository.gestionLista = [_reserva()];
+    bloc.add(const ReservasSolicitadas(esGestor: true, puedeSolicitar: false));
+    await pumpEventQueue();
+
+    bloc.add(const ReservaAprobarSolicitada(id: '1', monto: 30000));
+    await pumpEventQueue();
+
+    expect(repository.aprobadaMonto, 30000);
+  });
+
+  test('inicia el pago de una reserva y expone la URL de Webpay', () async {
+    repository.misReservasLista = [_reserva(estado: EstadoReserva.aprobada)];
+    bloc.add(const ReservasSolicitadas(esGestor: false, puedeSolicitar: true));
+    await pumpEventQueue();
+
+    bloc.add(const ReservaPagoSolicitado('1'));
+    await pumpEventQueue();
+
+    expect(estados.last.redirectUrlPago, 'https://webpay.test/pagar');
+    expect(estados.last.procesandoId, isNull);
+  });
+
+  test('actualiza el precio de referencia del espacio', () async {
+    bloc.add(const ReservasSolicitadas(esGestor: true, puedeSolicitar: false));
+    await pumpEventQueue();
+
+    bloc.add(
+      const ReservaPrecioReferenciaActualizado(
+        espacioId: '1',
+        precioReferencia: 30000,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(estados.last.espacios.first.precioReferencia, 30000);
+    expect(estados.last.mensaje, 'Precio de referencia actualizado.');
+  });
+
+  test('ordena mis reservas por creación más reciente', () async {
+    repository.misReservasLista = [
+      _reserva(id: '1', creadoEn: DateTime(2026, 12, 1)),
+      _reserva(id: '3', creadoEn: DateTime(2026, 12, 3)),
+      _reserva(id: '2', creadoEn: DateTime(2026, 12, 2)),
+    ];
+
+    bloc.add(const ReservasSolicitadas(esGestor: false, puedeSolicitar: true));
+    await pumpEventQueue();
+
+    expect(
+      estados.last.misReservas.map((reserva) => reserva.id).toList(),
+      ['3', '2', '1'],
+    );
   });
 
   test('conserva el mensaje de error al fallar la carga', () async {

@@ -8,9 +8,11 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/espacio_reservable.dart';
 import '../../domain/entities/reserva.dart';
+import '../../domain/usecases/actualizar_precio_referencia_usecase.dart';
 import '../../domain/usecases/aprobar_reserva_usecase.dart';
 import '../../domain/usecases/cancelar_reserva_usecase.dart';
 import '../../domain/usecases/crear_reserva_usecase.dart';
+import '../../domain/usecases/iniciar_pago_reserva_usecase.dart';
 import '../../domain/usecases/listar_espacios_reservables_usecase.dart';
 import '../../domain/usecases/listar_mis_reservas_usecase.dart';
 import '../../domain/usecases/listar_reservas_gestion_usecase.dart';
@@ -83,9 +85,30 @@ final class ReservaCreadaSolicitada extends ReservasEvent {
 }
 
 final class ReservaAprobarSolicitada extends ReservasEvent {
-  const ReservaAprobarSolicitada(this.id);
+  const ReservaAprobarSolicitada({required this.id, required this.monto});
 
   final String id;
+  final int monto;
+}
+
+final class ReservaPagoSolicitado extends ReservasEvent {
+  const ReservaPagoSolicitado(this.id);
+
+  final String id;
+}
+
+final class ReservaPagoRedirectConsumido extends ReservasEvent {
+  const ReservaPagoRedirectConsumido();
+}
+
+final class ReservaPrecioReferenciaActualizado extends ReservasEvent {
+  const ReservaPrecioReferenciaActualizado({
+    required this.espacioId,
+    required this.precioReferencia,
+  });
+
+  final String espacioId;
+  final int precioReferencia;
 }
 
 final class ReservaRechazarSolicitada extends ReservasEvent {
@@ -125,6 +148,7 @@ class ReservasState extends Equatable {
     this.creando = false,
     this.procesandoId,
     this.mensaje,
+    this.redirectUrlPago,
     this.esGestor = false,
     this.puedeSolicitar = false,
   });
@@ -143,6 +167,7 @@ class ReservasState extends Equatable {
   final bool creando;
   final String? procesandoId;
   final String? mensaje;
+  final String? redirectUrlPago;
   final bool esGestor;
   final bool puedeSolicitar;
 
@@ -171,6 +196,8 @@ class ReservasState extends Equatable {
     bool limpiarProcesando = false,
     String? mensaje,
     bool limpiarMensaje = false,
+    String? redirectUrlPago,
+    bool limpiarRedirect = false,
     bool? esGestor,
     bool? puedeSolicitar,
   }) {
@@ -191,6 +218,9 @@ class ReservasState extends Equatable {
           ? null
           : (procesandoId ?? this.procesandoId),
       mensaje: limpiarMensaje ? null : (mensaje ?? this.mensaje),
+      redirectUrlPago: limpiarRedirect
+          ? null
+          : (redirectUrlPago ?? this.redirectUrlPago),
       esGestor: esGestor ?? this.esGestor,
       puedeSolicitar: puedeSolicitar ?? this.puedeSolicitar,
     );
@@ -212,6 +242,7 @@ class ReservasState extends Equatable {
     creando,
     procesandoId,
     mensaje,
+    redirectUrlPago,
     esGestor,
     puedeSolicitar,
   ];
@@ -229,6 +260,8 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     required AprobarReservaUseCase aprobar,
     required RechazarReservaUseCase rechazar,
     required CancelarReservaUseCase cancelar,
+    required ActualizarPrecioReferenciaUseCase actualizarPrecio,
+    required IniciarPagoReservaUseCase iniciarPago,
   }) : _listarEspacios = listarEspacios,
        _obtenerCalendario = obtenerCalendario,
        _listarUnidades = listarUnidades,
@@ -239,6 +272,8 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
        _aprobar = aprobar,
        _rechazar = rechazar,
        _cancelar = cancelar,
+       _actualizarPrecio = actualizarPrecio,
+       _iniciarPago = iniciarPago,
        super(const ReservasState()) {
     on<ReservasSolicitadas>(_cargar);
     on<VistaReservasCambiada>(_cambiarVista);
@@ -249,6 +284,11 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     on<ReservaAprobarSolicitada>(_aprobarReserva);
     on<ReservaRechazarSolicitada>(_rechazarReserva);
     on<ReservaCancelarSolicitada>(_cancelarReserva);
+    on<ReservaPagoSolicitado>(_pagarReserva);
+    on<ReservaPrecioReferenciaActualizado>(_actualizarPrecioReferencia);
+    on<ReservaPagoRedirectConsumido>(
+      (event, emit) => emit(state.copyWith(limpiarRedirect: true)),
+    );
     on<ReservasRefrescadas>(_refrescar);
     on<MensajeReservasConsumido>(
       (event, emit) => emit(state.copyWith(limpiarMensaje: true)),
@@ -265,6 +305,8 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
   final AprobarReservaUseCase _aprobar;
   final RechazarReservaUseCase _rechazar;
   final CancelarReservaUseCase _cancelar;
+  final ActualizarPrecioReferenciaUseCase _actualizarPrecio;
+  final IniciarPagoReservaUseCase _iniciarPago;
 
   Future<void> _cargar(
     ReservasSolicitadas event,
@@ -295,7 +337,7 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       emit(state.copyWith(espacios: resultado));
     });
     misReservas?.fold((failure) => error ??= failure.message, (resultado) {
-      emit(state.copyWith(misReservas: resultado));
+      emit(state.copyWith(misReservas: _ordenarMisReservas(resultado)));
     });
     unidades?.fold((failure) => error ??= failure.message, (resultado) {
       emit(state.copyWith(unidades: resultado));
@@ -424,10 +466,10 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     emit(
       state.copyWith(
         creando: false,
-        misReservas: [
+        misReservas: _ordenarMisReservas([
           reserva,
           ...state.misReservas.where((r) => r.id != reserva.id),
-        ],
+        ]),
         mensaje: reserva.estado == EstadoReserva.pendiente
             ? 'Solicitud de reserva enviada.'
             : 'Reserva confirmada.',
@@ -443,8 +485,49 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     Emitter<ReservasState> emit,
   ) async {
     emit(state.copyWith(procesandoId: event.id, limpiarMensaje: true));
-    final resultado = await _aprobar(event.id);
+    final resultado = await _aprobar(event.id, monto: event.monto);
     _aplicarCambioGestion(emit, resultado, 'Reserva aprobada.');
+  }
+
+  Future<void> _pagarReserva(
+    ReservaPagoSolicitado event,
+    Emitter<ReservasState> emit,
+  ) async {
+    emit(state.copyWith(procesandoId: event.id, limpiarMensaje: true));
+    final resultado = await _iniciarPago(event.id);
+    resultado.fold(
+      (failure) => emit(
+        state.copyWith(limpiarProcesando: true, mensaje: failure.message),
+      ),
+      (pago) => emit(
+        state.copyWith(
+          limpiarProcesando: true,
+          redirectUrlPago: pago.redirectUrl,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _actualizarPrecioReferencia(
+    ReservaPrecioReferenciaActualizado event,
+    Emitter<ReservasState> emit,
+  ) async {
+    emit(state.copyWith(limpiarMensaje: true));
+    final resultado = await _actualizarPrecio(
+      espacioId: event.espacioId,
+      precioReferencia: event.precioReferencia,
+    );
+    resultado.fold(
+      (failure) => emit(state.copyWith(mensaje: failure.message)),
+      (espacio) => emit(
+        state.copyWith(
+          espacios: state.espacios
+              .map((item) => item.id == espacio.id ? espacio : item)
+              .toList(growable: false),
+          mensaje: 'Precio de referencia actualizado.',
+        ),
+      ),
+    );
   }
 
   Future<void> _rechazarReserva(
@@ -472,7 +555,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
 
     emit(
       state.copyWith(
-        misReservas: _reemplazar(state.misReservas, reserva),
+        misReservas: _ordenarMisReservas(
+          _reemplazar(state.misReservas, reserva),
+        ),
         reservasGestion: _reemplazar(state.reservasGestion, reserva),
         limpiarProcesando: true,
         mensaje: 'Reserva cancelada.',
@@ -496,7 +581,9 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
     emit(
       state.copyWith(
         reservasGestion: _reemplazar(state.reservasGestion, reserva),
-        misReservas: _reemplazar(state.misReservas, reserva),
+        misReservas: _ordenarMisReservas(
+          _reemplazar(state.misReservas, reserva),
+        ),
         limpiarProcesando: true,
         mensaje: mensaje,
       ),
@@ -520,7 +607,7 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       emit(state.copyWith(espacios: resultado));
     });
     misReservas?.fold((failure) => error ??= failure.message, (resultado) {
-      emit(state.copyWith(misReservas: resultado));
+      emit(state.copyWith(misReservas: _ordenarMisReservas(resultado)));
     });
     gestion?.fold((failure) => error ??= failure.message, (resultado) {
       emit(state.copyWith(reservasGestion: resultado));
@@ -571,6 +658,25 @@ class ReservasBloc extends Bloc<ReservasEvent, ReservasState> {
       (_) {},
       (reservas) => emit(state.copyWith(reservasGestion: reservas)),
     );
+  }
+
+  List<Reserva> _ordenarMisReservas(List<Reserva> reservas) {
+    final ordenadas = [...reservas];
+    ordenadas.sort((a, b) {
+      final fechaA = a.creadoEn;
+      final fechaB = b.creadoEn;
+
+      if (fechaA != null && fechaB != null && fechaA != fechaB) {
+        return fechaB.compareTo(fechaA);
+      }
+      if (fechaA != null && fechaB == null) return -1;
+      if (fechaA == null && fechaB != null) return 1;
+
+      final idA = int.tryParse(a.id) ?? 0;
+      final idB = int.tryParse(b.id) ?? 0;
+      return idB.compareTo(idA);
+    });
+    return ordenadas;
   }
 
   List<Reserva> _reemplazar(List<Reserva> reservas, Reserva actualizada) {
