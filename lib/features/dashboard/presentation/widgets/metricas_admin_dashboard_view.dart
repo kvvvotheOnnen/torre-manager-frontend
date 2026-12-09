@@ -14,6 +14,7 @@ import '../../../../core/widgets/glass_card.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../domain/entities/metricas_operativas_dashboard.dart';
 import '../bloc/metricas_dashboard_bloc.dart';
+import 'metricas_cards.dart';
 
 class MetricasAdminDashboardView extends StatelessWidget {
   const MetricasAdminDashboardView({super.key});
@@ -116,7 +117,7 @@ class _LayoutApilado extends StatelessWidget {
         if (metricas.unidades != null) ...[
           SizedBox(
             height: 190,
-            child: _TarjetaUnidades(metricas: metricas.unidades!),
+            child: MetricasUnidadesCard(metricas: metricas.unidades!),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -128,7 +129,10 @@ class _LayoutApilado extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         if (_tienePendientes(metricas)) ...[
-          SizedBox(height: 250, child: _TarjetaPendientes(metricas: metricas)),
+          SizedBox(
+            height: 250,
+            child: MetricasPendientesCard(metricas: metricas),
+          ),
           const SizedBox(height: AppSpacing.md),
         ],
       ],
@@ -145,7 +149,7 @@ class _LayoutBento extends StatelessWidget {
   Widget build(BuildContext context) {
     final laterales = <Widget>[
       if (metricas.unidades != null)
-        _TarjetaUnidades(metricas: metricas.unidades!),
+        MetricasUnidadesCard(metricas: metricas.unidades!),
       if (metricas.votaciones != null)
         _TarjetaVotaciones(metricas: metricas.votaciones!),
     ];
@@ -179,7 +183,10 @@ class _LayoutBento extends StatelessWidget {
           _ColumnaLateral(tarjetas: laterales),
         if (_tienePendientes(metricas)) ...[
           const SizedBox(height: AppSpacing.md),
-          SizedBox(height: 250, child: _TarjetaPendientes(metricas: metricas)),
+          SizedBox(
+            height: 250,
+            child: MetricasPendientesCard(metricas: metricas),
+          ),
         ],
       ],
     );
@@ -340,94 +347,6 @@ class _TarjetaGastosComunes extends StatelessWidget {
   }
 }
 
-class _TarjetaUnidades extends StatelessWidget {
-  const _TarjetaUnidades({required this.metricas});
-
-  final MetricasUnidadesDashboard metricas;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    final total = metricas.total;
-
-    return GlassCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(
-            title: 'Unidades y residentes',
-            subtitle: 'Vínculos activos',
-            trailing: IconButton(
-              tooltip: 'Gestionar residentes',
-              onPressed: () => context.push(AppRoutes.solicitudesResidente),
-              icon: const Icon(Icons.people_outline_rounded, size: 20),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Expanded(
-            child: Row(
-              children: [
-                DonutChart(
-                  size: 96,
-                  grosor: 11,
-                  segmentos: [
-                    DonutSegmento(
-                      etiqueta: 'Con residentes',
-                      valor: metricas.conResidentes.toDouble(),
-                      color: p.success,
-                    ),
-                    DonutSegmento(
-                      etiqueta: 'Sin residentes',
-                      valor: metricas.sinResidentes.toDouble(),
-                      color: p.danger,
-                    ),
-                  ],
-                  centro: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '$total',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'unidades',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: p.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: DonutLegend(
-                    segmentos: [
-                      DonutSegmento(
-                        etiqueta: 'Con residentes',
-                        valor: metricas.conResidentes.toDouble(),
-                        color: p.success,
-                      ),
-                      DonutSegmento(
-                        etiqueta: 'Sin residentes',
-                        valor: metricas.sinResidentes.toDouble(),
-                        color: p.danger,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _TarjetaVotaciones extends StatelessWidget {
   const _TarjetaVotaciones({required this.metricas});
 
@@ -458,8 +377,8 @@ class _TarjetaVotaciones extends StatelessWidget {
             child: Row(
               children: [
                 DonutChart(
-                  size: 96,
-                  grosor: 11,
+                  size: 84,
+                  grosor: 10,
                   segmentos: [
                     DonutSegmento(
                       etiqueta: 'Activas',
@@ -532,59 +451,6 @@ class _TarjetaVotaciones extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TarjetaPendientes extends StatelessWidget {
-  const _TarjetaPendientes({required this.metricas});
-
-  final MetricasOperativasDashboard metricas;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-
-    return GlassCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader(
-            title: 'Pendientes de operación',
-            subtitle: 'Tareas que requieren atención',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HorizontalBarChart(
-            barras: [
-              if (metricas.reservasPendientes != null)
-                BarraHorizontal(
-                  etiqueta: 'Reservas por aprobar',
-                  valor: metricas.reservasPendientes!.toDouble(),
-                  valorTexto: '${metricas.reservasPendientes}',
-                  color: p.accent,
-                  onTap: () => context.push(AppRoutes.reservas),
-                ),
-              if (metricas.paquetesPendientes != null)
-                BarraHorizontal(
-                  etiqueta: 'Paquetes sin retirar',
-                  valor: metricas.paquetesPendientes!.toDouble(),
-                  valorTexto: '${metricas.paquetesPendientes}',
-                  color: p.primary,
-                  onTap: () => context.push(AppRoutes.paqueteriaGestion),
-                ),
-              if (metricas.publicacionesPendientes != null)
-                BarraHorizontal(
-                  etiqueta: 'Marketplace por aprobar',
-                  valor: metricas.publicacionesPendientes!.toDouble(),
-                  valorTexto: '${metricas.publicacionesPendientes}',
-                  color: p.primaryDeep,
-                  onTap: () => context.push(AppRoutes.marketplace),
-                ),
-            ],
           ),
         ],
       ),

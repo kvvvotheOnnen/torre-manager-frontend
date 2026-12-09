@@ -14,7 +14,7 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../bloc/funciones_dashboard_bloc.dart';
 import '../bloc/metricas_dashboard_bloc.dart';
 import '../widgets/icono_funcion.dart';
-import '../widgets/metricas_operativas_dashboard_view.dart';
+import '../widgets/metricas_conserje_dashboard_view.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../../tenant/presentation/bloc/tenant_bloc.dart';
@@ -144,7 +144,7 @@ class _ContenidoConserje extends StatelessWidget {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(
             AppSpacing.xl,
-            AppSpacing.xl,
+            AppSpacing.lg,
             AppSpacing.xl,
             AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
           ),
@@ -152,8 +152,8 @@ class _ContenidoConserje extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _HeroConserje(usuario: usuario),
-              const SizedBox(height: AppSpacing.xl),
-              const MetricasOperativasDashboardView(),
+              const SizedBox(height: AppSpacing.lg),
+              const MetricasConserjeDashboardView(),
             ],
           ),
         ),
@@ -173,7 +173,7 @@ class _HeroConserje extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         gradient: p.hero,
         borderRadius: AppRadii.xlAll,
@@ -214,52 +214,7 @@ class _HeroConserje extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.78),
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: const [
-                  _HeroChip(icon: Icons.inventory_2_rounded, label: 'Paquetes'),
-                  _HeroChip(icon: Icons.security_rounded, label: 'Accesos'),
-                  _HeroChip(icon: Icons.campaign_rounded, label: 'Avisos'),
-                ],
-              ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroChip extends StatelessWidget {
-  const _HeroChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: p.accent),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Colors.white.withValues(alpha: 0.88)),
           ),
         ],
       ),
