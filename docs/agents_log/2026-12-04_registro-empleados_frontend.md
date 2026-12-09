@@ -51,6 +51,16 @@ aparecía en el dashboard del administrador, pero abría la pantalla de
 - `flutter analyze`: sin issues.
 - `flutter test`: 209 pruebas aprobadas.
 
+## Ajuste posterior
+
+- Se retiró toda la UI de sueldo de la tarjeta del trabajador: campo editable,
+  visualización bloqueada, botón “Editar sueldo” y confirmación de actualización.
+- La tarjeta ahora muestra solo datos del trabajador y la acción de eliminar.
+- No se modificó el backend: el alta ya creaba al trabajador con
+  `sueldo_bruto = null` y el endpoint de actualización queda disponible para
+  una futura funcionalidad de nómina.
+- El historial existente se conserva intacto.
+
 ## Pendientes
 
 - Validación manual en escritorio y móvil.

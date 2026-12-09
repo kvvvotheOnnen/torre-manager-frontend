@@ -259,9 +259,6 @@ class _RegistroEmpleadosScreenState extends State<RegistroEmpleadosScreen> {
           key: ValueKey(empleado.id),
           empleado: empleado,
           ocupado: state.ocupado,
-          onActualizarSueldo: (monto) => context.read<EmpleadosBloc>().add(
-            SueldoEmpleadoActualizado(id: empleado.id, sueldoBruto: monto),
-          ),
           onEliminar: () =>
               _confirmarEliminacion(empleado.id, empleado.nombreCompleto),
         ),
