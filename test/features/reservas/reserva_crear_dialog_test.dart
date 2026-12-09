@@ -8,6 +8,7 @@ const _quincho = EspacioReservable(
   nombre: 'Quincho',
   descripcion: 'Espacio común',
   capacidad: 25,
+  precioReferencia: 25000,
   requiereAprobacion: true,
   diasAnticipacion: 1,
   imagen: null,
@@ -95,12 +96,8 @@ void main() {
       find.byType(DropdownButtonFormField<UnidadReservable>),
     );
     expect(dropdown.initialValue, _unidad1);
-    expect(
-      find.text(
-        'La reserva cubre el día completo. Capacidad máxima: 25 personas.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('La reserva cubre el día completo.'), findsOneWidget);
+    expect(find.text('Máximo: 25 personas.'), findsOneWidget);
     expect(find.text('Acepto las condiciones de reserva.'), findsOneWidget);
     expect(find.text('Leer términos y condiciones'), findsNothing);
     expect(
@@ -145,7 +142,18 @@ void main() {
     expect(find.text('Selecciona una unidad.'), findsOneWidget);
   });
 
-  testWidgets('rechaza una cantidad mayor a la capacidad', (tester) async {
+  testWidgets('advierte la capacidad mientras se escribe', (tester) async {
+    await _abrirDialogo(tester, unidades: const [_unidad1]);
+
+    await tester.enterText(find.byType(TextFormField).first, '26');
+    await tester.pump();
+
+    expect(find.text('La capacidad máxima es 25.'), findsOneWidget);
+  });
+
+  testWidgets('rechaza una cantidad mayor a la capacidad al enviar', (
+    tester,
+  ) async {
     await _abrirDialogo(tester, unidades: const [_unidad1]);
 
     await tester.enterText(find.byType(TextFormField).first, '26');
@@ -158,6 +166,8 @@ void main() {
     await _enviar(tester);
 
     expect(find.text('La capacidad máxima es 25.'), findsOneWidget);
+    final host = tester.state<_DialogoHostState>(find.byType(_DialogoHost));
+    expect(host.resultado, isNull);
   });
 
   testWidgets('exige aceptar las condiciones de reserva', (tester) async {

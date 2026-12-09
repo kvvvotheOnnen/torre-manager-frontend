@@ -8,16 +8,16 @@ import '../../../../core/widgets/app_background.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/empty_state.dart';
-import '../../../../core/widgets/module_card.dart';
-import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/widgets/top_bar.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../tenant/presentation/bloc/tenant_bloc.dart';
+import '../bloc/metricas_dashboard_bloc.dart';
 import '../bloc/modulos_dashboard_bloc.dart';
 import '../widgets/admin_secciones.dart';
+import '../widgets/metricas_admin_dashboard_view.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 
@@ -41,6 +41,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         context.read<ModulosDashboardBloc>().add(
           const ModulosDashboardSolicitados(),
         );
+        context.read<MetricasDashboardBloc>().add(
+          const MetricasDashboardSolicitadas(),
+        );
       }
     });
   }
@@ -58,6 +61,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       listener: (context, state) {
         context.read<ModulosDashboardBloc>().add(
           const ModulosDashboardSolicitados(),
+        );
+        context.read<MetricasDashboardBloc>().add(
+          const MetricasDashboardRefrescadas(),
         );
       },
       child: BlocBuilder<TenantBloc, TenantState>(
@@ -211,105 +217,33 @@ class _ContenidoDashboard extends StatelessWidget {
       );
     }
 
-    final modulos = modulosState.modulos;
-    final habilitados = modulos.where((m) => m.habilitado).length;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final ancho = constraints.maxWidth;
-        final columnas = ancho >= 1180
-            ? 4
-            : ancho >= 860
-            ? 3
-            : ancho >= 560
-            ? 2
-            : 1;
-
-        return AppContent(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xl,
-              AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _HeroPanel(
-                  usuario: usuario,
-                  proyectoNombre: proyectoNombre,
-                  totalModulos: modulos.length,
-                  habilitados: habilitados,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                SectionHeader(
-                  title: 'Módulos disponibles',
-                  subtitle: 'Accesos habilitados para este recinto',
-                  trailing: StatusPill(
-                    label: '$habilitados/${modulos.length} activos',
-                    color: habilitados == modulos.length
-                        ? context.palette.success
-                        : context.palette.accent,
-                    compact: true,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                if (modulos.isEmpty)
-                  AppEmptyState(
-                    icon: Icons.widgets_outlined,
-                    title: 'Aún no hay módulos',
-                    message:
-                        'Este proyecto todavía no tiene módulos configurados.',
-                    actionLabel: 'Actualizar',
-                    onAction: () => context.read<ModulosDashboardBloc>().add(
-                      const ModulosDashboardSolicitados(),
-                    ),
-                  )
-                else
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: modulos.length,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columnas,
-                      mainAxisSpacing: AppSpacing.md,
-                      crossAxisSpacing: AppSpacing.md,
-                      mainAxisExtent: 196,
-                    ),
-                    itemBuilder: (context, index) {
-                      final modulo = modulos[index];
-                      return ModuleCard(
-                        title: modulo.nombre,
-                        description: modulo.descripcion,
-                        icon: iconoAdminModulo(modulo.id),
-                        enabled: modulo.habilitado,
-                        onTap: () => abrirModuloAdmin(context, modulo),
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
+    return AppContent(
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          AppSpacing.lg,
+          AppSpacing.xl,
+          AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _HeroPanel(usuario: usuario, proyectoNombre: proyectoNombre),
+            const SizedBox(height: AppSpacing.lg),
+            const MetricasAdminDashboardView(),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _HeroPanel extends StatelessWidget {
-  const _HeroPanel({
-    required this.usuario,
-    required this.proyectoNombre,
-    required this.totalModulos,
-    required this.habilitados,
-  });
+  const _HeroPanel({required this.usuario, required this.proyectoNombre});
 
   final Usuario usuario;
   final String proyectoNombre;
-  final int totalModulos;
-  final int habilitados;
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +251,7 @@ class _HeroPanel extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         gradient: p.hero,
         borderRadius: AppRadii.xlAll,
@@ -353,80 +287,12 @@ class _HeroPanel extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Hola, ${usuario.nombre}. Estos son los módulos disponibles para este proyecto.',
+                'Hola, ${usuario.nombre}. Este es el resumen operativo de tu comunidad.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.white.withValues(alpha: 0.78),
                 ),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  _HeroStat(
-                    icon: Icons.grid_view_rounded,
-                    value: '$totalModulos',
-                    label: 'módulos',
-                  ),
-                  _HeroStat(
-                    icon: Icons.check_circle_outline_rounded,
-                    value: '$habilitados',
-                    label: 'habilitados',
-                  ),
-                  _HeroStat(
-                    icon: Icons.lock_outline_rounded,
-                    value: '${totalModulos - habilitados}',
-                    label: 'bloqueados',
-                  ),
-                ],
-              ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroStat extends StatelessWidget {
-  const _HeroStat({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: AppRadii.mdAll,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: p.accent),
-          const SizedBox(width: AppSpacing.sm),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: Colors.white),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: Colors.white.withValues(alpha: 0.72)),
           ),
         ],
       ),

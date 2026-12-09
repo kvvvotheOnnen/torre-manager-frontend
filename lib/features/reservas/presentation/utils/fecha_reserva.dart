@@ -38,6 +38,13 @@ String fechaLargaReserva(DateTime fecha) {
   return '$dia de ${nombreMesReserva(fecha.month).toLowerCase()} de ${fecha.year}';
 }
 
+String fechaCortaHoraReserva(DateTime fecha) {
+  final dia = fecha.day.toString().padLeft(2, '0');
+  final hora = fecha.hour.toString().padLeft(2, '0');
+  final minuto = fecha.minute.toString().padLeft(2, '0');
+  return '$dia/${fecha.month}/${fecha.year} $hora:$minuto';
+}
+
 String fechaApi(DateTime fecha) {
   final anio = fecha.year.toString().padLeft(4, '0');
   final mes = fecha.month.toString().padLeft(2, '0');

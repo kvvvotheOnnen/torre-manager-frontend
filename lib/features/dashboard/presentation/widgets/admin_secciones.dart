@@ -9,14 +9,12 @@ import '../../domain/entities/modulo_dashboard.dart';
 import '../bloc/modulos_dashboard_bloc.dart';
 
 /// Construye la navegación lateral que comparten todas las pantallas del
-/// administrador: panel, módulos del proyecto, módulos generales y el acceso
-/// separado a la gestión de reservas.
+/// administrador: panel, módulos del proyecto y módulos generales.
 List<AppNavSection> construirSeccionesAdmin({
   required List<ModuloDashboard> modulos,
   required String location,
   required ValueChanged<ModuloDashboard> onModulo,
   required VoidCallback onPanel,
-  required VoidCallback onGestionReservas,
   List<AppNavSection> extras = const [],
 }) {
   final secciones = <AppNavSection>[
@@ -47,21 +45,9 @@ List<AppNavSection> construirSeccionesAdmin({
     );
   }
 
-  final itemsGenerales = <AppNavItem>[];
-  var gestionReservasAgregada = false;
-
-  for (final modulo in modulosGenerales) {
-    itemsGenerales.add(_itemModulo(modulo, location, onModulo));
-
-    if (modulo.id == 'instalaciones_extra') {
-      itemsGenerales.add(_itemGestionReservas(location, onGestionReservas));
-      gestionReservasAgregada = true;
-    }
-  }
-
-  if (!gestionReservasAgregada) {
-    itemsGenerales.add(_itemGestionReservas(location, onGestionReservas));
-  }
+  final itemsGenerales = modulosGenerales
+      .map((modulo) => _itemModulo(modulo, location, onModulo))
+      .toList();
 
   if (itemsGenerales.isNotEmpty) {
     secciones.add(
@@ -75,7 +61,7 @@ List<AppNavSection> construirSeccionesAdmin({
 
 /// Atajo para pantallas: toma los módulos del bloc global y resuelve las
 /// acciones de navegación. Si la pantalla se monta sin el bloc (por ejemplo en
-/// una prueba aislada), conserva el panel y el acceso a reservas.
+/// una prueba aislada), conserva el panel.
 List<AppNavSection> seccionesAdmin(
   BuildContext context, {
   required String location,
@@ -86,7 +72,6 @@ List<AppNavSection> seccionesAdmin(
     location: location,
     onModulo: (modulo) => abrirModuloAdmin(context, modulo),
     onPanel: () => context.go(AppRoutes.dashboard),
-    onGestionReservas: () => context.go(AppRoutes.reservas),
     extras: extras,
   );
 }
@@ -113,18 +98,6 @@ AppNavItem _itemModulo(
   );
 }
 
-AppNavItem _itemGestionReservas(
-  String location,
-  VoidCallback onGestionReservas,
-) {
-  return AppNavItem(
-    label: 'Gestión de reservas',
-    icon: Icons.event_note_outlined,
-    selected: _activo(location, AppRoutes.reservas),
-    onTap: onGestionReservas,
-  );
-}
-
 bool _activo(String location, String ruta) {
   if (ruta == AppRoutes.dashboard) return location == ruta;
   return location == ruta || location.startsWith('$ruta/');
@@ -136,7 +109,7 @@ String rutaAdminModulo(ModuloDashboard modulo) {
     'solicitudes_residente' => AppRoutes.solicitudesResidente,
     'paqueteria' => AppRoutes.paqueteriaGestion,
     'alertas_noticias' => AppRoutes.alertasNoticias,
-    'instalaciones_extra' => AppRoutes.adminModulo('instalaciones_extra'),
+    'instalaciones_extra' => AppRoutes.reservas,
     'gastos_comunes' => AppRoutes.gastosComunes,
     'control_acceso' => AppRoutes.controlAcceso,
     'registro_conserjes' => AppRoutes.registroConserjes,

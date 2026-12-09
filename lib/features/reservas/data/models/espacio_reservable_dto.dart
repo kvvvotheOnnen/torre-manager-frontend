@@ -10,6 +10,7 @@ class EspacioReservableDto {
     required this.nombre,
     required this.descripcion,
     required this.capacidad,
+    required this.precioReferencia,
     required this.requiereAprobacion,
     required this.diasAnticipacion,
     required this.imagen,
@@ -22,6 +23,7 @@ class EspacioReservableDto {
       nombre: textoRequerido(json['nombre']),
       descripcion: textoOpcional(json['descripcion']),
       capacidad: entero(json['capacidad']),
+      precioReferencia: entero(json['precio_referencia']),
       requiereAprobacion: booleano(json['requiere_aprobacion']),
       diasAnticipacion: entero(json['dias_anticipacion']),
       imagen: textoOpcional(json['imagen']),
@@ -33,6 +35,7 @@ class EspacioReservableDto {
   final String nombre;
   final String? descripcion;
   final int capacidad;
+  final int precioReferencia;
   final bool requiereAprobacion;
   final int diasAnticipacion;
   final String? imagen;
@@ -44,6 +47,7 @@ class EspacioReservableDto {
       nombre: nombre,
       descripcion: descripcion,
       capacidad: capacidad,
+      precioReferencia: precioReferencia,
       requiereAprobacion: requiereAprobacion,
       diasAnticipacion: diasAnticipacion,
       imagen: imagen,

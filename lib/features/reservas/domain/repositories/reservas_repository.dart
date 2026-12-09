@@ -2,10 +2,16 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../entities/espacio_reservable.dart';
+import '../entities/pago_reserva_iniciado.dart';
 import '../entities/reserva.dart';
 
 abstract interface class ReservasRepositoryInterface {
   Future<Either<Failure, List<EspacioReservable>>> listarEspacios();
+
+  Future<Either<Failure, EspacioReservable>> actualizarPrecioReferencia({
+    required String espacioId,
+    required int precioReferencia,
+  });
 
   Future<Either<Failure, CalendarioEspacio>> obtenerCalendario({
     required String espacioId,
@@ -31,7 +37,7 @@ abstract interface class ReservasRepositoryInterface {
     required bool aceptaTerminos,
   });
 
-  Future<Either<Failure, Reserva>> aprobarReserva(String id);
+  Future<Either<Failure, Reserva>> aprobarReserva(String id, {required int monto});
 
   Future<Either<Failure, Reserva>> rechazarReserva({
     required String id,
@@ -39,4 +45,6 @@ abstract interface class ReservasRepositoryInterface {
   });
 
   Future<Either<Failure, Reserva>> cancelarReserva(String id);
+
+  Future<Either<Failure, PagoReservaIniciado>> iniciarPagoReserva(String id);
 }

@@ -1,6 +1,7 @@
 import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/espacio_reservable_dto.dart';
+import '../models/pago_reserva_iniciado_dto.dart';
 import '../models/reserva_dto.dart';
 
 class ReservasRemoteDataSource {
@@ -17,6 +18,17 @@ class ReservasRemoteDataSource {
       'espacios',
       EspacioReservableDto.fromJson,
     );
+  }
+
+  Future<EspacioReservableDto> actualizarPrecioReferencia({
+    required String espacioId,
+    required int precioReferencia,
+  }) async {
+    final response = await _client.put<Map<String, dynamic>>(
+      AppConfig.reservaPrecioReferenciaPath(espacioId),
+      data: {'precio_referencia': precioReferencia},
+    );
+    return _leerEspacio(response.data);
   }
 
   Future<CalendarioEspacioDto> obtenerCalendario({
@@ -96,11 +108,23 @@ class ReservasRemoteDataSource {
     return _leerReserva(response.data);
   }
 
-  Future<ReservaDto> aprobar(String id) async {
+  Future<ReservaDto> aprobar(String id, {required int monto}) async {
     final response = await _client.post<Map<String, dynamic>>(
       AppConfig.reservaAprobarPath(id),
+      data: {'monto': monto},
     );
     return _leerReserva(response.data);
+  }
+
+  Future<PagoReservaIniciadoDto> iniciarPago(String id) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.reservaPagarPath(id),
+    );
+    final data = response.data;
+    if (data == null) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+    return PagoReservaIniciadoDto.fromJson(data);
   }
 
   Future<ReservaDto> rechazar({
@@ -139,6 +163,14 @@ class ReservasRemoteDataSource {
       throw const FormatException('Respuesta inesperada del servidor.');
     }
     return ReservaDto.fromJson(Map<String, dynamic>.from(reserva));
+  }
+
+  EspacioReservableDto _leerEspacio(Map<String, dynamic>? data) {
+    final espacio = data?['espacio'];
+    if (espacio is! Map) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+    return EspacioReservableDto.fromJson(Map<String, dynamic>.from(espacio));
   }
 
   String _fecha(DateTime fecha) {

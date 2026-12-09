@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/router/funcion_rutas.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
 import '../../../../core/widgets/app_shell.dart';
@@ -15,20 +17,21 @@ import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../../dashboard/domain/entities/funcion_dashboard.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
-import '../../../dashboard/presentation/widgets/admin_secciones.dart';
-import '../../../dashboard/presentation/widgets/icono_funcion.dart';
+import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
+import '../../domain/entities/espacio_reservable.dart';
 import '../../domain/entities/reserva.dart';
 import '../bloc/reservas_bloc.dart';
+import '../widgets/aprobar_reserva_dialog.dart';
 import '../widgets/calendario_reserva_view.dart';
 import '../widgets/mini_calendario_solicitudes.dart';
+import '../widgets/precio_referencia_dialog.dart';
 import '../widgets/rechazar_reserva_dialog.dart';
 import '../widgets/reserva_card.dart';
 import '../widgets/reserva_crear_dialog.dart';
 import '../widgets/reserva_detalle_dialog.dart';
 
-enum _SeccionGestion { solicitudes, historial }
+enum _SeccionGestion { solicitudes, historial, precios }
 
 enum _FiltroHistorial { todas, aprobadas, rechazadas }
 
@@ -39,9 +42,11 @@ class ReservasScreen extends StatefulWidget {
   State<ReservasScreen> createState() => _ReservasScreenState();
 }
 
-class _ReservasScreenState extends State<ReservasScreen> {
+class _ReservasScreenState extends State<ReservasScreen>
+    with WidgetsBindingObserver {
   bool _esGestor = false;
   bool _puedeSolicitar = false;
+  bool _puedeConfigurarPrecio = false;
   bool _capacidadesListas = false;
   String _firmaCapacidades = '';
   _SeccionGestion _seccionGestion = _SeccionGestion.solicitudes;
@@ -51,6 +56,7 @@ class _ReservasScreenState extends State<ReservasScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final funciones = context.read<FuncionesDashboardBloc>();
     funciones.add(const FuncionesSolicitadas());
 
@@ -58,6 +64,19 @@ class _ReservasScreenState extends State<ReservasScreen> {
       if (!mounted) return;
       _sincronizar(funciones.state);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<ReservasBloc>().add(const ReservasRefrescadas());
+    }
   }
 
   Rol? _rol() {
@@ -74,13 +93,15 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
     final gestor = _resolverGestor(state);
     final solicitar = _resolverPuedeSolicitar(state);
-    final firma = '$gestor|$solicitar';
+    final configurarPrecio = _resolverPuedeConfigurarPrecio(state);
+    final firma = '$gestor|$solicitar|$configurarPrecio';
 
     if (_capacidadesListas && firma == _firmaCapacidades) return;
 
     setState(() {
       _esGestor = gestor;
       _puedeSolicitar = solicitar;
+      _puedeConfigurarPrecio = configurarPrecio;
       _capacidadesListas = true;
       _firmaCapacidades = firma;
     });
@@ -104,6 +125,14 @@ class _ReservasScreenState extends State<ReservasScreen> {
       (funcion) =>
           funcion.id == 'reservas_gestionar' || funcion.puede('gestionar'),
     );
+  }
+
+  bool _resolverPuedeConfigurarPrecio(FuncionesDashboardState state) {
+    if (state.status == FuncionesDashboardStatus.error) {
+      return _rol() == Rol.administrador || _rol() == Rol.superadmin;
+    }
+
+    return state.funciones.any((funcion) => funcion.puede('configurar_precio'));
   }
 
   bool _resolverPuedeSolicitar(FuncionesDashboardState state) {
@@ -186,7 +215,15 @@ class _ReservasScreenState extends State<ReservasScreen> {
 
     switch (accion) {
       case AccionReservaDetalle.aprobar:
-        context.read<ReservasBloc>().add(ReservaAprobarSolicitada(reserva.id));
+        final monto = await AprobarReservaDialog.mostrar(
+          context,
+          reserva: reserva,
+          precioReferencia: _precioReferenciaEspacio(reserva.espacioId),
+        );
+        if (!mounted || monto == null) return;
+        context.read<ReservasBloc>().add(
+          ReservaAprobarSolicitada(id: reserva.id, monto: monto),
+        );
       case AccionReservaDetalle.rechazar:
         final motivo = await RechazarReservaDialog.mostrar(
           context,
@@ -200,7 +237,22 @@ class _ReservasScreenState extends State<ReservasScreen> {
         final confirmado = await _confirmarCancelacion(reserva);
         if (!mounted || !confirmado) return;
         context.read<ReservasBloc>().add(ReservaCancelarSolicitada(reserva.id));
+      case AccionReservaDetalle.pagar:
+        context.read<ReservasBloc>().add(ReservaPagoSolicitado(reserva.id));
     }
+  }
+
+  int _precioReferenciaEspacio(String espacioId) {
+    for (final espacio in context.read<ReservasBloc>().state.espacios) {
+      if (espacio.id == espacioId) return espacio.precioReferencia;
+    }
+    return 0;
+  }
+
+  Future<void> _abrirWebpay(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<bool> _confirmarCancelacion(Reserva reserva) async {
@@ -235,9 +287,14 @@ class _ReservasScreenState extends State<ReservasScreen> {
     final usuario = auth is AuthSuccess ? auth.usuario : null;
     final funcionesState = context.watch<FuncionesDashboardBloc>().state;
     final location = GoRouterState.of(context).matchedLocation;
-    final secciones = usuario?.rol == Rol.administrador
-        ? seccionesAdmin(context, location: location)
-        : _construirSecciones(location, funcionesState.funciones);
+    final secciones = usuario == null
+        ? const <AppNavSection>[]
+        : seccionesNavegacionPorRol(
+            context,
+            usuario: usuario,
+            location: location,
+            funciones: funcionesState.funciones,
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -269,8 +326,19 @@ class _ReservasScreenState extends State<ReservasScreen> {
             listener: (context, state) => _sincronizar(state),
             child: BlocListener<ReservasBloc, ReservasState>(
               listenWhen: (anterior, actual) =>
-                  actual.mensaje != null && actual.mensaje != anterior.mensaje,
+                  (actual.mensaje != null &&
+                      actual.mensaje != anterior.mensaje) ||
+                  (actual.redirectUrlPago != null &&
+                      actual.redirectUrlPago != anterior.redirectUrlPago),
               listener: (context, state) {
+                final redirectUrl = state.redirectUrlPago;
+                if (redirectUrl != null) {
+                  context.read<ReservasBloc>().add(
+                    const ReservaPagoRedirectConsumido(),
+                  );
+                  _abrirWebpay(redirectUrl);
+                }
+
                 final mensaje = state.mensaje;
                 if (mensaje == null) return;
 
@@ -409,6 +477,16 @@ class _ReservasScreenState extends State<ReservasScreen> {
                 _abrirSeccion(context, state, _SeccionGestion.historial),
           ),
         ],
+        if (_puedeConfigurarPrecio)
+          _BotonVista(
+            icono: Icons.price_change_outlined,
+            etiqueta: 'Precios',
+            activo:
+                state.vista == ReservasVista.gestion &&
+                _seccionGestion == _SeccionGestion.precios,
+            onPressed: () =>
+                _abrirSeccion(context, state, _SeccionGestion.precios),
+          ),
       ],
     );
   }
@@ -433,8 +511,51 @@ class _ReservasScreenState extends State<ReservasScreen> {
       case ReservasVista.misReservas:
         return _vistaMisReservas(context, state);
       case ReservasVista.gestion:
+        if (_seccionGestion == _SeccionGestion.precios) {
+          return _vistaPrecios(context, state);
+        }
         return _vistaGestion(context, state);
     }
+  }
+
+  Widget _vistaPrecios(BuildContext context, ReservasState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(
+          title: 'Precios de referencia',
+          subtitle: 'Define el cobro por defecto de cada espacio reservable.',
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (state.espacios.isEmpty)
+          const AppEmptyState(
+            icon: Icons.price_change_outlined,
+            title: 'Sin espacios reservables',
+            message: 'Aún no hay instalaciones configuradas para reservar.',
+          )
+        else
+          for (final espacio in state.espacios) ...[
+            _TarjetaPrecioEspacio(
+              espacio: espacio,
+              onEditar: () async {
+                final bloc = context.read<ReservasBloc>();
+                final precio = await PrecioReferenciaDialog.mostrar(
+                  context,
+                  espacio: espacio,
+                );
+                if (!mounted || precio == null) return;
+                bloc.add(
+                  ReservaPrecioReferenciaActualizado(
+                    espacioId: espacio.id,
+                    precioReferencia: precio,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+      ],
+    );
   }
 
   Widget _vistaCalendario(BuildContext context, ReservasState state) {
@@ -545,7 +666,8 @@ class _ReservasScreenState extends State<ReservasScreen> {
         .where(
           (reserva) =>
               reserva.estado == EstadoReserva.rechazada ||
-              reserva.estado == EstadoReserva.cancelada,
+              reserva.estado == EstadoReserva.cancelada ||
+              reserva.estado == EstadoReserva.expirada,
         )
         .length;
     final visibles = _historialFiltrado(historial);
@@ -618,7 +740,8 @@ class _ReservasScreenState extends State<ReservasScreen> {
             .where(
               (reserva) =>
                   reserva.estado == EstadoReserva.rechazada ||
-                  reserva.estado == EstadoReserva.cancelada,
+                  reserva.estado == EstadoReserva.cancelada ||
+                  reserva.estado == EstadoReserva.expirada,
             )
             .toList(growable: false),
     };
@@ -649,39 +772,6 @@ class _ReservasScreenState extends State<ReservasScreen> {
       _FiltroHistorial.rechazadas =>
         'Aquí verás las solicitudes rechazadas y las reservas canceladas.',
     };
-  }
-
-  List<AppNavSection> _construirSecciones(
-    String location,
-    List<FuncionDashboard> funciones,
-  ) {
-    return [
-      AppNavSection(
-        title: 'Navegación',
-        items: [
-          AppNavItem(
-            label: 'Panel',
-            icon: Icons.space_dashboard_outlined,
-            onTap: () => context.go(AppRoutes.dashboard),
-          ),
-        ],
-      ),
-      if (funciones.isNotEmpty)
-        AppNavSection(
-          title: 'Comunidad',
-          subtitle: 'Funciones del recinto',
-          items: funciones
-              .map(
-                (funcion) => AppNavItem(
-                  label: funcion.titulo,
-                  icon: iconoDeFuncion(funcion.icono),
-                  selected: location == funcion.ruta,
-                  onTap: () => abrirFuncionDashboard(context, funcion),
-                ),
-              )
-              .toList(),
-        ),
-    ];
   }
 }
 
@@ -718,6 +808,88 @@ class _BotonVista extends StatelessWidget {
       onPressed: onPressed,
       icon: iconoWidget,
       label: Text(etiqueta),
+    );
+  }
+}
+
+class _TarjetaPrecioEspacio extends StatelessWidget {
+  const _TarjetaPrecioEspacio({
+    required this.espacio,
+    required this.onEditar,
+  });
+
+  final EspacioReservable espacio;
+  final VoidCallback onEditar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: AppRadii.mdAll,
+        border: Border.all(color: p.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: p.accent.withValues(alpha: 0.12),
+              borderRadius: AppRadii.mdAll,
+            ),
+            child: Icon(Icons.meeting_room_outlined, color: p.accent),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  espacio.nombre,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Capacidad: ${espacio.capacidad} personas',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: p.inkMuted),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                espacio.precioReferencia > 0
+                    ? formatearPrecio(espacio.precioReferencia)
+                    : 'Sin cobro',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Precio de referencia',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: p.inkMuted),
+              ),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          IconButton(
+            tooltip: 'Editar precio',
+            onPressed: onEditar,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
     );
   }
 }
