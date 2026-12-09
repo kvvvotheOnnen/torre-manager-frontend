@@ -43,6 +43,13 @@ Rama: `feature/koke/gastos-comunes-multas/2026-12-09`
 - Si la multa es obligatoria (cuarta boleta), la opción “Solo gasto común” queda deshabilitada.
 - Verificación: `flutter analyze` sin observaciones y `flutter test` con 291 pruebas aprobadas.
 
+## Ajuste posterior: rango de monto de la multa
+
+- Nuevo utilitario `presentation/utils/monto_multa.dart` con mínimo `$100` y máximo `$10.000.000`.
+- El formulario de multas usa esa validación y muestra la ayuda “Entre $100 y $10.000.000”.
+- Test unitario del validador añadido.
+- Verificación: `flutter analyze` sin observaciones y `flutter test` con 294 pruebas aprobadas.
+
 ## Pendientes
 
 - Evaluar notificación al residente al crear una multa.

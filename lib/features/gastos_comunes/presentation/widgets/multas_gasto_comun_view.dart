@@ -11,6 +11,7 @@ import '../../../../core/widgets/status_pill.dart';
 import '../../domain/entities/multa_unidad.dart';
 import '../../domain/entities/unidad_multa.dart';
 import '../bloc/multas_gasto_comun_bloc.dart';
+import '../utils/monto_multa.dart';
 
 class MultasGastoComunView extends StatefulWidget {
   const MultasGastoComunView({super.key});
@@ -232,15 +233,13 @@ class _FormularioMulta extends StatelessWidget {
                 labelText: 'Monto de la multa (CLP)',
                 prefixIcon: Icon(Icons.attach_money_rounded),
                 hintText: '30.000',
+                helperText: 'Entre \$100 y \$10.000.000',
               ),
               validator: (_) {
                 final valor = int.tryParse(
                   monto.text.replaceAll(RegExp(r'[^0-9]'), ''),
                 );
-                if (valor == null || valor <= 0) {
-                  return 'Ingresa un monto mayor a cero.';
-                }
-                return null;
+                return validarMontoMulta(valor);
               },
             ),
             const SizedBox(height: AppSpacing.md),
