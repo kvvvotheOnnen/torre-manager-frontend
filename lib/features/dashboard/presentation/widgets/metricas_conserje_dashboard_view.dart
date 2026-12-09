@@ -275,59 +275,64 @@ class _MarketplaceCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Expanded(
-            child: Row(
-              children: [
-                DonutChart(
-                  size: 104,
-                  grosor: 12,
-                  segmentos: [
-                    DonutSegmento(
-                      etiqueta: 'Por aprobar',
-                      valor: pendientes.toDouble(),
-                      color: p.accent,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Row(
+                  children: [
+                    DonutChart(
+                      size: 104,
+                      grosor: 12,
+                      segmentos: [
+                        DonutSegmento(
+                          etiqueta: 'Por aprobar',
+                          valor: pendientes.toDouble(),
+                          color: p.accent,
+                        ),
+                        DonutSegmento(
+                          etiqueta: 'Disponibles',
+                          valor: disponibles.toDouble(),
+                          color: p.success,
+                        ),
+                      ],
+                      centro: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$total',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'publicaciones',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: p.inkMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    DonutSegmento(
-                      etiqueta: 'Disponibles',
-                      valor: disponibles.toDouble(),
-                      color: p.success,
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(
+                      child: DonutLegend(
+                        segmentos: [
+                          DonutSegmento(
+                            etiqueta: 'Por aprobar',
+                            valor: pendientes.toDouble(),
+                            color: p.accent,
+                          ),
+                          DonutSegmento(
+                            etiqueta: 'Disponibles',
+                            valor: disponibles.toDouble(),
+                            color: p.success,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                  centro: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '$total',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'publicaciones',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: p.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: DonutLegend(
-                    segmentos: [
-                      DonutSegmento(
-                        etiqueta: 'Por aprobar',
-                        valor: pendientes.toDouble(),
-                        color: p.accent,
-                      ),
-                      DonutSegmento(
-                        etiqueta: 'Disponibles',
-                        valor: disponibles.toDouble(),
-                        color: p.success,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ],

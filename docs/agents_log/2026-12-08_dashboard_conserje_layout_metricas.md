@@ -44,6 +44,11 @@ vinculación, control de acceso y marketplace.
 - Suite completa frontend: **269 pruebas en verde**.
 - Pruebas del dashboard de conserje sin overflow en escritorio y móvil.
 
+## Ajuste posterior
+
+- La métrica de marketplace se centra dentro de su tarjeta full-width usando
+  `Center` + `ConstrainedBox`, para que no quede apegada al borde izquierdo.
+
 ## Pendientes
 
 - Rediseño del dashboard de residente.
