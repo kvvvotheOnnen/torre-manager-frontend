@@ -48,7 +48,12 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
 }
 
 class _FakeGastosComunesRepository implements GastosComunesRepository {
-  static const _boleta = BoletaGastoComun(
+  _FakeGastosComunesRepository({this.boleta = boletaSinMulta});
+
+  final BoletaGastoComun boleta;
+  bool? ultimoIncluirMultas;
+
+  static const boletaSinMulta = BoletaGastoComun(
     id: '1',
     periodo: '2026-12',
     periodoNombre: 'diciembre 2026',
@@ -71,22 +76,73 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
     estado: 'pendiente',
   );
 
+  static const boletaConMulta = BoletaGastoComun(
+    id: '2',
+    periodo: '2026-12',
+    periodoNombre: 'diciembre 2026',
+    unidadPrincipalId: '10',
+    unidadIdentificador: 'Torre A-101',
+    agrupacion: 'Torre A',
+    clasificacionId: null,
+    clasificacion: 'Estándar',
+    alicuota: 0.4,
+    cobroOrdinario: 40000,
+    cobroExtraordinario: 8000,
+    cobroFondoReserva: 2000,
+    cobroConsumo: 0,
+    montoUsoInstalaciones: 0,
+    montoMultas: 30000,
+    saldoAnterior: 0,
+    interesMora: 0,
+    totalMes: 50000,
+    totalAPagar: 50000,
+    estado: 'pendiente',
+    totalConMultas: 80000,
+    puedePagarSoloGasto: true,
+  );
+
+  static const boletaConMultaObligatoria = BoletaGastoComun(
+    id: '3',
+    periodo: '2026-12',
+    periodoNombre: 'diciembre 2026',
+    unidadPrincipalId: '10',
+    unidadIdentificador: 'Torre A-101',
+    agrupacion: 'Torre A',
+    clasificacionId: null,
+    clasificacion: 'Estándar',
+    alicuota: 0.4,
+    cobroOrdinario: 40000,
+    cobroExtraordinario: 8000,
+    cobroFondoReserva: 2000,
+    cobroConsumo: 0,
+    montoUsoInstalaciones: 0,
+    montoMultas: 30000,
+    saldoAnterior: 0,
+    interesMora: 0,
+    totalMes: 50000,
+    totalAPagar: 50000,
+    estado: 'pendiente',
+    totalConMultas: 80000,
+    puedePagarSoloGasto: false,
+    multasObligatorias: true,
+  );
+
   @override
   Future<Either<Failure, List<BoletaGastoComun>>> listarBoletas() async {
-    return const Right([_boleta]);
+    return Right([boleta]);
   }
 
   @override
   Future<Either<Failure, EstadoCuentaGastoComun>> obtenerEstadoCuenta() async {
-    return const Right(
+    return Right(
       EstadoCuentaGastoComun(
-        boletas: [_boleta],
+        boletas: [boleta],
         pagos: [],
-        multasTotal: 0,
-        multasDetalle: [],
-        atrasos: [],
+        multasTotal: boleta.montoMultas,
+        multasDetalle: const [],
+        atrasos: const [],
         atrasosTotal: 0,
-        totalPendiente: 50000,
+        totalPendiente: boleta.totalConMultas,
         totalPagado: 0,
       ),
     );
@@ -97,13 +153,8 @@ class _FakeGastosComunesRepository implements GastosComunesRepository {
     String boletaId, {
     bool incluirMultas = false,
   }) async {
-    return const Right(
-      PagoIniciadoGastoComun(
-        pagoId: '1',
-        redirectUrl: 'https://webpay.test/pagar',
-        monto: 50000,
-      ),
-    );
+    ultimoIncluirMultas = incluirMultas;
+    return const Left(ServerFailure('Pago simulado.'));
   }
 
   @override
@@ -241,58 +292,73 @@ const _usuario = Usuario(
   rol: Rol.residente,
 );
 
+void _configurarVista(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1000, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+Future<void> _montarPantalla(
+  WidgetTester tester,
+  _FakeGastosComunesRepository repository,
+) async {
+  final authBloc = AuthBloc(
+    LoginUseCase(_FakeAuthRepository()),
+    _FakeAuthRepository(),
+  );
+  final boletasBloc = BoletasGastoComunBloc(
+    obtenerEstadoCuenta: ObtenerEstadoCuentaGastoComunUseCase(repository),
+    iniciarPago: IniciarPagoGastoComunUseCase(repository),
+  );
+  final funcionesBloc = FuncionesDashboardBloc(
+    obtenerFunciones: ObtenerFuncionesDashboardUseCase(
+      _FakeFuncionesDashboardRepository(),
+    ),
+  );
+  addTearDown(authBloc.close);
+  addTearDown(boletasBloc.close);
+  addTearDown(funcionesBloc.close);
+
+  final router = GoRouter(
+    initialLocation: AppRoutes.residenteGastos,
+    routes: [
+      GoRoute(
+        path: AppRoutes.dashboard,
+        builder: (context, state) => const Scaffold(body: Text('Panel')),
+      ),
+      GoRoute(
+        path: AppRoutes.residenteGastos,
+        builder: (context, state) =>
+            const MisGastosComunesScreen(usuario: _usuario),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>.value(value: authBloc),
+        BlocProvider<BoletasGastoComunBloc>.value(value: boletasBloc),
+        BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _abrirDialogoPago(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(FilledButton, 'Pagar').first);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('muestra las boletas del residente y su total', (tester) async {
-    tester.view.physicalSize = const Size(1000, 2000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final authBloc = AuthBloc(
-      LoginUseCase(_FakeAuthRepository()),
-      _FakeAuthRepository(),
-    );
+    _configurarVista(tester);
     final repository = _FakeGastosComunesRepository();
-    final boletasBloc = BoletasGastoComunBloc(
-      obtenerEstadoCuenta: ObtenerEstadoCuentaGastoComunUseCase(repository),
-      iniciarPago: IniciarPagoGastoComunUseCase(repository),
-    );
-    final funcionesBloc = FuncionesDashboardBloc(
-      obtenerFunciones: ObtenerFuncionesDashboardUseCase(
-        _FakeFuncionesDashboardRepository(),
-      ),
-    );
-    addTearDown(authBloc.close);
-    addTearDown(boletasBloc.close);
-    addTearDown(funcionesBloc.close);
-
-    final router = GoRouter(
-      initialLocation: AppRoutes.residenteGastos,
-      routes: [
-        GoRoute(
-          path: AppRoutes.dashboard,
-          builder: (context, state) => const Scaffold(body: Text('Panel')),
-        ),
-        GoRoute(
-          path: AppRoutes.residenteGastos,
-          builder: (context, state) =>
-              const MisGastosComunesScreen(usuario: _usuario),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<AuthBloc>.value(value: authBloc),
-          BlocProvider<BoletasGastoComunBloc>.value(value: boletasBloc),
-          BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
-        ],
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await _montarPantalla(tester, repository);
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.text('Panel'), findsOneWidget);
@@ -300,5 +366,99 @@ void main() {
     expect(find.text('diciembre 2026'), findsOneWidget);
     expect(find.text('Torre A · Torre A-101'), findsOneWidget);
     expect(find.text(r'$50.000'), findsWidgets);
+  });
+
+  testWidgets('elige solo gasto, muestra aviso y permite volver', (
+    tester,
+  ) async {
+    _configurarVista(tester);
+    final repository = _FakeGastosComunesRepository(
+      boleta: _FakeGastosComunesRepository.boletaConMulta,
+    );
+    await _montarPantalla(tester, repository);
+    await _abrirDialogoPago(tester);
+
+    expect(find.text('Total gasto + multa'), findsOneWidget);
+    expect(find.text(r'$80.000'), findsWidgets);
+
+    await tester.tap(find.text('Solo gasto común'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('La deuda de multa se traspasará'),
+      findsOneWidget,
+    );
+    expect(repository.ultimoIncluirMultas, isNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog).last,
+        matching: find.text('Cancelar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Total gasto + multa'), findsOneWidget);
+    expect(repository.ultimoIncluirMultas, isNull);
+
+    await tester.tap(find.text('Solo gasto común'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entiendo'));
+    await tester.pumpAndSettle();
+
+    expect(repository.ultimoIncluirMultas, isFalse);
+  });
+
+  testWidgets('inicia pago con gasto común y multa por defecto', (
+    tester,
+  ) async {
+    _configurarVista(tester);
+    final repository = _FakeGastosComunesRepository(
+      boleta: _FakeGastosComunesRepository.boletaConMulta,
+    );
+    await _montarPantalla(tester, repository);
+    await _abrirDialogoPago(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Pagar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.ultimoIncluirMultas, isTrue);
+  });
+
+  testWidgets('no permite solo gasto cuando la multa es obligatoria', (
+    tester,
+  ) async {
+    _configurarVista(tester);
+    final repository = _FakeGastosComunesRepository(
+      boleta: _FakeGastosComunesRepository.boletaConMultaObligatoria,
+    );
+    await _montarPantalla(tester, repository);
+    await _abrirDialogoPago(tester);
+
+    expect(find.textContaining('obligatoria'), findsOneWidget);
+
+    await tester.tap(find.text('Solo gasto común'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('La deuda de multa se traspasará'),
+      findsNothing,
+    );
+    expect(repository.ultimoIncluirMultas, isNull);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Pagar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.ultimoIncluirMultas, isTrue);
   });
 }

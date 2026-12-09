@@ -34,6 +34,15 @@ Rama: `feature/koke/gastos-comunes-multas/2026-12-09`
 - `flutter analyze`: sin observaciones.
 - `flutter test`: 288 pruebas aprobadas.
 
+## Ajuste posterior: diálogo de pago con multa
+
+- Se extrajo el diálogo a `presentation/widgets/pago_gasto_comun_dialog.dart`.
+- La opción por defecto es **Gasto común + multa**; el desglose muestra gasto, multa y total combinado.
+- Dos `CheckboxListTile` mutuamente excluyentes permiten cambiar a **Solo gasto común**; el desglose se actualiza y la fila de multa desaparece.
+- Al elegir solo gasto se muestra el aviso de traspaso de la deuda; **Entiendo** inicia el pago inmediatamente con `incluirMultas: false`. Cancelar revierte a la opción con multa.
+- Si la multa es obligatoria (cuarta boleta), la opción “Solo gasto común” queda deshabilitada.
+- Verificación: `flutter analyze` sin observaciones y `flutter test` con 291 pruebas aprobadas.
+
 ## Pendientes
 
 - Evaluar notificación al residente al crear una multa.

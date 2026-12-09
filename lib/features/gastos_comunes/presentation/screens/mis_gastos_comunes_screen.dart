@@ -19,6 +19,7 @@ import '../../domain/entities/boleta_gasto_comun.dart';
 import '../../domain/entities/estado_cuenta_gasto_comun.dart';
 import '../../domain/entities/pago_gasto_comun.dart';
 import '../bloc/boletas_gasto_comun_bloc.dart';
+import '../widgets/pago_gasto_comun_dialog.dart';
 
 class MisGastosComunesScreen extends StatefulWidget {
   const MisGastosComunesScreen({super.key, required this.usuario});
@@ -198,54 +199,9 @@ class _MisGastosComunesScreenState extends State<MisGastosComunesScreen>
       return;
     }
 
-    final incluirMultas = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Pagar gasto común'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _FilaPago(
-              etiqueta: 'Gasto común',
-              monto: boleta.totalAPagar,
-            ),
-            _FilaPago(
-              etiqueta: 'Multa',
-              monto: boleta.montoMultas,
-            ),
-            const Divider(),
-            _FilaPago(
-              etiqueta: 'Total gasto + multa',
-              monto: boleta.totalConMultas,
-              destacado: true,
-            ),
-            if (!boleta.puedePagarSoloGasto) ...[
-              const SizedBox(height: 12),
-              Text(
-                'La multa es obligatoria desde la cuarta boleta: debes pagar '
-                'el gasto común junto con la multa.',
-                style: Theme.of(dialogContext).textTheme.bodySmall,
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancelar'),
-          ),
-          if (boleta.puedePagarSoloGasto)
-            OutlinedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Pagar solo gasto'),
-            ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Pagar gasto + multa'),
-          ),
-        ],
-      ),
+    final incluirMultas = await PagoGastoComunDialog.mostrar(
+      context,
+      boleta: boleta,
     );
 
     if (incluirMultas == null || !context.mounted) return;
@@ -725,46 +681,6 @@ class _TarjetaBoleta extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _FilaPago extends StatelessWidget {
-  const _FilaPago({
-    required this.etiqueta,
-    required this.monto,
-    this.destacado = false,
-  });
-
-  final String etiqueta;
-  final int monto;
-  final bool destacado;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              etiqueta,
-              style: destacado
-                  ? theme.textTheme.titleSmall
-                  : theme.textTheme.bodyMedium,
-            ),
-          ),
-          Text(
-            formatearPrecio(monto),
-            style: destacado
-                ? theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  )
-                : theme.textTheme.bodyMedium,
-          ),
-        ],
       ),
     );
   }
