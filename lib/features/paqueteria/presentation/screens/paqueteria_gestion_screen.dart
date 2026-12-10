@@ -14,6 +14,7 @@ import '../bloc/paqueteria_bloc.dart';
 import '../../domain/entities/paquete.dart';
 import '../../domain/entities/paquete_foto.dart';
 import '../../domain/entities/unidad_gestionable.dart';
+import '../widgets/aviso_carnet_retiro_dialog.dart';
 import '../widgets/paquete_card_image.dart';
 import '../widgets/paquete_detalle_dialog.dart';
 import '../widgets/selector_estado_paquete.dart';
@@ -74,6 +75,9 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
 
   Future<void> _solicitarRetiro(BuildContext context, Paquete paquete) async {
     FocusManager.instance.primaryFocus?.unfocus();
+    final carnetVerificado = await AvisoCarnetRetiroDialog.mostrar(context);
+    if (!carnetVerificado || !context.mounted) return;
+
     final nombre = await showDialog<String>(
       context: context,
       barrierDismissible: false,
