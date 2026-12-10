@@ -75,6 +75,12 @@ import 'features/gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc
 import 'features/gastos_comunes/presentation/bloc/metricas_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/multas_gasto_comun_bloc.dart';
 import 'features/gastos_comunes/presentation/bloc/pagos_gasto_comun_admin_bloc.dart';
+import 'features/reportes/data/datasources/reportes_remote_data_source.dart';
+import 'features/reportes/data/repositories/reportes_repository_impl.dart';
+import 'features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
+import 'features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
+import 'features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
+import 'features/reportes/presentation/bloc/reportes_diarios_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
 import 'features/infraestructura/domain/usecases/asignar_unidad_accesoria_usecase.dart';
@@ -247,6 +253,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final MetricasGastoComunBloc _metricasGastoComunBloc;
   late final PagosGastoComunAdminBloc _pagosGastoComunAdminBloc;
   late final MultasGastoComunBloc _multasGastoComunBloc;
+  late final ReportesDiariosBloc _reportesDiariosBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
   late final MetricasDashboardBloc _metricasDashboardBloc;
   late final ResumenResidenteBloc _resumenResidenteBloc;
@@ -417,6 +424,14 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       listarUnidades: ListarUnidadesMultaUseCase(gastosComunesRepository),
       crearMulta: CrearMultaGastoComunUseCase(gastosComunesRepository),
       eliminarMulta: EliminarMultaGastoComunUseCase(gastosComunesRepository),
+    );
+
+    final reportesDataSource = ReportesRemoteDataSource(apiClient);
+    final reportesRepository = ReportesRepositoryImpl(reportesDataSource);
+    _reportesDiariosBloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(reportesRepository),
+      generar: GenerarReporteDiarioUseCase(reportesRepository),
+      descargar: DescargarReporteDiarioUseCase(reportesRepository),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
@@ -736,6 +751,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _metricasGastoComunBloc.close();
     _pagosGastoComunAdminBloc.close();
     _multasGastoComunBloc.close();
+    _reportesDiariosBloc.close();
     _residenteMiInformacionBloc.close();
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
@@ -776,6 +792,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _metricasGastoComunBloc),
         BlocProvider.value(value: _pagosGastoComunAdminBloc),
         BlocProvider.value(value: _multasGastoComunBloc),
+        BlocProvider.value(value: _reportesDiariosBloc),
         BlocProvider.value(value: _residenteMiInformacionBloc),
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),

@@ -1,0 +1,79 @@
+import 'package:fpdart/fpdart.dart';
+
+import '../../../../core/errors/api_exception.dart';
+import '../../../../core/errors/failures.dart';
+import '../../domain/entities/reporte_diario.dart';
+import '../../domain/repositories/reportes_repository.dart';
+import '../datasources/reportes_remote_data_source.dart';
+
+class ReportesRepositoryImpl implements ReportesRepository {
+  const ReportesRepositoryImpl(this._remoteDataSource);
+
+  final ReportesRemoteDataSource _remoteDataSource;
+
+  @override
+  Future<Either<Failure, List<ReporteDiario>>> listar({String? fecha}) async {
+    try {
+      final dtos = await _remoteDataSource.listar(fecha: fecha);
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, ReporteDiario>> generar(String fecha) async {
+    try {
+      final dto = await _remoteDataSource.generar(fecha);
+      return Right(dto.toEntity());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> descargar(String fecha) async {
+    try {
+      final bytes = await _remoteDataSource.descargar(fecha);
+      return Right(bytes);
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('El reporte no está disponible.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  Failure _failureDesde(ApiException error) {
+    final statusCode = error.statusCode;
+    final data = error.data;
+
+    if (statusCode == 401) {
+      return const AuthenticationFailure();
+    }
+
+    if (statusCode == 403) {
+      return const ServerFailure(
+        'No tienes permisos para realizar esta acción.',
+      );
+    }
+
+    if (data is Map) {
+      final mensaje = data['message'];
+      if (mensaje is String && mensaje.isNotEmpty) {
+        return ServerFailure(mensaje);
+      }
+    }
+
+    return const ServerFailure();
+  }
+}

@@ -1,0 +1,54 @@
+import 'dart:typed_data';
+
+import '../../../../core/config/app_config.dart';
+import '../../../../core/network/api_client.dart';
+import '../models/reporte_diario_dto.dart';
+
+class ReportesRemoteDataSource {
+  const ReportesRemoteDataSource(this._client);
+
+  final ApiClient _client;
+
+  Future<List<ReporteDiarioDto>> listar({String? fecha}) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.reportesDiariosPath,
+      queryParameters: {if (fecha != null && fecha.isNotEmpty) 'fecha': fecha},
+    );
+
+    final items = response.data?['reportes'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => ReporteDiarioDto.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList();
+  }
+
+  Future<ReporteDiarioDto> generar(String fecha) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      AppConfig.reporteDiarioGenerarPath(fecha),
+    );
+
+    final reporte = response.data?['reporte'];
+    if (reporte is! Map) {
+      throw const FormatException('Respuesta inesperada del servidor.');
+    }
+
+    return ReporteDiarioDto.fromJson(Map<String, dynamic>.from(reporte));
+  }
+
+  Future<Uint8List> descargar(String fecha) async {
+    final response = await _client.getBytes(
+      AppConfig.reporteDiarioDescargarPath(fecha),
+    );
+
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw const FormatException('El reporte no contiene datos.');
+    }
+
+    return Uint8List.fromList(bytes);
+  }
+}
