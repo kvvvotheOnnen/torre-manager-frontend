@@ -209,6 +209,9 @@ class AppConfig {
       '$cambioUnidadBasePath/unidades';
   static const String cambioUnidadHistorialPath =
       '$cambioUnidadBasePath/historial';
+  static const String cambioUnidadResidentesSinUnidadPath =
+      '$cambioUnidadBasePath/residentes-sin-unidad';
+  static const String cambioUnidadAnexarPath = '$cambioUnidadBasePath/anexar';
   static String cambioUnidadMoverPath(String vinculoId) =>
       '$cambioUnidadBasePath/vinculos/${Uri.encodeComponent(vinculoId)}/mover';
   static String cambioUnidadLiberarPath(String unidadId) =>

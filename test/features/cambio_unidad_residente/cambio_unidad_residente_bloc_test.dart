@@ -3,11 +3,14 @@ import 'package:fpdart/fpdart.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/entities/cambio_unidad_historial.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/entities/ocupante_vinculado.dart';
+import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/entities/residente_sin_unidad.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/entities/unidad_con_ocupantes.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/repositories/cambio_unidad_residente_repository.dart';
+import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/anexar_residente_usecase.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/liberar_unidad_usecase.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/listar_historial_cambio_unidad_usecase.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/listar_ocupantes_usecase.dart';
+import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/listar_residentes_sin_unidad_usecase.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/listar_unidades_cambio_unidad_usecase.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/domain/usecases/mover_residente_usecase.dart';
 import 'package:torre_manager_frontend/features/cambio_unidad_residente/presentation/bloc/cambio_unidad_residente_bloc.dart';
@@ -65,6 +68,14 @@ const _historial = CambioUnidadHistorial(
   },
 );
 
+const _residenteSinUnidad = ResidenteSinUnidad(
+  usuarioId: 'usuario-3',
+  nombre: 'Carla Demo',
+  email: 'carla@example.test',
+  rut: '33333333-3',
+  rol: 'propietario',
+);
+
 class _FakeCambioUnidadRepository
     implements CambioUnidadResidenteRepository {
   List<OcupanteVinculado> ocupantesLista = const [_ocupante];
@@ -74,15 +85,22 @@ class _FakeCambioUnidadRepository
   ];
 
   List<CambioUnidadHistorial> historialLista = const [_historial];
+  List<ResidenteSinUnidad> residentesLista = const [_residenteSinUnidad];
 
   bool fallaListado = false;
   bool fallaHistorial = false;
+  bool fallaResidentes = false;
+  bool fallaAnexo = false;
   int listarOcupantesLlamadas = 0;
   int listarUnidadesLlamadas = 0;
   int listarHistorialLlamadas = 0;
+  String? emailBuscado;
   String? vinculoMovido;
   String? unidadDestino;
   String? unidadLiberada;
+  String? anexoUsuarioId;
+  String? anexoUnidadId;
+  String? anexoTipo;
 
   @override
   Future<Either<Failure, List<OcupanteVinculado>>> listarOcupantes() async {
@@ -111,6 +129,32 @@ class _FakeCambioUnidadRepository
       return const Left(ServerFailure('Sin historial.'));
     }
     return Right(historialLista);
+  }
+
+  @override
+  Future<Either<Failure, List<ResidenteSinUnidad>>> listarResidentesSinUnidad({
+    required String email,
+  }) async {
+    emailBuscado = email;
+    if (fallaResidentes) {
+      return const Left(ServerFailure('Sin residentes.'));
+    }
+    return Right(residentesLista);
+  }
+
+  @override
+  Future<Either<Failure, void>> anexar({
+    required String usuarioId,
+    required String unidadPrincipalId,
+    required String tipoVinculo,
+  }) async {
+    anexoUsuarioId = usuarioId;
+    anexoUnidadId = unidadPrincipalId;
+    anexoTipo = tipoVinculo;
+    if (fallaAnexo) {
+      return const Left(ServerFailure('No se pudo anexar.'));
+    }
+    return const Right(null);
   }
 
   @override
@@ -167,8 +211,10 @@ CambioUnidadResidenteBloc _crearBloc(
     listarOcupantes: ListarOcupantesUseCase(repository),
     listarUnidades: ListarUnidadesCambioUnidadUseCase(repository),
     listarHistorial: ListarHistorialCambioUnidadUseCase(repository),
+    listarResidentes: ListarResidentesSinUnidadUseCase(repository),
     mover: MoverResidenteUseCase(repository),
     liberar: LiberarUnidadUseCase(repository),
+    anexar: AnexarResidenteUseCase(repository),
   );
 }
 
@@ -197,6 +243,24 @@ void main() {
     expect(estados.last.unidades, repository.unidadesLista);
     expect(estados.last.unidadesDisponibles, [_unidadDisponible]);
     expect(estados.last.unidadesConOcupantes, [_unidadOcupada]);
+  });
+
+  test('unidadesVacias excluye unidades con propietario sin ocupantes', () {
+    const state = CambioUnidadResidenteState(
+      unidades: [
+        UnidadConOcupantes(
+          id: 'unidad-3',
+          identificador: '400',
+          agrupacion: 'Torre A',
+          disponible: true,
+          propietario: _propietario,
+          ocupantes: [],
+        ),
+        _unidadDisponible,
+      ],
+    );
+
+    expect(state.unidadesVacias, const [_unidadDisponible]);
   });
 
   test('cambia entre las secciones mover y liberar', () async {
@@ -291,5 +355,60 @@ void main() {
 
     expect(estados.last.historialCargado, isFalse);
     expect(estados.last.historial, isEmpty);
+  });
+
+  test('busca residentes sin unidad por correo', () async {
+    bloc.add(const ResidentesSinUnidadSolicitados('carla'));
+    await pumpEventQueue();
+
+    expect(repository.emailBuscado, 'carla');
+    expect(estados.last.residentesSinUnidad, const [_residenteSinUnidad]);
+    expect(estados.last.cargandoResidentes, isFalse);
+  });
+
+  test('no consulta residentes con menos de tres caracteres', () async {
+    bloc.add(const ResidentesSinUnidadSolicitados('ca'));
+    await pumpEventQueue();
+
+    expect(repository.emailBuscado, isNull);
+    expect(estados.last.residentesSinUnidad, isEmpty);
+  });
+
+  test('anexa residente y refresca la busqueda', () async {
+    bloc.add(const CambioUnidadIniciado());
+    bloc.add(const ResidentesSinUnidadSolicitados('carla'));
+    await pumpEventQueue();
+
+    bloc.add(
+      const AnexarResidenteSolicitado(
+        usuarioId: 'usuario-3',
+        unidadPrincipalId: 'unidad-2',
+        tipoVinculo: 'propietario',
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(repository.anexoUsuarioId, 'usuario-3');
+    expect(repository.anexoUnidadId, 'unidad-2');
+    expect(repository.anexoTipo, 'propietario');
+    expect(estados.last.mensaje, 'Residente anexado a la unidad.');
+    expect(estados.last.anexosCompletados, 1);
+    expect(repository.emailBuscado, 'carla');
+  });
+
+  test('expone error al anexar sin marcar el anexo como completado', () async {
+    repository.fallaAnexo = true;
+
+    bloc.add(
+      const AnexarResidenteSolicitado(
+        usuarioId: 'usuario-3',
+        unidadPrincipalId: 'unidad-2',
+        tipoVinculo: 'arrendatario',
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(estados.last.mensaje, 'No se pudo anexar.');
+    expect(estados.last.anexosCompletados, 0);
   });
 }

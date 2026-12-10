@@ -6,16 +6,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/cambio_unidad_historial.dart';
 import '../../domain/entities/ocupante_vinculado.dart';
+import '../../domain/entities/residente_sin_unidad.dart';
 import '../../domain/entities/unidad_con_ocupantes.dart';
+import '../../domain/usecases/anexar_residente_usecase.dart';
 import '../../domain/usecases/liberar_unidad_usecase.dart';
 import '../../domain/usecases/listar_historial_cambio_unidad_usecase.dart';
 import '../../domain/usecases/listar_ocupantes_usecase.dart';
+import '../../domain/usecases/listar_residentes_sin_unidad_usecase.dart';
 import '../../domain/usecases/listar_unidades_cambio_unidad_usecase.dart';
 import '../../domain/usecases/mover_residente_usecase.dart';
 
 enum CambioUnidadResidenteStatus { inicial, cargando, cargado, error }
 
-enum SeccionCambioUnidad { mover, liberar, historial }
+enum SeccionCambioUnidad { mover, liberar, anexar, historial }
 
 sealed class CambioUnidadResidenteEvent {
   const CambioUnidadResidenteEvent();
@@ -55,6 +58,24 @@ final class HistorialCambiosSolicitado extends CambioUnidadResidenteEvent {
   const HistorialCambiosSolicitado();
 }
 
+final class ResidentesSinUnidadSolicitados extends CambioUnidadResidenteEvent {
+  const ResidentesSinUnidadSolicitados(this.email);
+
+  final String email;
+}
+
+final class AnexarResidenteSolicitado extends CambioUnidadResidenteEvent {
+  const AnexarResidenteSolicitado({
+    required this.usuarioId,
+    required this.unidadPrincipalId,
+    required this.tipoVinculo,
+  });
+
+  final String usuarioId;
+  final String unidadPrincipalId;
+  final String tipoVinculo;
+}
+
 final class MensajeCambioUnidadConsumido extends CambioUnidadResidenteEvent {
   const MensajeCambioUnidadConsumido();
 }
@@ -65,6 +86,11 @@ class CambioUnidadResidenteState extends Equatable {
     this.seccion = SeccionCambioUnidad.mover,
     this.ocupantes = const [],
     this.unidades = const [],
+    this.residentesSinUnidad = const [],
+    this.busquedaResidentes = '',
+    this.cargandoResidentes = false,
+    this.errorResidentes,
+    this.anexosCompletados = 0,
     this.historial = const [],
     this.cargandoHistorial = false,
     this.historialCargado = false,
@@ -77,6 +103,11 @@ class CambioUnidadResidenteState extends Equatable {
   final SeccionCambioUnidad seccion;
   final List<OcupanteVinculado> ocupantes;
   final List<UnidadConOcupantes> unidades;
+  final List<ResidenteSinUnidad> residentesSinUnidad;
+  final String busquedaResidentes;
+  final bool cargandoResidentes;
+  final String? errorResidentes;
+  final int anexosCompletados;
   final List<CambioUnidadHistorial> historial;
   final bool cargandoHistorial;
   final bool historialCargado;
@@ -91,6 +122,10 @@ class CambioUnidadResidenteState extends Equatable {
       .where((unidad) => unidad.disponible)
       .toList(growable: false);
 
+  List<UnidadConOcupantes> get unidadesVacias => unidades
+      .where((unidad) => unidad.propietario == null && unidad.ocupantes.isEmpty)
+      .toList(growable: false);
+
   List<UnidadConOcupantes> get unidadesConOcupantes => unidades
       .where((unidad) => unidad.ocupantes.isNotEmpty)
       .toList(growable: false);
@@ -100,6 +135,12 @@ class CambioUnidadResidenteState extends Equatable {
     SeccionCambioUnidad? seccion,
     List<OcupanteVinculado>? ocupantes,
     List<UnidadConOcupantes>? unidades,
+    List<ResidenteSinUnidad>? residentesSinUnidad,
+    String? busquedaResidentes,
+    bool? cargandoResidentes,
+    String? errorResidentes,
+    bool limpiarErrorResidentes = false,
+    int? anexosCompletados,
     List<CambioUnidadHistorial>? historial,
     bool? cargandoHistorial,
     bool? historialCargado,
@@ -114,6 +155,13 @@ class CambioUnidadResidenteState extends Equatable {
       seccion: seccion ?? this.seccion,
       ocupantes: ocupantes ?? this.ocupantes,
       unidades: unidades ?? this.unidades,
+      residentesSinUnidad: residentesSinUnidad ?? this.residentesSinUnidad,
+      busquedaResidentes: busquedaResidentes ?? this.busquedaResidentes,
+      cargandoResidentes: cargandoResidentes ?? this.cargandoResidentes,
+      errorResidentes: limpiarErrorResidentes
+          ? null
+          : (errorResidentes ?? this.errorResidentes),
+      anexosCompletados: anexosCompletados ?? this.anexosCompletados,
       historial: historial ?? this.historial,
       cargandoHistorial: cargandoHistorial ?? this.cargandoHistorial,
       historialCargado: historialCargado ?? this.historialCargado,
@@ -131,6 +179,11 @@ class CambioUnidadResidenteState extends Equatable {
     seccion,
     ocupantes,
     unidades,
+    residentesSinUnidad,
+    busquedaResidentes,
+    cargandoResidentes,
+    errorResidentes,
+    anexosCompletados,
     historial,
     cargandoHistorial,
     historialCargado,
@@ -146,20 +199,26 @@ class CambioUnidadResidenteBloc
     required ListarOcupantesUseCase listarOcupantes,
     required ListarUnidadesCambioUnidadUseCase listarUnidades,
     required ListarHistorialCambioUnidadUseCase listarHistorial,
+    required ListarResidentesSinUnidadUseCase listarResidentes,
     required MoverResidenteUseCase mover,
     required LiberarUnidadUseCase liberar,
+    required AnexarResidenteUseCase anexar,
   }) : _listarOcupantes = listarOcupantes,
        _listarUnidades = listarUnidades,
        _listarHistorial = listarHistorial,
+       _listarResidentes = listarResidentes,
        _mover = mover,
        _liberar = liberar,
+       _anexar = anexar,
        super(const CambioUnidadResidenteState()) {
     on<CambioUnidadIniciado>(_cargar);
     on<CambioUnidadRefrescado>(_refrescar);
     on<SeccionCambioUnidadCambiada>(_cambiarSeccion);
     on<HistorialCambiosSolicitado>(_cargarHistorial);
+    on<ResidentesSinUnidadSolicitados>(_cargarResidentes);
     on<ResidenteMovido>(_moverResidente);
     on<UnidadLiberada>(_liberarUnidad);
+    on<AnexarResidenteSolicitado>(_anexarResidente);
     on<MensajeCambioUnidadConsumido>(
       (event, emit) => emit(state.copyWith(limpiarMensaje: true)),
     );
@@ -168,8 +227,10 @@ class CambioUnidadResidenteBloc
   final ListarOcupantesUseCase _listarOcupantes;
   final ListarUnidadesCambioUnidadUseCase _listarUnidades;
   final ListarHistorialCambioUnidadUseCase _listarHistorial;
+  final ListarResidentesSinUnidadUseCase _listarResidentes;
   final MoverResidenteUseCase _mover;
   final LiberarUnidadUseCase _liberar;
+  final AnexarResidenteUseCase _anexar;
 
   Future<void> _cargar(
     CambioUnidadIniciado event,
@@ -220,6 +281,55 @@ class CambioUnidadResidenteBloc
           historialCargado: true,
           historial: cambios,
           limpiarErrorHistorial: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _cargarResidentes(
+    ResidentesSinUnidadSolicitados event,
+    Emitter<CambioUnidadResidenteState> emit,
+  ) async {
+    final email = event.email.trim();
+
+    if (email.length < 3) {
+      emit(
+        state.copyWith(
+          busquedaResidentes: email,
+          residentesSinUnidad: const [],
+          cargandoResidentes: false,
+          limpiarErrorResidentes: true,
+        ),
+      );
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        busquedaResidentes: email,
+        cargandoResidentes: true,
+        limpiarErrorResidentes: true,
+      ),
+    );
+
+    final resultado = await _listarResidentes(email: email);
+
+    if (state.busquedaResidentes != email) {
+      return;
+    }
+
+    resultado.fold(
+      (failure) => emit(
+        state.copyWith(
+          cargandoResidentes: false,
+          errorResidentes: failure.message,
+        ),
+      ),
+      (residentes) => emit(
+        state.copyWith(
+          cargandoResidentes: false,
+          residentesSinUnidad: residentes,
+          limpiarErrorResidentes: true,
         ),
       ),
     );
@@ -292,6 +402,53 @@ class CambioUnidadResidenteBloc
         historialCargado: false,
         cargandoHistorial: false,
         limpiarErrorHistorial: true,
+      ),
+    );
+  }
+
+  Future<void> _anexarResidente(
+    AnexarResidenteSolicitado event,
+    Emitter<CambioUnidadResidenteState> emit,
+  ) async {
+    emit(state.copyWith(procesando: true, limpiarMensaje: true));
+
+    final resultado = await _anexar(
+      usuarioId: event.usuarioId,
+      unidadPrincipalId: event.unidadPrincipalId,
+      tipoVinculo: event.tipoVinculo,
+    );
+
+    final error = resultado.fold<String?>(
+      (failure) => failure.message,
+      (_) => null,
+    );
+
+    if (error != null) {
+      emit(state.copyWith(procesando: false, mensaje: error));
+      return;
+    }
+
+    await _cargarDatos(
+      emit,
+      bloquear: false,
+      mensajeExito: 'Residente anexado a la unidad.',
+    );
+
+    final busqueda = state.busquedaResidentes;
+    if (busqueda.trim().length >= 3) {
+      await _cargarResidentes(
+        ResidentesSinUnidadSolicitados(busqueda),
+        emit,
+      );
+    }
+
+    emit(
+      state.copyWith(
+        historial: const [],
+        historialCargado: false,
+        cargandoHistorial: false,
+        limpiarErrorHistorial: true,
+        anexosCompletados: state.anexosCompletados + 1,
       ),
     );
   }

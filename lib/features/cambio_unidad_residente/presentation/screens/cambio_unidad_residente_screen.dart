@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,10 +26,11 @@ import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/cambio_unidad_historial.dart';
 import '../../domain/entities/ocupante_vinculado.dart';
+import '../../domain/entities/residente_sin_unidad.dart';
 import '../../domain/entities/unidad_con_ocupantes.dart';
 import '../bloc/cambio_unidad_residente_bloc.dart';
 
-enum _FiltroHistorial { todas, movimientos, liberaciones }
+enum _FiltroHistorial { todas, movimientos, liberaciones, anexos }
 
 class CambioUnidadResidenteScreen extends StatefulWidget {
   const CambioUnidadResidenteScreen({super.key});
@@ -40,8 +43,15 @@ class CambioUnidadResidenteScreen extends StatefulWidget {
 class _CambioUnidadResidenteScreenState
     extends State<CambioUnidadResidenteScreen> {
   final _busquedaController = TextEditingController();
+  final _emailAnexoController = TextEditingController();
   String _busqueda = '';
+  String _emailAnexo = '';
   _FiltroHistorial _filtroHistorial = _FiltroHistorial.todas;
+  Timer? _emailDebounce;
+  ResidenteSinUnidad? _residenteSeleccionado;
+  String? _tipoAnexo;
+  UnidadConOcupantes? _unidadSeleccionada;
+  int _anexosCompletadosVistos = 0;
 
   @override
   void initState() {
@@ -57,12 +67,119 @@ class _CambioUnidadResidenteScreenState
   @override
   void dispose() {
     _busquedaController.dispose();
+    _emailAnexoController.dispose();
+    _emailDebounce?.cancel();
     super.dispose();
   }
 
   void _limpiarBusqueda() {
     _busquedaController.clear();
     setState(() => _busqueda = '');
+  }
+
+  void _limpiarFormularioAnexo() {
+    _emailDebounce?.cancel();
+    if (!mounted) return;
+
+    setState(() {
+      _emailAnexoController.clear();
+      _emailAnexo = '';
+      _residenteSeleccionado = null;
+      _tipoAnexo = null;
+      _unidadSeleccionada = null;
+    });
+  }
+
+  void _onEmailAnexoCambiado(String valor) {
+    setState(() {
+      _emailAnexo = valor;
+
+      if (_residenteSeleccionado != null &&
+          valor.trim().toLowerCase() !=
+              _residenteSeleccionado!.email.toLowerCase()) {
+        _residenteSeleccionado = null;
+      }
+    });
+
+    _emailDebounce?.cancel();
+
+    final email = valor.trim();
+
+    if (email.length < 3) {
+      context.read<CambioUnidadResidenteBloc>().add(
+        const ResidentesSinUnidadSolicitados(''),
+      );
+      return;
+    }
+
+    _emailDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      context.read<CambioUnidadResidenteBloc>().add(
+        ResidentesSinUnidadSolicitados(email),
+      );
+    });
+  }
+
+  void _seleccionarResidente(ResidenteSinUnidad residente) {
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _residenteSeleccionado = residente;
+      _emailAnexo = residente.email;
+      _emailAnexoController.text = residente.email;
+      _emailAnexoController.selection = TextSelection.collapsed(
+        offset: residente.email.length,
+      );
+      _tipoAnexo = null;
+      _unidadSeleccionada = null;
+    });
+  }
+
+  bool _puedeAnexar(CambioUnidadResidenteState state) {
+    return !state.procesando &&
+        _residenteSeleccionado != null &&
+        _tipoAnexo != null &&
+        _unidadSeleccionada != null;
+  }
+
+  Future<void> _confirmarAnexo(ResidenteSinUnidad residente) async {
+    final unidad = _unidadSeleccionada;
+    final tipo = _tipoAnexo;
+
+    if (unidad == null || tipo == null) return;
+
+    final tipoLegible = tipo == 'propietario' ? 'Propietario' : 'Arrendatario';
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Anexar residente'),
+        content: Text(
+          '¿Anexar a ${residente.nombre} (${residente.email}) a la unidad '
+          '${unidad.etiqueta} como $tipoLegible?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Anexar'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmado != true) return;
+
+    context.read<CambioUnidadResidenteBloc>().add(
+      AnexarResidenteSolicitado(
+        usuarioId: residente.usuarioId,
+        unidadPrincipalId: unidad.id,
+        tipoVinculo: tipo,
+      ),
+    );
   }
 
   void _cambiarSeccion(SeccionCambioUnidad seccion) {
@@ -98,8 +215,14 @@ class _CambioUnidadResidenteScreenState
 
     return BlocConsumer<CambioUnidadResidenteBloc, CambioUnidadResidenteState>(
       listenWhen: (anterior, actual) =>
-          actual.mensaje != null && actual.mensaje != anterior.mensaje,
+          (actual.mensaje != null && actual.mensaje != anterior.mensaje) ||
+          actual.anexosCompletados != anterior.anexosCompletados,
       listener: (context, state) {
+        if (state.anexosCompletados > _anexosCompletadosVistos) {
+          _anexosCompletadosVistos = state.anexosCompletados;
+          _limpiarFormularioAnexo();
+        }
+
         final mensaje = state.mensaje;
         if (mensaje == null) return;
 
@@ -174,6 +297,12 @@ class _CambioUnidadResidenteScreenState
             onTap: () => _cambiarSeccion(SeccionCambioUnidad.liberar),
           ),
           AppNavItem(
+            label: 'Anexar residente',
+            icon: Icons.person_add_alt_1_rounded,
+            selected: state.seccion == SeccionCambioUnidad.anexar,
+            onTap: () => _cambiarSeccion(SeccionCambioUnidad.anexar),
+          ),
+          AppNavItem(
             label: 'Historial de cambios',
             icon: Icons.history_rounded,
             selected: state.seccion == SeccionCambioUnidad.historial,
@@ -239,7 +368,7 @@ class _CambioUnidadResidenteScreenState
             const SizedBox(height: AppSpacing.lg),
             if (state.seccion == SeccionCambioUnidad.historial)
               _filtrosHistorial()
-            else ...[
+            else if (state.seccion != SeccionCambioUnidad.anexar) ...[
               AppFieldWidth(
                 child: TextField(
                   controller: _busquedaController,
@@ -268,6 +397,7 @@ class _CambioUnidadResidenteScreenState
             switch (state.seccion) {
               SeccionCambioUnidad.mover => _vistaMover(context, state),
               SeccionCambioUnidad.liberar => _vistaLiberar(context, state),
+              SeccionCambioUnidad.anexar => _vistaAnexar(context, state),
               SeccionCambioUnidad.historial => _vistaHistorial(context, state),
             },
           ],
@@ -280,6 +410,7 @@ class _CambioUnidadResidenteScreenState
     return switch (seccion) {
       SeccionCambioUnidad.mover => 'Cambiar unidad',
       SeccionCambioUnidad.liberar => 'Liberar unidad',
+      SeccionCambioUnidad.anexar => 'Anexar residente',
       SeccionCambioUnidad.historial => 'Historial de cambios',
     };
   }
@@ -290,8 +421,10 @@ class _CambioUnidadResidenteScreenState
         'Mueve a un ocupante hacia una unidad sin ocupantes activos.',
       SeccionCambioUnidad.liberar =>
         'Desasocia a todos los ocupantes activos de una unidad.',
+      SeccionCambioUnidad.anexar =>
+        'Anexa residentes sin unidad a unidades vacías del proyecto.',
       SeccionCambioUnidad.historial =>
-        'Movimientos y liberaciones realizadas desde este módulo.',
+        'Movimientos, liberaciones y anexos realizados desde este módulo.',
     };
   }
 
@@ -389,6 +522,234 @@ class _CambioUnidadResidenteScreenState
     );
   }
 
+  Widget _vistaAnexar(
+    BuildContext context,
+    CambioUnidadResidenteState state,
+  ) {
+    final theme = Theme.of(context);
+    final residente = _residenteSeleccionado;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Buscar residente sin unidad',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Escribe al menos 3 caracteres del correo y selecciona una '
+          'sugerencia. Solo aparecen residentes sin unidad en ningún proyecto.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppFieldWidth(
+          child: TextField(
+            controller: _emailAnexoController,
+            onChanged: _onEmailAnexoCambiado,
+            decoration: InputDecoration(
+              hintText: 'correo@ejemplo.cl',
+              prefixIcon: const Icon(Icons.alternate_email_rounded),
+              suffixIcon: _emailAnexoController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpiar',
+                      icon: const Icon(Icons.clear),
+                      onPressed: _limpiarFormularioAnexo,
+                    ),
+            ),
+          ),
+        ),
+        if (residente == null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          _sugerenciasAnexo(context, state),
+        ],
+        if (residente != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          GlassCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Row(
+              children: [
+                AvatarBadge(name: residente.nombre, size: 46),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        residente.nombre.orPlaceholder('Residente'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${residente.email} · ${residente.rolLegible}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _limpiarFormularioAnexo,
+                  child: const Text('Cambiar'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            '¿El residente es propietario o arrendatario?',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              ChoiceChip(
+                label: const Text('Propietario'),
+                selected: _tipoAnexo == 'propietario',
+                onSelected: (_) => setState(() => _tipoAnexo = 'propietario'),
+              ),
+              ChoiceChip(
+                label: const Text('Arrendatario'),
+                selected: _tipoAnexo == 'arrendatario',
+                onSelected: (_) => setState(() => _tipoAnexo = 'arrendatario'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Unidad vacía',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          BuscadorUnidad<UnidadConOcupantes>(
+            items: state.unidadesVacias,
+            seleccionado: _unidadSeleccionada,
+            onSeleccionado: (unidad) =>
+                setState(() => _unidadSeleccionada = unidad),
+            etiqueta: (unidad) => unidad.etiqueta,
+            textoBusqueda: (unidad) => unidad.textoBusqueda,
+            label: 'Unidad',
+            hint: 'Escribe la unidad o agrupación',
+            emptyMessage: 'No hay unidades vacías que coincidan.',
+            contadorSuffix: 'unidades vacías',
+          ),
+          if (state.unidadesVacias.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Text(
+                'No hay unidades vacías en este proyecto.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+          const SizedBox(height: AppSpacing.lg),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: _puedeAnexar(state)
+                  ? () => _confirmarAnexo(residente)
+                  : null,
+              icon: state.procesando
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.person_add_alt_1_rounded, size: 18),
+              label: Text(
+                state.procesando ? 'Anexando...' : 'Anexar residente',
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _sugerenciasAnexo(
+    BuildContext context,
+    CambioUnidadResidenteState state,
+  ) {
+    final theme = Theme.of(context);
+    final email = _emailAnexo.trim();
+
+    if (email.length < 3) {
+      return Text(
+        'Escribe al menos 3 caracteres para buscar por correo.',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+
+    if (state.cargandoResidentes) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: LinearProgressIndicator(),
+      );
+    }
+
+    if (state.errorResidentes != null) {
+      return Text(
+        state.errorResidentes!,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.error,
+        ),
+      );
+    }
+
+    if (state.residentesSinUnidad.isEmpty) {
+      return Text(
+        'No hay residentes sin unidad con ese correo.',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 260),
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              for (final residente in state.residentesSinUnidad)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.person_outline_rounded),
+                  title: Text(residente.email),
+                  subtitle: Text(
+                    '${residente.nombre} · ${residente.rolLegible}',
+                  ),
+                  onTap: () => _seleccionarResidente(residente),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _filtrosHistorial() {
     return Wrap(
       spacing: AppSpacing.sm,
@@ -411,6 +772,12 @@ class _CambioUnidadResidenteScreenState
           selected: _filtroHistorial == _FiltroHistorial.liberaciones,
           onSelected: (_) =>
               setState(() => _filtroHistorial = _FiltroHistorial.liberaciones),
+        ),
+        ChoiceChip(
+          label: const Text('Anexos'),
+          selected: _filtroHistorial == _FiltroHistorial.anexos,
+          onSelected: (_) =>
+              setState(() => _filtroHistorial = _FiltroHistorial.anexos),
         ),
       ],
     );
@@ -443,7 +810,7 @@ class _CambioUnidadResidenteScreenState
       return const AppEmptyState(
         icon: Icons.history_rounded,
         title: 'Sin cambios registrados',
-        message: 'Los movimientos y liberaciones que realices aparecerán aquí.',
+        message: 'Los movimientos, liberaciones y anexos que realices aparecerán aquí.',
       );
     }
 
@@ -453,6 +820,7 @@ class _CambioUnidadResidenteScreenState
             _FiltroHistorial.todas => true,
             _FiltroHistorial.movimientos => cambio.tipo == 'mover',
             _FiltroHistorial.liberaciones => cambio.tipo == 'liberar',
+            _FiltroHistorial.anexos => cambio.tipo == 'anexar',
           };
         })
         .toList(growable: false);
@@ -801,7 +1169,12 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
     final p = context.palette;
     final theme = Theme.of(context);
     final esMovimiento = widget.cambio.tipo == 'mover';
-    final color = esMovimiento ? p.primary : p.accent;
+    final esAnexo = widget.cambio.tipo == 'anexar';
+    final color = esAnexo
+        ? p.success
+        : esMovimiento
+        ? p.primary
+        : p.accent;
 
     return GlassCard(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -820,7 +1193,9 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
                   border: Border.all(color: color.withValues(alpha: 0.35)),
                 ),
                 child: Icon(
-                  esMovimiento
+                  esAnexo
+                      ? Icons.person_add_alt_1_rounded
+                      : esMovimiento
                       ? Icons.swap_horiz_rounded
                       : Icons.logout_rounded,
                   color: color,
@@ -850,7 +1225,11 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
               ),
               const SizedBox(width: AppSpacing.sm),
               StatusPill(
-                label: esMovimiento ? 'Movimiento' : 'Liberación',
+                label: esAnexo
+                    ? 'Anexo'
+                    : esMovimiento
+                    ? 'Movimiento'
+                    : 'Liberación',
                 color: color,
                 compact: true,
               ),
@@ -877,6 +1256,18 @@ class _HistorialCambioCardState extends State<_HistorialCambioCard> {
 
   List<Widget> _detalle(BuildContext context) {
     final datos = widget.cambio.datos;
+
+    if (widget.cambio.tipo == 'anexar') {
+      final residente = _mapa(datos['residente']);
+      final unidad = _mapa(datos['unidad']);
+
+      return [
+        _fila('Residente', _texto(residente['nombre'], 'Residente')),
+        _fila('RUT', _texto(residente['rut'], '-')),
+        _fila('Vínculo', _tipoLegible(_texto(residente['tipo_vinculo'], ''))),
+        _fila('Unidad', _etiquetaUnidad(unidad)),
+      ];
+    }
 
     if (widget.cambio.tipo == 'liberar') {
       final unidad = _mapa(datos['unidad']);

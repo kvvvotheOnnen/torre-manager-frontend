@@ -4,6 +4,7 @@ import '../../../../core/errors/api_exception.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/cambio_unidad_historial.dart';
 import '../../domain/entities/ocupante_vinculado.dart';
+import '../../domain/entities/residente_sin_unidad.dart';
 import '../../domain/entities/unidad_con_ocupantes.dart';
 import '../../domain/repositories/cambio_unidad_residente_repository.dart';
 import '../datasources/cambio_unidad_residente_remote_data_source.dart';
@@ -38,6 +39,33 @@ class CambioUnidadResidenteRepositoryImpl
       final dtos = await _remoteDataSource.listarHistorial(tipo: tipo);
       return dtos.map((dto) => dto.toEntity()).toList(growable: false);
     });
+  }
+
+  @override
+  Future<Either<Failure, List<ResidenteSinUnidad>>> listarResidentesSinUnidad({
+    required String email,
+  }) {
+    return _ejecutar(() async {
+      final dtos = await _remoteDataSource.listarResidentesSinUnidad(
+        email: email,
+      );
+      return dtos.map((dto) => dto.toEntity()).toList(growable: false);
+    });
+  }
+
+  @override
+  Future<Either<Failure, void>> anexar({
+    required String usuarioId,
+    required String unidadPrincipalId,
+    required String tipoVinculo,
+  }) {
+    return _ejecutar(
+      () => _remoteDataSource.anexar(
+        usuarioId: usuarioId,
+        unidadPrincipalId: unidadPrincipalId,
+        tipoVinculo: tipoVinculo,
+      ),
+    );
   }
 
   @override
