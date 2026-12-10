@@ -56,6 +56,20 @@ class ReportesRepositoryImpl implements ReportesRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, List<int>>> previsualizar(String fecha) async {
+    try {
+      final bytes = await _remoteDataSource.previsualizar(fecha);
+      return Right(bytes);
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('La vista previa no está disponible.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
   Failure _failureDesde(ApiException error) {
     final statusCode = error.statusCode;
     final data = error.data;

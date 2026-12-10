@@ -12,4 +12,6 @@ abstract interface class ReportesRepository {
   });
 
   Future<Either<Failure, List<int>>> descargar(String fecha);
+
+  Future<Either<Failure, List<int>>> previsualizar(String fecha);
 }

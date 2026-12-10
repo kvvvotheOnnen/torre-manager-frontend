@@ -80,6 +80,7 @@ import 'features/reportes/data/repositories/reportes_repository_impl.dart';
 import 'features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
 import 'features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
 import 'features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
+import 'features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
 import 'features/reportes/presentation/bloc/reportes_diarios_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
@@ -432,6 +433,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       listar: ListarReportesDiariosUseCase(reportesRepository),
       generar: GenerarReporteDiarioUseCase(reportesRepository),
       descargar: DescargarReporteDiarioUseCase(reportesRepository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(reportesRepository),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);

@@ -158,6 +158,7 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
           final esRegistroConserjes = location == AppRoutes.registroConserjes;
           final esRegistroEmpleados = location == AppRoutes.registroEmpleados;
           final esCambioUnidad = location == AppRoutes.cambioUnidadResidente;
+          final esReportes = location == AppRoutes.reportes;
           final esVotaciones =
               location == AppRoutes.votaciones ||
               location == AppRoutes.votacionesHistorial;
@@ -168,7 +169,8 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
               !esGastosComunes &&
               !esRegistroConserjes &&
               !esRegistroEmpleados &&
-              !esCambioUnidad;
+              !esCambioUnidad &&
+              !esReportes;
 
           if (esRegistroConserjes &&
               rolActivo != Rol.administrador &&

@@ -8,6 +8,7 @@ import '../../domain/entities/reporte_diario.dart';
 import '../../domain/usecases/descargar_reporte_diario_usecase.dart';
 import '../../domain/usecases/generar_reporte_diario_usecase.dart';
 import '../../domain/usecases/listar_reportes_diarios_usecase.dart';
+import '../../domain/usecases/previsualizar_reporte_diario_usecase.dart';
 
 sealed class ReportesDiariosEvent {
   const ReportesDiariosEvent();
@@ -27,6 +28,10 @@ final class ReporteGenerado extends ReportesDiariosEvent {
 
 final class ReporteDescargado extends ReportesDiariosEvent {
   const ReporteDescargado();
+}
+
+final class VistaPreviaSolicitada extends ReportesDiariosEvent {
+  const VistaPreviaSolicitada();
 }
 
 final class DescargaConsumida extends ReportesDiariosEvent {
@@ -106,13 +111,16 @@ class ReportesDiariosBloc
     required ListarReportesDiariosUseCase listar,
     required GenerarReporteDiarioUseCase generar,
     required DescargarReporteDiarioUseCase descargar,
+    required PrevisualizarReporteDiarioUseCase previsualizar,
   }) : _listar = listar,
        _generar = generar,
        _descargar = descargar,
+       _previsualizar = previsualizar,
        super(ReportesDiariosState(fecha: _fechaPorDefecto())) {
     on<ReportesSolicitados>(_onSolicitados);
     on<ReporteGenerado>(_onGenerar);
     on<ReporteDescargado>(_onDescargar);
+    on<VistaPreviaSolicitada>(_onVistaPrevia);
     on<DescargaConsumida>((_, emit) => emit(state.copyWith(limpiarPdf: true)));
     on<MensajeReportesConsumido>(
       (_, emit) => emit(state.copyWith(limpiarMensaje: true)),
@@ -122,6 +130,7 @@ class ReportesDiariosBloc
   final ListarReportesDiariosUseCase _listar;
   final GenerarReporteDiarioUseCase _generar;
   final DescargarReporteDiarioUseCase _descargar;
+  final PrevisualizarReporteDiarioUseCase _previsualizar;
 
   Future<void> _onSolicitados(
     ReportesSolicitados event,
@@ -201,6 +210,28 @@ class ReportesDiariosBloc
           descargando: false,
           pdfDescargado: Uint8List.fromList(bytes),
           nombrePdf: 'reporte_diario_${_formatearFecha(fecha)}.pdf',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onVistaPrevia(
+    VistaPreviaSolicitada event,
+    Emitter<ReportesDiariosState> emit,
+  ) async {
+    final fecha = state.fecha ?? _fechaPorDefecto();
+    emit(state.copyWith(descargando: true, limpiarMensaje: true));
+
+    final resultado = await _previsualizar.execute(_formatearFecha(fecha));
+
+    resultado.fold(
+      (failure) =>
+          emit(state.copyWith(descargando: false, mensaje: failure.message)),
+      (bytes) => emit(
+        state.copyWith(
+          descargando: false,
+          pdfDescargado: Uint8List.fromList(bytes),
+          nombrePdf: 'reporte_parcial_${_formatearFecha(fecha)}.pdf',
         ),
       ),
     );

@@ -43,6 +43,19 @@ class ReportesRemoteDataSource {
     return ReporteDiarioDto.fromJson(Map<String, dynamic>.from(reporte));
   }
 
+  Future<Uint8List> previsualizar(String fecha) async {
+    final response = await _client.getBytes(
+      AppConfig.reporteDiarioVistaPreviaPath(fecha),
+    );
+
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw const FormatException('La vista previa no contiene datos.');
+    }
+
+    return Uint8List.fromList(bytes);
+  }
+
   Future<Uint8List> descargar(String fecha) async {
     final response = await _client.getBytes(
       AppConfig.reporteDiarioDescargarPath(fecha),
