@@ -2,6 +2,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/cambio_unidad_historial_dto.dart';
 import '../models/ocupante_vinculado_dto.dart';
+import '../models/residente_sin_unidad_dto.dart';
 import '../models/unidad_con_ocupantes_dto.dart';
 
 class CambioUnidadResidenteRemoteDataSource {
@@ -28,6 +29,35 @@ class CambioUnidadResidenteRemoteDataSource {
       response.data,
       'unidades',
       UnidadConOcupantesDto.fromJson,
+    );
+  }
+
+  Future<List<ResidenteSinUnidadDto>> listarResidentesSinUnidad({
+    required String email,
+  }) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.cambioUnidadResidentesSinUnidadPath,
+      queryParameters: {'email': email},
+    );
+    return _leerLista(
+      response.data,
+      'residentes',
+      ResidenteSinUnidadDto.fromJson,
+    );
+  }
+
+  Future<void> anexar({
+    required String usuarioId,
+    required String unidadPrincipalId,
+    required String tipoVinculo,
+  }) async {
+    await _client.post<Map<String, dynamic>>(
+      AppConfig.cambioUnidadAnexarPath,
+      data: {
+        'usuario_id': usuarioId,
+        'unidad_principal_id': unidadPrincipalId,
+        'tipo_vinculo': tipoVinculo,
+      },
     );
   }
 

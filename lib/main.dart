@@ -33,9 +33,11 @@ import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/cambio_unidad_residente/data/datasources/cambio_unidad_residente_remote_data_source.dart';
 import 'features/cambio_unidad_residente/data/repositories/cambio_unidad_residente_repository_impl.dart';
+import 'features/cambio_unidad_residente/domain/usecases/anexar_residente_usecase.dart';
 import 'features/cambio_unidad_residente/domain/usecases/liberar_unidad_usecase.dart';
 import 'features/cambio_unidad_residente/domain/usecases/listar_historial_cambio_unidad_usecase.dart';
 import 'features/cambio_unidad_residente/domain/usecases/listar_ocupantes_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/listar_residentes_sin_unidad_usecase.dart';
 import 'features/cambio_unidad_residente/domain/usecases/listar_unidades_cambio_unidad_usecase.dart';
 import 'features/cambio_unidad_residente/domain/usecases/mover_residente_usecase.dart';
 import 'features/cambio_unidad_residente/presentation/bloc/cambio_unidad_residente_bloc.dart';
@@ -661,8 +663,12 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       listarHistorial: ListarHistorialCambioUnidadUseCase(
         cambioUnidadRepository,
       ),
+      listarResidentes: ListarResidentesSinUnidadUseCase(
+        cambioUnidadRepository,
+      ),
       mover: MoverResidenteUseCase(cambioUnidadRepository),
       liberar: LiberarUnidadUseCase(cambioUnidadRepository),
+      anexar: AnexarResidenteUseCase(cambioUnidadRepository),
     );
 
     final comunicadosDataSource = ComunicadosRemoteDataSource(apiClient);
