@@ -31,6 +31,8 @@ void abrirFuncionDashboard(BuildContext context, FuncionDashboard funcion) {
       );
     case AppRoutes.residenteMiInformacion:
       context.push(AppRoutes.residenteMiInformacion);
+    case AppRoutes.residenteSolicitarUnidad:
+      context.push(AppRoutes.residenteSolicitarUnidad);
     case AppRoutes.residenteAsistente:
       context.push(AppRoutes.residenteAsistente);
     case AppRoutes.adminAsistente:

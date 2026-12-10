@@ -11,6 +11,7 @@ import '../../../../core/widgets/section_header.dart';
 import '../../../auth/domain/entities/usuario.dart';
 import '../../../dashboard/presentation/bloc/funciones_dashboard_bloc.dart';
 import '../../../dashboard/presentation/widgets/shell_funciones.dart';
+import '../../../tenant/presentation/bloc/tenant_bloc.dart';
 import '../../domain/entities/mi_informacion.dart';
 import '../bloc/residente_mi_informacion_bloc.dart';
 import '../widgets/credencial_residente_card.dart';
@@ -55,6 +56,9 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
   @override
   Widget build(BuildContext context) {
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+    final proyectoActivoId = context.select<TenantBloc, String?>(
+      (bloc) => bloc.state.proyectoActivoId,
+    );
 
     return ShellFunciones(
       usuario: widget.usuario,
@@ -88,6 +92,9 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
                 );
               }
 
+              final vigentes =
+                  info?.unidadesVigentesEn(proyectoActivoId) ?? const [];
+
               return AppContent(
                 maxWidth: 620,
                 child: RefreshIndicator(
@@ -97,10 +104,10 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
                     children: [
                       CredencialResidenteCard(
                         usuario: widget.usuario,
-                        unidad: info?.unidadPrincipal,
+                        unidades: vigentes,
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      _UnidadesSection(unidad: info?.unidadPrincipal),
+                      _UnidadesSection(unidades: vigentes),
                     ],
                   ),
                 ),
@@ -112,23 +119,24 @@ class _MiInformacionScreenState extends State<MiInformacionScreen> {
 }
 
 class _UnidadesSection extends StatelessWidget {
-  const _UnidadesSection({required this.unidad});
+  const _UnidadesSection({required this.unidades});
 
-  final UnidadVinculada? unidad;
+  final List<UnidadVinculada> unidades;
 
   @override
   Widget build(BuildContext context) {
-    final actual = unidad;
+    final subtitulo = switch (unidades.length) {
+      0 => 'Sin unidad activa',
+      1 => 'Unidad actual',
+      final n => '$n unidades actuales',
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: 'Unidades vinculadas',
-          subtitle: actual == null ? 'Sin unidad activa' : 'Unidad actual',
-        ),
+        SectionHeader(title: 'Unidades vinculadas', subtitle: subtitulo),
         const SizedBox(height: AppSpacing.sm),
-        if (actual == null)
+        if (unidades.isEmpty)
           const AppEmptyState(
             icon: Icons.apartment_outlined,
             title: 'No tienes una unidad activa',
@@ -136,7 +144,7 @@ class _UnidadesSection extends StatelessWidget {
                 'Cuando la administración active tu unidad, aparecerá aquí.',
           )
         else
-          UnidadVinculadaCard(unidad: actual),
+          UnidadVinculadaCard(unidades: unidades),
       ],
     );
   }

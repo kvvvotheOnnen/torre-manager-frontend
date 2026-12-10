@@ -221,4 +221,9 @@ class AppConfig {
   static String registroUnidadesPath(String proyectoId) =>
       '$registroProyectosPath/${Uri.encodeComponent(proyectoId)}/unidades';
   static const String registroSolicitudPath = '/api/registro/solicitud';
+  static const String solicitudUnidadPath = '/api/solicitudes-unidad';
+  static const String solicitudUnidadProyectosPath =
+      '$solicitudUnidadPath/proyectos';
+  static String solicitudUnidadUnidadesPath(String proyectoId) =>
+      '$solicitudUnidadProyectosPath/${Uri.encodeComponent(proyectoId)}/unidades';
 }

@@ -37,7 +37,10 @@ class AppTopBar extends StatelessWidget {
 
     final greetingBlock = Row(
       children: [
-        if (leading != null) ...[leading!, const SizedBox(width: AppSpacing.md)],
+        if (leading != null) ...[
+          leading!,
+          const SizedBox(width: AppSpacing.md),
+        ],
         AvatarBadge(name: avatarName),
         const SizedBox(width: AppSpacing.md),
         Expanded(
@@ -143,10 +146,8 @@ class AvatarBadge extends StatelessWidget {
       ),
       child: Text(
         initial,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -190,16 +191,21 @@ class ThemeToggleButton extends StatelessWidget {
         size: 20,
         color: p.ink,
       ),
-      onPressed: controller == null ? null : () => controller.toggle(Theme.of(context).brightness),
+      onPressed: controller == null
+          ? null
+          : () => controller.toggle(Theme.of(context).brightness),
     );
   }
 }
 
 class ProjectOption {
-  const ProjectOption({required this.id, required this.nombre});
+  const ProjectOption({required this.id, required this.nombre, this.detalle});
 
   final String id;
   final String nombre;
+
+  /// Texto secundario opcional, p. ej. las unidades del usuario en el proyecto.
+  final String? detalle;
 }
 
 class AppProjectSelector extends StatelessWidget {
@@ -258,8 +264,18 @@ class AppProjectSelector extends StatelessWidget {
                         .map(
                           (project) => DropdownMenuItem<String>(
                             value: project.id,
-                            child: Text(
-                              project.nombre,
+                            child: Text.rich(
+                              TextSpan(
+                                text: project.nombre,
+                                children: [
+                                  if (project.detalle != null &&
+                                      project.detalle!.isNotEmpty)
+                                    TextSpan(
+                                      text: '  ·  ${project.detalle}',
+                                      style: TextStyle(color: p.inkMuted),
+                                    ),
+                                ],
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),

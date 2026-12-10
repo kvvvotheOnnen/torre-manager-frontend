@@ -804,6 +804,7 @@ String _etiquetaTipoSolicitud(TipoSolicitud tipo) {
 String _etiquetaOrigenSolicitud(OrigenSolicitud origen) {
   return switch (origen) {
     OrigenSolicitud.autoregistro => 'Autoregistro',
+    OrigenSolicitud.propietario => 'Propietario registrado',
     OrigenSolicitud.conserje => 'Conserje',
     OrigenSolicitud.administrador => 'Administrador',
     OrigenSolicitud.importacion => 'Importación',

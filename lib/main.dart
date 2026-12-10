@@ -120,6 +120,12 @@ import 'features/paqueteria/domain/usecases/listar_unidades_usecase.dart';
 import 'features/paqueteria/domain/usecases/marcar_paquete_retirado_usecase.dart';
 import 'features/paqueteria/domain/usecases/registrar_paquete_usecase.dart';
 import 'features/paqueteria/presentation/bloc/paqueteria_bloc.dart';
+import 'features/solicitar_unidad/data/datasources/solicitar_unidad_remote_data_source.dart';
+import 'features/solicitar_unidad/data/repositories/solicitar_unidad_repository_impl.dart';
+import 'features/solicitar_unidad/domain/usecases/enviar_solicitud_unidad_usecase.dart';
+import 'features/solicitar_unidad/domain/usecases/listar_proyectos_solicitud_unidad_usecase.dart';
+import 'features/solicitar_unidad/domain/usecases/listar_unidades_disponibles_usecase.dart';
+import 'features/solicitar_unidad/presentation/bloc/solicitar_unidad_bloc.dart';
 import 'features/solicitudes_residente/data/datasources/solicitudes_residente_remote_data_source.dart';
 import 'features/solicitudes_residente/data/repositories/solicitudes_residente_repository_impl.dart';
 import 'features/solicitudes_residente/domain/usecases/aprobar_solicitud_usecase.dart';
@@ -275,6 +281,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final CambioUnidadResidenteBloc _cambioUnidadResidenteBloc;
   late final ComunicadosBloc _comunicadosBloc;
   late final RegistroResidenteBloc _registroResidenteBloc;
+  late final SolicitarUnidadBloc _solicitarUnidadBloc;
   late final NotificacionesBloc _notificacionesBloc;
   late final VotacionesBloc _votacionesBloc;
   late final GoRouter _router;
@@ -508,6 +515,19 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       registrarUseCase: RegistrarSolicitudResidenteUseCase(
         registroResidenteRepository,
       ),
+    );
+
+    final solicitarUnidadRepository = SolicitarUnidadRepositoryImpl(
+      SolicitarUnidadRemoteDataSource(apiClient),
+    );
+    _solicitarUnidadBloc = SolicitarUnidadBloc(
+      listarProyectosUseCase: ListarProyectosSolicitudUnidadUseCase(
+        solicitarUnidadRepository,
+      ),
+      listarUnidadesUseCase: ListarUnidadesDisponiblesUseCase(
+        solicitarUnidadRepository,
+      ),
+      enviarUseCase: EnviarSolicitudUnidadUseCase(solicitarUnidadRepository),
     );
 
     final funcionesDashboardDataSource = FuncionesDashboardRemoteDataSource(
@@ -780,6 +800,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _votacionesBloc.close();
     _miSolicitudResidenteBloc.close();
     _registroResidenteBloc.close();
+    _solicitarUnidadBloc.close();
     _themeModeController.dispose();
     super.dispose();
   }
@@ -807,6 +828,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _paqueteriaBloc),
         BlocProvider.value(value: _solicitudesResidenteBloc),
         BlocProvider.value(value: _miSolicitudResidenteBloc),
+        BlocProvider.value(value: _solicitarUnidadBloc),
         BlocProvider.value(value: _registroResidenteBloc),
         BlocProvider.value(value: _funcionesDashboardBloc),
         BlocProvider.value(value: _metricasDashboardBloc),

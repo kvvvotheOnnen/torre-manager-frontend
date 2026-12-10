@@ -5,6 +5,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/core/router/app_router.dart';
+import 'package:torre_manager_frontend/core/tenant/proyecto_activo_store.dart';
 import 'package:torre_manager_frontend/core/theme/app_theme.dart';
 import 'package:torre_manager_frontend/core/widgets/app_shell.dart';
 import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dart';
@@ -20,6 +21,12 @@ import 'package:torre_manager_frontend/features/residente/domain/repositories/re
 import 'package:torre_manager_frontend/features/residente/domain/usecases/obtener_mi_informacion_usecase.dart';
 import 'package:torre_manager_frontend/features/residente/presentation/bloc/residente_mi_informacion_bloc.dart';
 import 'package:torre_manager_frontend/features/residente/presentation/screens/mi_informacion_screen.dart';
+import 'package:torre_manager_frontend/features/residente/presentation/widgets/unidad_vinculada_card.dart';
+import 'package:torre_manager_frontend/features/superadmin/domain/entities/proyecto_detalle.dart';
+import 'package:torre_manager_frontend/features/superadmin/domain/entities/tipo_condominio.dart';
+import 'package:torre_manager_frontend/features/superadmin/domain/repositories/superadmin_repository.dart';
+import 'package:torre_manager_frontend/features/tenant/domain/usecases/listar_mis_proyectos_usecase.dart';
+import 'package:torre_manager_frontend/features/tenant/presentation/bloc/tenant_bloc.dart';
 
 class _FakeAuthRepository implements AuthRepositoryInterface {
   @override
@@ -64,6 +71,58 @@ class _FakeResidenteRepository implements ResidenteRepositoryInterface {
     return Right(MiInformacion(unidades: unidades));
   }
 }
+
+class _FakeSuperadminRepository implements SuperadminRepositoryInterface {
+  @override
+  Future<Either<Failure, List<ProyectoDetalle>>> listarMisProyectos() async {
+    return const Right([
+      ProyectoDetalle(
+        id: '1',
+        nombre: 'Proyecto Uno',
+        descripcion: null,
+        tipoCondominio: TipoCondominio.torres,
+        modulos: [],
+        instalacionesExtra: [],
+        adminIds: [],
+        rol: 'propietario',
+      ),
+    ]);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _MemoriaProyectoActivoStore implements ProyectoActivoStore {
+  String? valor;
+
+  @override
+  Future<void> clear() async => valor = null;
+
+  @override
+  Future<String?> readProyectoId() async => valor;
+
+  @override
+  Future<void> saveProyectoId(String proyectoId) async => valor = proyectoId;
+}
+
+const _segundaUnidad = UnidadVinculada(
+  unidad: 'Edificio-1504',
+  agrupacion: 'Edificio',
+  proyectoId: '1',
+  tipoVinculo: 'propietario',
+  esActual: true,
+  fechaInicio: '2026-01-10',
+);
+
+const _unidadOtroProyecto = UnidadVinculada(
+  unidad: 'Casa-12',
+  agrupacion: 'Condominio',
+  proyectoId: '2',
+  tipoVinculo: 'propietario',
+  esActual: true,
+  fechaInicio: '2026-02-01',
+);
 
 const _unidadActual = UnidadVinculada(
   unidad: 'Edificio-801',
@@ -115,6 +174,13 @@ Future<void> _pumpMiInformacion(
   addTearDown(authBloc.close);
   addTearDown(funcionesBloc.close);
   addTearDown(informacionBloc.close);
+  final tenantBloc = TenantBloc(
+    listarMisProyectosUseCase: ListarMisProyectosUseCase(
+      _FakeSuperadminRepository(),
+    ),
+    proyectoActivoStore: _MemoriaProyectoActivoStore(),
+  )..add(const TenantResuelto());
+  addTearDown(tenantBloc.close);
 
   final router = GoRouter(
     initialLocation: AppRoutes.residenteMiInformacion,
@@ -138,6 +204,7 @@ Future<void> _pumpMiInformacion(
         BlocProvider<AuthBloc>.value(value: authBloc),
         BlocProvider<FuncionesDashboardBloc>.value(value: funcionesBloc),
         BlocProvider<ResidenteMiInformacionBloc>.value(value: informacionBloc),
+        BlocProvider<TenantBloc>.value(value: tenantBloc),
       ],
       child: MaterialApp.router(theme: AppTheme.dark(), routerConfig: router),
     ),
@@ -175,4 +242,27 @@ void main() {
       expect(find.text('Edificio-302'), findsNothing);
     },
   );
+
+  testWidgets('propietario con varias unidades las ve todas en la misma card', (
+    tester,
+  ) async {
+    await _pumpMiInformacion(
+      tester,
+      unidades: const [
+        _unidadActual,
+        _segundaUnidad,
+        _unidadHistorica,
+        _unidadOtroProyecto,
+      ],
+    );
+
+    expect(find.text('2 unidades actuales'), findsOneWidget);
+    expect(find.text('Unidades'), findsOneWidget);
+    expect(find.text('Edificio-801, Edificio-1504'), findsOneWidget);
+    expect(find.text('Edificio-801'), findsOneWidget);
+    expect(find.text('Edificio-1504'), findsOneWidget);
+    expect(find.byType(UnidadVinculadaCard), findsOneWidget);
+    expect(find.text('Edificio-302'), findsNothing);
+    expect(find.textContaining('Casa-12'), findsNothing);
+  });
 }
