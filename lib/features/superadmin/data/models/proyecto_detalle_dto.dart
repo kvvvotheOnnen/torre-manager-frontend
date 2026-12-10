@@ -3,6 +3,7 @@ import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
 import '../../domain/entities/proyecto_detalle.dart';
 import '../../domain/entities/tipo_condominio.dart';
+import '../../domain/entities/unidad_del_proyecto.dart';
 
 class ProyectoDetalleDTO {
   const ProyectoDetalleDTO({
@@ -15,6 +16,7 @@ class ProyectoDetalleDTO {
     required this.adminIds,
     this.modulosDeshabilitados = const [],
     this.rol,
+    this.unidades = const [],
   });
 
   final String id;
@@ -26,6 +28,7 @@ class ProyectoDetalleDTO {
   final List<String> adminIds;
   final List<String> modulosDeshabilitados;
   final String? rol;
+  final List<UnidadDelProyectoDTO> unidades;
 
   factory ProyectoDetalleDTO.fromJson(Map<String, dynamic> json) {
     return ProyectoDetalleDTO(
@@ -50,6 +53,12 @@ class ProyectoDetalleDTO {
               .map((item) => '$item')
               .toList(),
       rol: json['rol'] as String?,
+      unidades: ((json['unidades'] ?? const []) as List)
+          .map(
+            (item) =>
+                UnidadDelProyectoDTO.fromJson(item as Map<String, dynamic>),
+          )
+          .toList(),
     );
   }
 
@@ -72,6 +81,7 @@ class ProyectoDetalleDTO {
           .whereType<ModuloGeneral>()
           .toList(),
       rol: rol,
+      unidades: unidades.map((unidad) => unidad.toEntity()).toList(),
     );
   }
 }
@@ -100,6 +110,38 @@ class InstalacionExtraDTO {
       nombre: nombre,
       capacidad: capacidad,
       descripcion: descripcion,
+    );
+  }
+}
+
+class UnidadDelProyectoDTO {
+  const UnidadDelProyectoDTO({
+    required this.unidadPrincipalId,
+    required this.unidad,
+    this.agrupacion,
+    this.tipoVinculo,
+  });
+
+  final String unidadPrincipalId;
+  final String unidad;
+  final String? agrupacion;
+  final String? tipoVinculo;
+
+  factory UnidadDelProyectoDTO.fromJson(Map<String, dynamic> json) {
+    return UnidadDelProyectoDTO(
+      unidadPrincipalId: '${json['unidad_principal_id']}',
+      unidad: (json['unidad'] ?? '') as String,
+      agrupacion: json['agrupacion'] as String?,
+      tipoVinculo: json['tipo_vinculo'] as String?,
+    );
+  }
+
+  UnidadDelProyecto toEntity() {
+    return UnidadDelProyecto(
+      unidadPrincipalId: unidadPrincipalId,
+      unidad: unidad,
+      agrupacion: agrupacion,
+      tipoVinculo: tipoVinculo,
     );
   }
 }

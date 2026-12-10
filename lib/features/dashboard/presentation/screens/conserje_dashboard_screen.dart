@@ -89,13 +89,19 @@ class _ConserjeDashboardScreenState extends State<ConserjeDashboardScreen> {
           return AppShell(
             sections: sections,
             userName: widget.usuario.nombre,
-            roleLabel: widget.usuario.rol.name,
+            roleLabel:
+                (context.watch<TenantBloc>().state.rolActivo ??
+                        widget.usuario.rol)
+                    .name,
             onLogout: () =>
                 context.read<AuthBloc>().add(const LogoutRequested()),
             topBar: AppTopBar(
               greeting: 'Bienvenido, ${widget.usuario.nombre}',
               avatarName: widget.usuario.nombre,
-              roleLabel: widget.usuario.rol.name,
+              roleLabel:
+                  (context.watch<TenantBloc>().state.rolActivo ??
+                          widget.usuario.rol)
+                      .name,
               compact: !esEscritorio,
               showThemeToggle: !esEscritorio,
               selector: tenant.proyectos.length > 1

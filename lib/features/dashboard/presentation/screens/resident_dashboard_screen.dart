@@ -52,6 +52,8 @@ class _ResidentDashboardScreenState extends State<ResidentDashboardScreen> {
   Widget build(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+    final tenant = context.watch<TenantBloc>().state;
+    final rolLabel = (tenant.rolActivo ?? widget.usuario.rol).name;
 
     final sections = [
       AppNavSection(
@@ -88,15 +90,34 @@ class _ResidentDashboardScreenState extends State<ResidentDashboardScreen> {
           return AppShell(
             sections: sections,
             userName: widget.usuario.nombre,
-            roleLabel: widget.usuario.rol.name,
+            roleLabel: rolLabel,
             onLogout: () =>
                 context.read<AuthBloc>().add(const LogoutRequested()),
             topBar: AppTopBar(
               greeting: 'Bienvenido, ${widget.usuario.nombre}',
               avatarName: widget.usuario.nombre,
-              roleLabel: widget.usuario.rol.name,
+              roleLabel: rolLabel,
               compact: !esEscritorio,
               showThemeToggle: !esEscritorio,
+              selector: tenant.proyectos.length > 1
+                  ? AppProjectSelector(
+                      projects: tenant.proyectos
+                          .map(
+                            (proyecto) => ProjectOption(
+                              id: proyecto.id,
+                              nombre: proyecto.nombre,
+                              detalle: proyecto.unidades
+                                  .map((unidad) => unidad.etiqueta)
+                                  .join(', '),
+                            ),
+                          )
+                          .toList(),
+                      value: tenant.proyectoActivoId,
+                      onChanged: (id) => context.read<TenantBloc>().add(
+                        TenantProyectoSeleccionado(id),
+                      ),
+                    )
+                  : null,
               onLogout: esEscritorio
                   ? null
                   : () => context.read<AuthBloc>().add(const LogoutRequested()),

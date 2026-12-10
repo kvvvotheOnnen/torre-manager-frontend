@@ -4,6 +4,7 @@ import 'instalacion_extra.dart';
 import 'modulo_general.dart';
 import 'modulo_sistema.dart';
 import 'tipo_condominio.dart';
+import 'unidad_del_proyecto.dart';
 
 class ProyectoDetalle extends Equatable {
   const ProyectoDetalle({
@@ -16,6 +17,7 @@ class ProyectoDetalle extends Equatable {
     required this.adminIds,
     this.modulosDeshabilitados = const [],
     this.rol,
+    this.unidades = const [],
   });
 
   final String id;
@@ -28,6 +30,9 @@ class ProyectoDetalle extends Equatable {
   final List<ModuloGeneral> modulosDeshabilitados;
   final String? rol;
 
+  /// Unidades vigentes del usuario en este proyecto (solo en `mis-proyectos`).
+  final List<UnidadDelProyecto> unidades;
+
   @override
   List<Object?> get props => [
     id,
@@ -39,5 +44,6 @@ class ProyectoDetalle extends Equatable {
     adminIds,
     modulosDeshabilitados,
     rol,
+    unidades,
   ];
 }

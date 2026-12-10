@@ -28,9 +28,6 @@ void main() {
       };
     }
 
-
-
-
     test('parsea el tipo de condominio edificio', () {
       final json = baseJson()..['tipo_condominio'] = 'edificio';
       final dto = ProyectoDetalleDTO.fromJson(json);
@@ -59,6 +56,33 @@ void main() {
       final entity = ProyectoDetalleDTO.fromJson(json).toEntity();
 
       expect(entity.modulos, [ModuloSistema.infraestructura]);
+    });
+
+    test('parsea las unidades vigentes del usuario en el proyecto', () {
+      final json = baseJson()
+        ..['unidades'] = [
+          {
+            'unidad_principal_id': 7,
+            'unidad': '1203',
+            'agrupacion': 'Torre A',
+            'tipo_vinculo': 'propietario',
+          },
+          {'unidad_principal_id': 8, 'unidad': '15', 'agrupacion': null},
+        ];
+
+      final entity = ProyectoDetalleDTO.fromJson(json).toEntity();
+
+      expect(entity.unidades, hasLength(2));
+      expect(entity.unidades.first.unidadPrincipalId, '7');
+      expect(entity.unidades.first.tipoVinculo, 'propietario');
+      expect(entity.unidades.first.etiqueta, '1203 · Torre A');
+      expect(entity.unidades.last.etiqueta, '15');
+    });
+
+    test('tolera unidades ausentes', () {
+      final entity = ProyectoDetalleDTO.fromJson(baseJson()).toEntity();
+
+      expect(entity.unidades, isEmpty);
     });
   });
 }
