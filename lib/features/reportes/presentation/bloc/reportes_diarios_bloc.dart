@@ -38,11 +38,15 @@ final class VistaPreviaSolicitada extends ReportesDiariosEvent {
   const VistaPreviaSolicitada();
 }
 
-/// Exporta el PDF de pagos de gasto común del mes indicado.
+/// PDF de pagos de gasto común del mes indicado: el guardado si el mes ya
+/// cerró, o la vista previa parcial si es el mes en curso.
 final class PagosGastoComunExportados extends ReportesDiariosEvent {
-  const PagosGastoComunExportados(this.mes);
+  const PagosGastoComunExportados(this.mes, {this.parcial = false});
 
   final DateTime mes;
+
+  /// true si es el mes en curso (vista previa parcial).
+  final bool parcial;
 }
 
 /// Carga los PDF de pagos guardados automáticamente.
@@ -320,7 +324,8 @@ class ReportesDiariosBloc
         state.copyWith(
           exportandoPagos: false,
           pdfDescargado: Uint8List.fromList(bytes),
-          nombrePdf: 'pagos-gastos-comunes-$periodo.pdf',
+          nombrePdf:
+              'pagos-gastos-comunes-$periodo${event.parcial ? '-parcial' : ''}.pdf',
         ),
       ),
     );
