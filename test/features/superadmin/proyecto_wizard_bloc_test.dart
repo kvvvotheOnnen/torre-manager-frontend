@@ -8,6 +8,7 @@ import 'package:torre_manager_frontend/features/superadmin/domain/entities/defin
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/instalacion_extra.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/modulo_general.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/modulo_sistema.dart';
+import 'package:torre_manager_frontend/features/superadmin/domain/entities/nuevo_administrador.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/proyecto_detalle.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/resumen_proyecto.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/tipo_condominio.dart';
@@ -26,6 +27,7 @@ class _FakeRepositorio implements SuperadminRepositoryInterface {
   String? ultimoBorradorId;
   List<ClasificacionUnidad>? ultimasClasificaciones;
   List<ModuloGeneral>? ultimosModulosDeshabilitados;
+  List<NuevoAdministrador>? ultimosAdministradoresNuevos;
 
   ProyectoDetalle _detalle({String id = '1', String nombre = 'Proyecto'}) {
     return ProyectoDetalle(
@@ -62,6 +64,7 @@ class _FakeRepositorio implements SuperadminRepositoryInterface {
     List<ModuloSistema>? modulos,
     List<ModuloGeneral>? modulosDeshabilitados,
     List<String>? adminIds,
+    List<NuevoAdministrador>? administradoresNuevos,
     bool resetEstructura = false,
     bool finalizar = false,
   }) async {
@@ -71,6 +74,7 @@ class _FakeRepositorio implements SuperadminRepositoryInterface {
     ultimoBorradorId = id;
     ultimasClasificaciones = clasificaciones;
     ultimosModulosDeshabilitados = modulosDeshabilitados;
+    ultimosAdministradoresNuevos = administradoresNuevos;
     if (finalizar) finalizado = true;
 
     return Right(_detalle(id: id, nombre: nombre));
@@ -289,6 +293,13 @@ void main() {
         [ModuloSistema.infraestructura],
         ['2'],
         modulosDeshabilitados: [ModuloGeneral.paqueteria],
+        administradoresNuevos: [
+          NuevoAdministrador(
+            nombre: 'Admin Nuevo',
+            correo: 'admin.nuevo@example.test',
+            password: 'password123',
+          ),
+        ],
       ),
     );
 
@@ -296,9 +307,12 @@ void main() {
 
     expect(state.finalizado, isTrue);
     expect(repositorio.finalizado, isTrue);
+    expect(repositorio.ultimosModulosDeshabilitados, [
+      ModuloGeneral.paqueteria,
+    ]);
     expect(
-      repositorio.ultimosModulosDeshabilitados,
-      [ModuloGeneral.paqueteria],
+      repositorio.ultimosAdministradoresNuevos?.single.correo,
+      'admin.nuevo@example.test',
     );
   });
 }

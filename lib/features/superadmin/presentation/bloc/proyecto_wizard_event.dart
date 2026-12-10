@@ -5,6 +5,7 @@ import '../../domain/entities/definicion_agrupacion.dart';
 import '../../domain/entities/instalacion_extra.dart';
 import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
+import '../../domain/entities/nuevo_administrador.dart';
 import '../../domain/entities/tipo_condominio.dart';
 
 sealed class ProyectoWizardEvent extends Equatable {
@@ -55,28 +56,26 @@ class WizardInstalacionesGuardadas extends ProyectoWizardEvent {
   List<Object?> get props => [instalaciones];
 }
 
-class WizardAdministradoresGuardados extends ProyectoWizardEvent {
-  const WizardAdministradoresGuardados(this.adminIds);
-
-  final List<String> adminIds;
-
-  @override
-  List<Object?> get props => [adminIds];
-}
-
 class WizardFinalizado extends ProyectoWizardEvent {
   const WizardFinalizado(
     this.modulos,
     this.adminIds, {
     this.modulosDeshabilitados = const [],
+    this.administradoresNuevos = const [],
   });
 
   final List<ModuloSistema> modulos;
   final List<String> adminIds;
   final List<ModuloGeneral> modulosDeshabilitados;
+  final List<NuevoAdministrador> administradoresNuevos;
 
   @override
-  List<Object?> get props => [modulos, adminIds, modulosDeshabilitados];
+  List<Object?> get props => [
+    modulos,
+    adminIds,
+    modulosDeshabilitados,
+    administradoresNuevos,
+  ];
 }
 
 class WizardPasoAvanzado extends ProyectoWizardEvent {

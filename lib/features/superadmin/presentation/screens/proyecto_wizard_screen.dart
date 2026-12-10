@@ -10,11 +10,13 @@ import '../../../../core/widgets/app_title.dart';
 import '../../../../core/widgets/brand_mark.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../infraestructura/domain/entities/tipo_agrupacion.dart';
+import '../../domain/entities/administrador.dart';
 import '../../domain/entities/clasificacion_unidad.dart';
 import '../../domain/entities/definicion_agrupacion.dart';
 import '../../domain/entities/instalacion_extra.dart';
 import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
+import '../../domain/entities/nuevo_administrador.dart';
 import '../../domain/entities/tipo_condominio.dart';
 import '../../domain/services/generador_unidades_clasificables.dart';
 import '../../domain/services/nombres_agrupacion.dart';
@@ -22,6 +24,8 @@ import '../bloc/administradores_bloc.dart';
 import '../bloc/proyecto_wizard_bloc.dart';
 import '../bloc/proyecto_wizard_event.dart';
 import '../bloc/proyecto_wizard_state.dart';
+import '../widgets/dialogo_anexar_administradores.dart';
+import '../widgets/dialogo_nuevo_administrador.dart';
 import '../widgets/wizard_accesorias_panel.dart';
 import '../widgets/wizard_step_map.dart';
 
@@ -58,6 +62,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
   );
   final List<_InstalacionForm> _instalaciones = [];
   final Set<String> _adminIds = {};
+  final List<NuevoAdministrador> _administradoresNuevos = [];
   final Set<ModuloSistema> _modulos = {ModuloSistema.infraestructura};
   final Set<ModuloGeneral> _modulosGlobales = {};
   final _nuevaClasificacionController = TextEditingController();
@@ -565,17 +570,32 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         _bloc.add(WizardInstalacionesGuardadas(instalaciones));
         return;
       case 5:
-        if (_adminIds.isEmpty) {
-          _snack('Asigna al menos un administrador.');
+        final errorAdministradores = _validarAdministradores(
+          context.read<AdministradoresBloc>().state,
+        );
+
+        if (errorAdministradores != null) {
+          _snack(errorAdministradores);
           return;
         }
-        _bloc.add(WizardAdministradoresGuardados(_adminIds.toList()));
+
+        _bloc.add(const WizardPasoAvanzado());
         return;
       case 6:
         if (_modulos.isEmpty) {
           _snack('Habilita al menos un módulo.');
           return;
         }
+
+        final errorAdministradores = _validarAdministradores(
+          context.read<AdministradoresBloc>().state,
+        );
+
+        if (errorAdministradores != null) {
+          _snack(errorAdministradores);
+          return;
+        }
+
         _bloc.add(
           WizardFinalizado(
             _modulos.toList(),
@@ -583,6 +603,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
             modulosDeshabilitados: ModuloGeneral.values
                 .where((modulo) => !_modulosGlobales.contains(modulo))
                 .toList(),
+            administradoresNuevos: List.unmodifiable(_administradoresNuevos),
           ),
         );
         return;
@@ -1945,47 +1966,276 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     );
   }
 
+  int get _totalAdministradores =>
+      _adminIds.length + _administradoresNuevos.length;
+
+  Future<void> _abrirNuevoAdministrador() async {
+    if (_totalAdministradores >= 8) {
+      _snack('El proyecto no puede tener más de 8 administradores.');
+      return;
+    }
+
+    final nuevo = await showDialog<NuevoAdministrador>(
+      context: context,
+      builder: (_) => const DialogoNuevoAdministrador(
+        modoPendiente: true,
+        mostrarSelectorProyectos: false,
+      ),
+    );
+
+    if (nuevo == null || !mounted) return;
+
+    if (_totalAdministradores >= 8) {
+      _snack('El proyecto no puede tener más de 8 administradores.');
+      return;
+    }
+
+    final correo = nuevo.correo.trim().toLowerCase();
+    final existe =
+        context.read<AdministradoresBloc>().state.administradores.any(
+          (admin) => admin.correo.trim().toLowerCase() == correo,
+        ) ||
+        _administradoresNuevos.any(
+          (admin) => admin.correo.trim().toLowerCase() == correo,
+        );
+
+    if (existe) {
+      _snack(
+        'Ya existe un administrador con ese correo. '
+        'Anexa el existente desde "Anexar administradores".',
+      );
+      return;
+    }
+
+    setState(() => _administradoresNuevos.add(nuevo));
+  }
+
+  Future<void> _abrirAnexarAdministradores(
+    AdministradoresState adminsState,
+  ) async {
+    final cupos = 8 - _totalAdministradores;
+
+    if (cupos <= 0) {
+      _snack('El proyecto no puede tener más de 8 administradores.');
+      return;
+    }
+
+    final candidatos = _candidatosAnexables(adminsState);
+
+    if (candidatos.isEmpty) {
+      _snack(
+        'No hay administradores de otros proyectos disponibles para anexar.',
+      );
+      return;
+    }
+
+    final seleccionados = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => DialogoAnexarAdministradores(
+        candidatos: candidatos,
+        cuposDisponibles: cupos,
+      ),
+    );
+
+    if (seleccionados == null || !mounted || seleccionados.isEmpty) return;
+
+    setState(() {
+      for (final id in seleccionados.take(cupos)) {
+        _adminIds.add(id);
+      }
+    });
+  }
+
+  List<Administrador> _candidatosAnexables(AdministradoresState adminsState) {
+    final candidatos = adminsState.administradores
+        .where(
+          (admin) =>
+              !_adminIds.contains(admin.id) && admin.proyectos.isNotEmpty,
+        )
+        .toList(growable: false);
+
+    final ordenados = [...candidatos]
+      ..sort((a, b) {
+        final aBase =
+            a.correo.trim().toLowerCase() == 'admin@torremanager.test';
+        final bBase =
+            b.correo.trim().toLowerCase() == 'admin@torremanager.test';
+
+        if (aBase != bBase) return aBase ? -1 : 1;
+
+        return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+      });
+
+    return ordenados;
+  }
+
+  String? _validarAdministradores(AdministradoresState adminsState) {
+    final total = _totalAdministradores;
+
+    if (total < 1) {
+      return 'Asigna al menos un administrador.';
+    }
+
+    if (total > 8) {
+      return 'El proyecto no puede tener más de 8 administradores.';
+    }
+
+    final correosNuevos = <String>{};
+
+    for (final nuevo in _administradoresNuevos) {
+      final correo = nuevo.correo.trim().toLowerCase();
+
+      if (correo.isEmpty) {
+        return 'Completa el correo de los administradores nuevos.';
+      }
+
+      if (!correosNuevos.add(correo)) {
+        return 'Hay correos repetidos entre los administradores nuevos.';
+      }
+
+      final existe = adminsState.administradores.any(
+        (admin) => admin.correo.trim().toLowerCase() == correo,
+      );
+
+      if (existe) {
+        return 'Ya existe un administrador con el correo ${nuevo.correo}.';
+      }
+    }
+
+    return null;
+  }
+
+  void _quitarAdministradorExistente(String id) {
+    HapticFeedback.selectionClick();
+    setState(() => _adminIds.remove(id));
+  }
+
+  void _quitarAdministradorNuevo(int index) {
+    HapticFeedback.selectionClick();
+    setState(() => _administradoresNuevos.removeAt(index));
+  }
+
   Widget _pasoAdministradores() {
     return BlocBuilder<AdministradoresBloc, AdministradoresState>(
       builder: (context, adminsState) {
+        final seleccionados = adminsState.administradores
+            .where((admin) => _adminIds.contains(admin.id))
+            .toList(growable: false);
+        final total = _totalAdministradores;
+
         return AppScrollView(
           children: [
             _WizardSeccion(
               titulo: 'Administradores con acceso',
-              descripcion: 'Debes asignar al menos un administrador.',
+              descripcion:
+                  'Crea o anexa entre 1 y 8 administradores. Las cuentas nuevas '
+                  'se crearán al finalizar el proyecto.',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (adminsState.cargando)
                     const Padding(
-                      padding: EdgeInsets.all(AppSpacing.md),
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
                       child: LinearProgressIndicator(),
                     ),
-                  if (!adminsState.cargando &&
-                      adminsState.administradores.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(AppSpacing.md),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Crear administrador',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: total >= 8
+                            ? null
+                            : () => _abrirNuevoAdministrador(),
+                        icon: const Icon(
+                          Icons.person_add_alt_1_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('Nuevo administrador'),
+                      ),
+                    ],
+                  ),
+                  if (total >= 8)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.xs),
                       child: Text(
-                        'No hay administradores. Crea al menos uno en el módulo '
-                        '"Administradores".',
+                        'Llegaste al máximo de 8 administradores.',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                  ...adminsState.administradores.map(
-                    (administrador) => CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _adminIds.contains(administrador.id),
-                      title: Text(administrador.nombre),
-                      subtitle: Text(administrador.correo),
-                      onChanged: (value) {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          if (value == true) {
-                            _adminIds.add(administrador.id);
-                          } else {
-                            _adminIds.remove(administrador.id);
-                          }
-                        });
-                      },
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    'Administradores del proyecto ($total/8)',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (seleccionados.isEmpty && _administradoresNuevos.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                      ),
+                      child: Text(
+                        'Aún no hay administradores. Crea uno o anexa uno '
+                        'existente de otro proyecto.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  for (final administrador in seleccionados)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.admin_panel_settings),
+                        ),
+                        title: Text(administrador.nombre),
+                        subtitle: Text(
+                          administrador.proyectos.isEmpty
+                              ? administrador.correo
+                              : '${administrador.correo} · '
+                                    '${administrador.proyectos.map((proyecto) => proyecto.nombre).join(', ')}',
+                        ),
+                        trailing: IconButton(
+                          tooltip: 'Quitar administrador',
+                          onPressed: () =>
+                              _quitarAdministradorExistente(administrador.id),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                      ),
+                    ),
+                  for (
+                    var index = 0;
+                    index < _administradoresNuevos.length;
+                    index++
+                  )
+                    Card(
+                      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.person_add_alt_1_rounded),
+                        ),
+                        title: Text(_administradoresNuevos[index].nombre),
+                        subtitle: Text(
+                          '${_administradoresNuevos[index].correo} · '
+                          'Se creará al finalizar',
+                        ),
+                        trailing: IconButton(
+                          tooltip: 'Quitar administrador',
+                          onPressed: () => _quitarAdministradorNuevo(index),
+                          icon: const Icon(Icons.remove_circle_outline),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  OutlinedButton.icon(
+                    onPressed: total >= 8
+                        ? null
+                        : () => _abrirAnexarAdministradores(adminsState),
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text(
+                      'Anexar administradores de otros proyectos',
                     ),
                   ),
                 ],

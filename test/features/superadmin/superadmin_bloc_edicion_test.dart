@@ -20,6 +20,7 @@ import 'package:torre_manager_frontend/features/superadmin/domain/entities/defin
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/instalacion_extra.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/modulo_general.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/modulo_sistema.dart';
+import 'package:torre_manager_frontend/features/superadmin/domain/entities/nuevo_administrador.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/proyecto_detalle.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/resumen_proyecto.dart';
 import 'package:torre_manager_frontend/features/superadmin/domain/entities/tipo_condominio.dart';
@@ -140,6 +141,7 @@ class _FakeSuperadminRepository implements SuperadminRepositoryInterface {
     List<ModuloSistema>? modulos,
     List<ModuloGeneral>? modulosDeshabilitados,
     List<String>? adminIds,
+    List<NuevoAdministrador>? administradoresNuevos,
     bool resetEstructura = false,
     bool finalizar = false,
   }) async {

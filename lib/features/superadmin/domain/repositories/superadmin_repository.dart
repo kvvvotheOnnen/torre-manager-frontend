@@ -7,6 +7,7 @@ import '../entities/definicion_agrupacion.dart';
 import '../entities/instalacion_extra.dart';
 import '../entities/modulo_general.dart';
 import '../entities/modulo_sistema.dart';
+import '../entities/nuevo_administrador.dart';
 import '../entities/proyecto_detalle.dart';
 import '../entities/resumen_proyecto.dart';
 import '../entities/tipo_condominio.dart';
@@ -53,6 +54,7 @@ abstract interface class SuperadminRepositoryInterface {
     List<ModuloSistema>? modulos,
     List<ModuloGeneral>? modulosDeshabilitados,
     List<String>? adminIds,
+    List<NuevoAdministrador>? administradoresNuevos,
     bool resetEstructura = false,
     bool finalizar = false,
   });

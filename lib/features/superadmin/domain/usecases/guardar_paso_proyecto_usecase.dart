@@ -6,6 +6,7 @@ import '../entities/definicion_agrupacion.dart';
 import '../entities/instalacion_extra.dart';
 import '../entities/modulo_general.dart';
 import '../entities/modulo_sistema.dart';
+import '../entities/nuevo_administrador.dart';
 import '../entities/proyecto_detalle.dart';
 import '../entities/tipo_condominio.dart';
 import '../repositories/superadmin_repository.dart';
@@ -26,6 +27,7 @@ class GuardarPasoProyectoUseCase {
     List<ModuloSistema>? modulos,
     List<ModuloGeneral>? modulosDeshabilitados,
     List<String>? adminIds,
+    List<NuevoAdministrador>? administradoresNuevos,
     bool resetEstructura = false,
     bool finalizar = false,
   }) {
@@ -43,9 +45,34 @@ class GuardarPasoProyectoUseCase {
       );
     }
 
-    if (finalizar && (adminIds == null || adminIds.isEmpty)) {
+    final totalAdministradores =
+        (adminIds?.length ?? 0) + (administradoresNuevos?.length ?? 0);
+
+    if (finalizar && totalAdministradores < 1) {
       return Future.value(
         Left(ValidationFailure('Debes asignar al menos un administrador.')),
+      );
+    }
+
+    if (finalizar && totalAdministradores > 8) {
+      return Future.value(
+        Left(
+          ValidationFailure(
+            'El proyecto no puede tener más de 8 administradores.',
+          ),
+        ),
+      );
+    }
+
+    if (!finalizar &&
+        administradoresNuevos != null &&
+        administradoresNuevos.isNotEmpty) {
+      return Future.value(
+        Left(
+          ValidationFailure(
+            'Los administradores nuevos solo se crean al finalizar el proyecto.',
+          ),
+        ),
       );
     }
 
@@ -60,6 +87,7 @@ class GuardarPasoProyectoUseCase {
       modulos: modulos,
       modulosDeshabilitados: modulosDeshabilitados,
       adminIds: adminIds,
+      administradoresNuevos: administradoresNuevos,
       resetEstructura: resetEstructura,
       finalizar: finalizar,
     );
