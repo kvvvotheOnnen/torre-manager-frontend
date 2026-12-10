@@ -23,6 +23,18 @@ import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/reporte_diario.dart';
 import '../bloc/reportes_diarios_bloc.dart';
+import '../widgets/pagos_gasto_comun_reporte_view.dart';
+
+/// Subcategorías del módulo Reportes, en el panel lateral.
+enum _SeccionReportes {
+  diario('Reporte diario', Icons.description_outlined),
+  pagosGastoComun('Pagos de gastos comunes', Icons.payments_outlined);
+
+  const _SeccionReportes(this.titulo, this.icono);
+
+  final String titulo;
+  final IconData icono;
+}
 
 class ReportesDiariosScreen extends StatefulWidget {
   const ReportesDiariosScreen({super.key, required this.usuario});
@@ -34,6 +46,8 @@ class ReportesDiariosScreen extends StatefulWidget {
 }
 
 class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
+  _SeccionReportes _seccion = _SeccionReportes.diario;
+
   @override
   void initState() {
     super.initState();
@@ -68,6 +82,22 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
     final sections = seccionesAdmin(
       context,
       location: GoRouterState.of(context).matchedLocation,
+      extras: [
+        AppNavSection(
+          title: 'Reportes',
+          subtitle: 'Tipos de reporte',
+          items: _SeccionReportes.values
+              .map(
+                (seccion) => AppNavItem(
+                  label: seccion.titulo,
+                  icon: seccion.icono,
+                  selected: _seccion == seccion,
+                  onTap: () => setState(() => _seccion = seccion),
+                ),
+              )
+              .toList(),
+        ),
+      ],
     );
 
     return LayoutBuilder(
@@ -126,6 +156,26 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
               }
             },
             builder: (context, state) {
+              if (_seccion == _SeccionReportes.pagosGastoComun) {
+                return AppContent(
+                  child: AppScrollView(
+                    children: [
+                      SectionHeader(
+                        title: _seccion.titulo,
+                        subtitle: 'Pagos aprobados por período, según el día de corte',
+                        trailing: StatusPill(
+                          label: 'ADMINISTRACIÓN',
+                          color: context.palette.accent,
+                          compact: true,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const PagosGastoComunReporteView(),
+                    ],
+                  ),
+                );
+              }
+
               if (state.cargando && state.reportes.isEmpty) {
                 return const Center(child: CircularProgressIndicator());
               }
@@ -159,7 +209,7 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                 child: AppScrollView(
                   children: [
                     SectionHeader(
-                      title: 'Reportes diarios',
+                      title: 'Reporte diario',
                       subtitle:
                           'Resumen de operaciones y métricas por condominio',
                       trailing: StatusPill(
@@ -241,17 +291,6 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                             ),
                           ),
                       ],
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    _TarjetaPagosGastoComun(
-                      exportando: state.exportandoPagos,
-                      diaCorte: context.select(
-                        (ConfiguracionGastoComunBloc bloc) =>
-                            bloc.state.configuracion?.diaCorte ?? 27,
-                      ),
-                      onExportar: (mes) => context
-                          .read<ReportesDiariosBloc>()
-                          .add(PagosGastoComunExportados(mes)),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     if (state.reportes.isEmpty)
@@ -408,166 +447,5 @@ class _TarjetaReporte extends StatelessWidget {
     final h = local.hour.toString().padLeft(2, '0');
     final min = local.minute.toString().padLeft(2, '0');
     return '$d/$m/${local.year} $h:$min';
-  }
-}
-
-/// Exporta en PDF los pagos de gasto común de un mes, según el día de corte.
-class _TarjetaPagosGastoComun extends StatefulWidget {
-  const _TarjetaPagosGastoComun({
-    required this.exportando,
-    required this.diaCorte,
-    required this.onExportar,
-  });
-
-  final bool exportando;
-  final int diaCorte;
-  final ValueChanged<DateTime> onExportar;
-
-  @override
-  State<_TarjetaPagosGastoComun> createState() =>
-      _TarjetaPagosGastoComunState();
-}
-
-class _TarjetaPagosGastoComunState extends State<_TarjetaPagosGastoComun> {
-  static const _meses = [
-    'Enero',
-    'Febrero',
-    'Marzo',
-    'Abril',
-    'Mayo',
-    'Junio',
-    'Julio',
-    'Agosto',
-    'Septiembre',
-    'Octubre',
-    'Noviembre',
-    'Diciembre',
-  ];
-
-  DateTime? _seleccionado;
-
-  /// Mes cuyo período contiene el día de hoy.
-  DateTime get _mesActual {
-    final hoy = DateTime.now();
-    return hoy.day >= widget.diaCorte
-        ? DateTime(hoy.year, hoy.month + 1)
-        : DateTime(hoy.year, hoy.month);
-  }
-
-  List<DateTime> get _opciones {
-    final actual = _mesActual;
-    return List.generate(
-      24,
-      (indice) => DateTime(actual.year, actual.month - indice),
-    );
-  }
-
-  String _dosDigitos(int valor) => valor.toString().padLeft(2, '0');
-
-  String _rango(DateTime mes) {
-    final inicio = DateTime(mes.year, mes.month - 1, widget.diaCorte);
-    final fin = DateTime(
-      mes.year,
-      mes.month,
-      widget.diaCorte,
-    ).subtract(const Duration(days: 1));
-    return 'Del ${_dosDigitos(inicio.day)}/${_dosDigitos(inicio.month)}/${inicio.year} '
-        'al ${_dosDigitos(fin.day)}/${_dosDigitos(fin.month)}/${fin.year}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    final opciones = _opciones;
-    final seleccionado = opciones.contains(_seleccionado)
-        ? _seleccionado!
-        : opciones.first;
-
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: p.accent.withValues(alpha: 0.12),
-                  borderRadius: AppRadii.mdAll,
-                ),
-                child: Icon(Icons.payments_outlined, color: p.accent),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Pagos de gastos comunes',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'PDF con los pagos aprobados del período, del más '
-                      'antiguo al más reciente.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: p.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 240,
-                child: DropdownButtonFormField<DateTime>(
-                  initialValue: seleccionado,
-                  decoration: InputDecoration(
-                    labelText: 'Período',
-                    helperText: _rango(seleccionado),
-                  ),
-                  items: [
-                    for (final mes in opciones)
-                      DropdownMenuItem(
-                        value: mes,
-                        child: Text('${_meses[mes.month - 1]} ${mes.year}'),
-                      ),
-                  ],
-                  onChanged: (mes) {
-                    if (mes != null) setState(() => _seleccionado = mes);
-                  },
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: widget.exportando
-                    ? null
-                    : () => widget.onExportar(seleccionado),
-                icon: widget.exportando
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.picture_as_pdf_outlined),
-                label: Text(
-                  widget.exportando ? 'Exportando...' : 'Exportar PDF',
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }

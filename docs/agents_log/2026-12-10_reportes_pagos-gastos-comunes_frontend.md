@@ -25,3 +25,10 @@ Exportar desde Reportes un PDF con los pagos de gasto común de un mes, según e
 
 ## Pendientes
 - Prueba manual en la app.
+
+## Ajuste: subcategorías en Reportes
+- **Motivo:** con la tarjeta de pagos en la misma pantalla, el reporte diario parecía haber perdido su opción de generar. En realidad, la pantalla abre en la fecha de ayer y oculta el botón si ese día ya tiene PDF, que es el comportamiento definido el 09/12.
+- **Cambio:** Reportes tiene ahora subcategorías en el panel lateral ("Reporte diario" y "Pagos de gastos comunes"). Sigue el patrón de Gastos comunes: `enum` de secciones, `setState` y `extras` en `seccionesAdmin`, sin rutas nuevas.
+- **Vista de pagos:** se movió a `widgets/pagos_gasto_comun_reporte_view.dart`.
+- **Selector de período:** usa `isExpanded` porque desbordaba con nombres de mes largos.
+- **Verificación:** nuevo widget test `reportes_screen_test.dart`; `flutter analyze` sin issues; 332 tests OK.
