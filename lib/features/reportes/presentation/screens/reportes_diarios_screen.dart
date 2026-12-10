@@ -73,9 +73,7 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
           sections: sections,
           userName: widget.usuario.nombre,
           roleLabel: widget.usuario.rol.name,
-          onLogout: () => context.read<AuthBloc>().add(
-            const LogoutRequested(),
-          ),
+          onLogout: () => context.read<AuthBloc>().add(const LogoutRequested()),
           topBar: AppTopBar(
             greeting: 'Reportes',
             avatarName: widget.usuario.nombre,
@@ -94,9 +92,7 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
             onNotifications: () => NotificacionesDialog.mostrar(context),
             onLogout: esEscritorio
                 ? null
-                : () => context.read<AuthBloc>().add(
-                    const LogoutRequested(),
-                  ),
+                : () => context.read<AuthBloc>().add(const LogoutRequested()),
           ),
           body: BlocConsumer<ReportesDiariosBloc, ReportesDiariosState>(
             listenWhen: (previous, current) =>
@@ -147,6 +143,13 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
 
               final fecha = state.fecha ?? DateTime.now();
               final hayReporte = state.reportes.isNotEmpty;
+              final hayReporteGenerado = state.reportes.any(
+                (reporte) => reporte.generado,
+              );
+              final hoy = DateTime.now();
+              final inicioHoy = DateTime(hoy.year, hoy.month, hoy.day);
+              final fechaDia = DateTime(fecha.year, fecha.month, fecha.day);
+              final esPasado = fechaDia.isBefore(inicioHoy);
 
               return AppContent(
                 child: AppScrollView(
@@ -177,28 +180,45 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                           tooltip: 'Actualizar',
                           onPressed: state.cargando
                               ? null
-                              : () => context
-                                    .read<ReportesDiariosBloc>()
-                                    .add(ReportesSolicitados(fecha: fecha)),
+                              : () => context.read<ReportesDiariosBloc>().add(
+                                  ReportesSolicitados(fecha: fecha),
+                                ),
                           icon: const Icon(Icons.refresh_rounded),
                         ),
                         TextButton.icon(
                           onPressed: () => context
                               .read<ReportesDiariosBloc>()
-                              .add(
-                                ReportesSolicitados(fecha: DateTime.now()),
-                              ),
+                              .add(ReportesSolicitados(fecha: DateTime.now())),
                           icon: const Icon(Icons.today_outlined),
                           label: const Text('Hoy'),
                         ),
-                        if (hayReporte)
+                        if (esPasado && !hayReporteGenerado)
                           FilledButton.icon(
                             onPressed: state.generando
                                 ? null
-                                : () => _confirmarRegeneracion(
-                                    context,
-                                    fecha,
+                                : () => context.read<ReportesDiariosBloc>().add(
+                                    const ReporteGenerado(),
                                   ),
+                            icon: state.generando
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.cloud_download_outlined),
+                            label: Text(
+                              state.generando
+                                  ? 'Recuperando...'
+                                  : 'Recuperar reporte',
+                            ),
+                          )
+                        else if (!esPasado && hayReporte)
+                          FilledButton.icon(
+                            onPressed: state.generando
+                                ? null
+                                : () => _confirmarRegeneracion(context, fecha),
                             icon: state.generando
                                 ? const SizedBox(
                                     width: 16,
@@ -214,13 +234,13 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                                   : 'Regenerar reporte',
                             ),
                           )
-                        else
+                        else if (!esPasado)
                           FilledButton.icon(
                             onPressed: state.generando
                                 ? null
-                                : () => context
-                                      .read<ReportesDiariosBloc>()
-                                      .add(const ReporteGenerado()),
+                                : () => context.read<ReportesDiariosBloc>().add(
+                                    const ReporteGenerado(),
+                                  ),
                             icon: state.generando
                                 ? const SizedBox(
                                     width: 16,
@@ -229,9 +249,7 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Icon(
-                                    Icons.picture_as_pdf_outlined,
-                                  ),
+                                : const Icon(Icons.picture_as_pdf_outlined),
                             label: Text(
                               state.generando
                                   ? 'Generando...'
@@ -242,12 +260,16 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     if (state.reportes.isEmpty)
-                      const AppEmptyState(
+                      AppEmptyState(
                         icon: Icons.description_outlined,
-                        title: 'Sin reporte para esta fecha',
-                        message:
-                            'El reporte diario se genera automáticamente a las 00:10 '
-                            'del día siguiente. También puedes generarlo ahora.',
+                        title: esPasado
+                            ? 'Sin reporte original'
+                            : 'Sin reporte para esta fecha',
+                        message: esPasado
+                            ? 'No existe un reporte original para esta fecha. '
+                                  'Puedes intentar recuperarlo desde el respaldo.'
+                            : 'El reporte diario se genera automáticamente a las 00:10 '
+                                  'del día siguiente. También puedes generarlo ahora.',
                       )
                     else
                       ...state.reportes.map(

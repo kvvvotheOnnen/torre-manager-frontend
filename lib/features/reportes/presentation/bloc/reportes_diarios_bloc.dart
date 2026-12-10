@@ -109,17 +109,11 @@ class ReportesDiariosBloc
   }) : _listar = listar,
        _generar = generar,
        _descargar = descargar,
-       super(
-         ReportesDiariosState(
-           fecha: _fechaPorDefecto(),
-         ),
-       ) {
+       super(ReportesDiariosState(fecha: _fechaPorDefecto())) {
     on<ReportesSolicitados>(_onSolicitados);
     on<ReporteGenerado>(_onGenerar);
     on<ReporteDescargado>(_onDescargar);
-    on<DescargaConsumida>(
-      (_, emit) => emit(state.copyWith(limpiarPdf: true)),
-    );
+    on<DescargaConsumida>((_, emit) => emit(state.copyWith(limpiarPdf: true)));
     on<MensajeReportesConsumido>(
       (_, emit) => emit(state.copyWith(limpiarMensaje: true)),
     );
@@ -160,6 +154,10 @@ class ReportesDiariosBloc
     Emitter<ReportesDiariosState> emit,
   ) async {
     final fecha = state.fecha ?? _fechaPorDefecto();
+    final hoy = DateTime.now();
+    final inicioHoy = DateTime(hoy.year, hoy.month, hoy.day);
+    final fechaDia = DateTime(fecha.year, fecha.month, fecha.day);
+    final esPasado = fechaDia.isBefore(inicioHoy);
     emit(state.copyWith(generando: true, limpiarMensaje: true));
 
     final resultado = await _generar.execute(
@@ -168,15 +166,16 @@ class ReportesDiariosBloc
     );
 
     resultado.fold(
-      (failure) => emit(
-        state.copyWith(generando: false, mensaje: failure.message),
-      ),
+      (failure) =>
+          emit(state.copyWith(generando: false, mensaje: failure.message)),
       (_) {
         emit(
           state.copyWith(
             generando: false,
             mensaje: event.forzar
                 ? 'Reporte regenerado correctamente.'
+                : esPasado
+                ? 'Reporte recuperado correctamente.'
                 : 'Reporte generado correctamente.',
           ),
         );
@@ -195,9 +194,8 @@ class ReportesDiariosBloc
     final resultado = await _descargar.execute(_formatearFecha(fecha));
 
     resultado.fold(
-      (failure) => emit(
-        state.copyWith(descargando: false, mensaje: failure.message),
-      ),
+      (failure) =>
+          emit(state.copyWith(descargando: false, mensaje: failure.message)),
       (bytes) => emit(
         state.copyWith(
           descargando: false,
@@ -210,8 +208,11 @@ class ReportesDiariosBloc
 
   static DateTime _fechaPorDefecto() {
     final ahora = DateTime.now();
-    return DateTime(ahora.year, ahora.month, ahora.day)
-        .subtract(const Duration(days: 1));
+    return DateTime(
+      ahora.year,
+      ahora.month,
+      ahora.day,
+    ).subtract(const Duration(days: 1));
   }
 
   static String _formatearFecha(DateTime fecha) {

@@ -47,3 +47,13 @@ Se creó la rama `feature/koke/reportes/2026-12-10` a partir de la rama de Marti
 - Validar la pantalla con datos reales en staging.
 - Configurar S3 de reportes en el backend para que la descarga use el archivo respaldado.
 - Revisar si se agrega un botón explícito de regeneración (`forzar`) o una vista de historial más amplia.
+
+## Ajuste posterior: fechas pasadas solo recuperan el original
+
+- La pantalla ahora distingue entre hoy y fechas pasadas:
+  - **Hoy**: permite generar o regenerar el reporte.
+  - **Fecha pasada con reporte generado**: solo muestra la descarga; no ofrece regeneración.
+  - **Fecha pasada sin reporte generado**: muestra “Recuperar reporte”, que busca el PDF original en el respaldo sin reconstruirlo.
+- El estado vacío de una fecha pasada explica que debe recuperarse desde el respaldo.
+- El BLoC distingue el mensaje “Reporte recuperado” del mensaje “Reporte generado”.
+- Verificación: `flutter analyze` sin observaciones y tests del feature de reportes aprobados.
