@@ -34,6 +34,7 @@ import '../../features/infraestructura/presentation/screens/infraestructura_scre
 import '../../features/superadmin/presentation/screens/administradores_screen.dart';
 import '../../features/superadmin/presentation/screens/proyectos_screen.dart';
 import '../../features/tenant/presentation/bloc/tenant_bloc.dart';
+import '../../features/solicitar_unidad/presentation/screens/solicitar_unidad_screen.dart';
 import '../../features/solicitudes_residente/presentation/screens/gestion_residentes_screen.dart';
 import '../../features/solicitudes_residente/presentation/screens/solicitud_pendiente_screen.dart';
 import '../../features/tenant/presentation/screens/selector_proyecto_screen.dart';
@@ -50,6 +51,7 @@ class AppRoutes {
   static const String registro = '/registro';
   static const String dashboard = '/dashboard';
   static const String residenteMiInformacion = '/residente/mi-informacion';
+  static const String residenteSolicitarUnidad = '/residente/solicitar-unidad';
   static const String residenteAsistente = '/residente/ia';
   static const String residenteGastos = '/residente/gastos-comunes';
   static const String residenteHistorialGastos =
@@ -299,6 +301,13 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
         builder: (context, state) => const AppTitle(
           title: 'Gestión de residentes',
           child: GestionResidentesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.residenteSolicitarUnidad,
+        builder: (context, state) => const AppTitle(
+          title: 'Solicitar otra unidad',
+          child: SolicitarUnidadScreen(),
         ),
       ),
       GoRoute(

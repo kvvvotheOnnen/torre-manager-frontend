@@ -6,6 +6,9 @@ enum TipoSolicitud { propietario, arrendatario, residente }
 
 enum OrigenSolicitud {
   autoregistro,
+
+  /// Propietario ya registrado que solicita una unidad adicional.
+  propietario,
   conserje,
   administrador,
   importacion,

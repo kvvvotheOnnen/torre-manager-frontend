@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 /// Traduce el nombre de ícono que envía el backend en el catálogo de funciones.
 IconData iconoDeFuncion(String nombre) {
   return switch (nombre) {
+    'add_home' => Icons.add_home_outlined,
     'badge' => Icons.badge_outlined,
     'campaign' => Icons.campaign_outlined,
     'cleaning' => Icons.cleaning_services_outlined,
