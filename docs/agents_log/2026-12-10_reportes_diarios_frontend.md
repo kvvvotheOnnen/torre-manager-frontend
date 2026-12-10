@@ -36,6 +36,12 @@ Se creó la rama `feature/koke/reportes/2026-12-10` a partir de la rama de Marti
 - Test del BLoC verifica que se envíe `forzar=true` al regenerar.
 - Verificación: `flutter analyze` sin observaciones y tests del feature aprobados.
 
+## Ajuste posterior: fecha de lectura del informe
+
+- La pantalla admin vuelve a abrir por defecto en **ayer**, el último día completo, porque el informe está pensado para leerse después del cierre del día.
+- Se mantiene el botón “Hoy” para pruebas.
+- No se modificó la lógica de regeneración ni la descarga.
+
 ## Pendientes
 
 - Validar la pantalla con datos reales en staging.

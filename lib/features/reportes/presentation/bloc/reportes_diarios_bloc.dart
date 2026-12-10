@@ -210,7 +210,8 @@ class ReportesDiariosBloc
 
   static DateTime _fechaPorDefecto() {
     final ahora = DateTime.now();
-    return DateTime(ahora.year, ahora.month, ahora.day);
+    return DateTime(ahora.year, ahora.month, ahora.day)
+        .subtract(const Duration(days: 1));
   }
 
   static String _formatearFecha(DateTime fecha) {
