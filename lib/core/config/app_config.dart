@@ -192,6 +192,16 @@ class AppConfig {
   static String gastosComunesMultaPath(String multaId) =>
       '$gastosComunesMultasPath/${Uri.encodeComponent(multaId)}';
 
+  static const String reportesDiariosBasePath =
+      '/api/admin/reportes-diarios';
+  static String reporteDiarioGenerarPath(String fecha) =>
+      '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/generar';
+  static String reporteDiarioVistaPreviaPath(String fecha) =>
+      '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/vista-previa';
+  static String reporteDiarioDescargarPath(String fecha) =>
+      '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/descargar';
+  static const String reportesDiariosPath = reportesDiariosBasePath;
+
   static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
   static const String cambioUnidadOcupantesPath =
       '$cambioUnidadBasePath/ocupantes';

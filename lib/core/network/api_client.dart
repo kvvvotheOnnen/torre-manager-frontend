@@ -19,6 +19,19 @@ class ApiClient {
     return _run(() => _dio.get<T>(path, queryParameters: queryParameters));
   }
 
+  Future<Response<List<int>>> getBytes(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) {
+    return _run(
+      () => _dio.get<List<int>>(
+        path,
+        queryParameters: queryParameters,
+        options: Options(responseType: ResponseType.bytes),
+      ),
+    );
+  }
+
   Future<Response<T>> post<T>(
     String path, {
     Object? data,

@@ -1,0 +1,131 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart';
+import 'package:torre_manager_frontend/core/errors/failures.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_diario.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/repositories/reportes_repository.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/presentation/bloc/reportes_diarios_bloc.dart';
+
+class _FakeReportesRepository implements ReportesRepository {
+  _FakeReportesRepository({this.reporte});
+
+  final ReporteDiario? reporte;
+  bool? ultimoForzar;
+
+  @override
+  Future<Either<Failure, List<ReporteDiario>>> listar({String? fecha}) async {
+    return Right([?reporte]);
+  }
+
+  @override
+  Future<Either<Failure, ReporteDiario>> generar(
+    String fecha, {
+    bool forzar = false,
+  }) async {
+    ultimoForzar = forzar;
+    return reporte == null
+        ? const Left(ServerFailure('Sin reporte.'))
+        : Right(reporte!);
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> descargar(String fecha) async {
+    return const Right([1, 2, 3]);
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> previsualizar(String fecha) async {
+    return const Right([9, 8, 7]);
+  }
+}
+
+void main() {
+  const reporte = ReporteDiario(
+    id: '1',
+    proyectoId: '6',
+    fecha: '2026-12-10',
+    estado: 'generado',
+  );
+
+  test('carga el reporte de la fecha solicitada', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+    );
+
+    bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
+    await pumpEventQueue();
+
+    expect(bloc.state.reportes, const [reporte]);
+    expect(bloc.state.fecha, DateTime(2026, 12, 10));
+    expect(bloc.state.cargando, isFalse);
+
+    await bloc.close();
+  });
+
+  test('descarga el PDF del reporte seleccionado', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+    );
+
+    bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
+    await pumpEventQueue();
+    bloc.add(const ReporteDescargado());
+    await pumpEventQueue();
+
+    expect(bloc.state.pdfDescargado, isNotNull);
+    expect(bloc.state.nombrePdf, 'reporte_diario_2026-12-10.pdf');
+
+    await bloc.close();
+  });
+
+  test('envía forzar al regenerar el reporte', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+    );
+
+    bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
+    await pumpEventQueue();
+    bloc.add(const ReporteGenerado(forzar: true));
+    await pumpEventQueue();
+
+    expect(repository.ultimoForzar, isTrue);
+
+    await bloc.close();
+  });
+
+  test('genera la vista previa parcial sin tocar la lista', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+    );
+
+    bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
+    await pumpEventQueue();
+    bloc.add(const VistaPreviaSolicitada());
+    await pumpEventQueue();
+
+    expect(bloc.state.pdfDescargado, isNotNull);
+    expect(bloc.state.nombrePdf, 'reporte_parcial_2026-12-10.pdf');
+    expect(bloc.state.reportes, const [reporte]);
+
+    await bloc.close();
+  });
+}

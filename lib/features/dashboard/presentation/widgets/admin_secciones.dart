@@ -116,6 +116,7 @@ String rutaAdminModulo(ModuloDashboard modulo) {
     'cambio_unidad_residente' => AppRoutes.cambioUnidadResidente,
     'registro_empleados' => AppRoutes.registroEmpleados,
     'votaciones' => AppRoutes.votaciones,
+    'reportes' => AppRoutes.reportes,
     'asistente_ia_admin' => AppRoutes.adminAsistente,
     _ => AppRoutes.adminModulo(modulo.id),
   };
@@ -136,6 +137,7 @@ IconData iconoAdminModulo(String id) {
     'servicios_recomendados' => Icons.handyman_outlined,
     'marketplace' => Icons.storefront_outlined,
     'votaciones' => Icons.how_to_vote_outlined,
+    'reportes' => Icons.analytics_outlined,
     _ => Icons.widgets_outlined,
   };
 }
