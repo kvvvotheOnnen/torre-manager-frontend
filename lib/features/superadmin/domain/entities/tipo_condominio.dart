@@ -4,6 +4,13 @@ enum TipoCondominio {
   edificio,
   mixto;
 
+  static const List<TipoCondominio> creables = [
+    TipoCondominio.torres,
+    TipoCondominio.edificio,
+  ];
+
+  bool get puedeCrearse => creables.contains(this);
+
   String get etiqueta => switch (this) {
     TipoCondominio.torres => 'Torres',
     TipoCondominio.casas => 'Casas',

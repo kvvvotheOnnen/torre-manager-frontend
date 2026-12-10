@@ -21,7 +21,6 @@ class ProyectoWizardBloc
     on<WizardTipoGuardado>(_onTipoGuardado);
     on<WizardEstructuraGuardada>(_onEstructuraGuardada);
     on<WizardInstalacionesGuardadas>(_onInstalacionesGuardadas);
-    on<WizardAdministradoresGuardados>(_onAdministradoresGuardados);
     on<WizardFinalizado>(_onFinalizado);
     on<WizardPasoAvanzado>(_onPasoAvanzado);
     on<WizardPasoRetrocedido>(_onPasoRetrocedido);
@@ -195,36 +194,6 @@ class ProyectoWizardBloc
     );
   }
 
-  Future<void> _onAdministradoresGuardados(
-    WizardAdministradoresGuardados event,
-    Emitter<ProyectoWizardState> emit,
-  ) async {
-    final proyectoId = state.proyectoId;
-    if (proyectoId == null) return;
-
-    emit(state.copyWith(guardando: true, limpiarMensaje: true));
-
-    final result = await _guardarPasoProyectoUseCase(
-      id: proyectoId,
-      nombre: state.nombre,
-      descripcion: state.descripcion ?? '',
-      adminIds: event.adminIds,
-    );
-
-    result.fold(
-      (failure) => emit(
-        state.copyWith(
-          guardando: false,
-          mensaje: failure.message,
-          mensajeEsError: true,
-        ),
-      ),
-      (_) => emit(
-        state.copyWith(pasoActual: 6, guardando: false, limpiarMensaje: true),
-      ),
-    );
-  }
-
   Future<void> _onFinalizado(
     WizardFinalizado event,
     Emitter<ProyectoWizardState> emit,
@@ -241,6 +210,7 @@ class ProyectoWizardBloc
       modulos: event.modulos,
       modulosDeshabilitados: event.modulosDeshabilitados,
       adminIds: event.adminIds,
+      administradoresNuevos: event.administradoresNuevos,
       finalizar: true,
     );
 

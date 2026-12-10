@@ -6,6 +6,7 @@ import '../../domain/entities/definicion_agrupacion.dart';
 import '../../domain/entities/instalacion_extra.dart';
 import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
+import '../../domain/entities/nuevo_administrador.dart';
 import '../../domain/entities/tipo_condominio.dart';
 import '../models/administrador_dto.dart';
 import '../models/proyecto_detalle_dto.dart';
@@ -129,6 +130,7 @@ class SuperadminRemoteDataSource {
     List<ModuloSistema>? modulos,
     List<ModuloGeneral>? modulosDeshabilitados,
     List<String>? adminIds,
+    List<NuevoAdministrador>? administradoresNuevos,
     bool resetEstructura = false,
     bool finalizar = false,
   }) async {
@@ -159,6 +161,16 @@ class SuperadminRemoteDataSource {
               .map((modulo) => modulo.valor)
               .toList(),
         'admin_ids': ?adminIds,
+        if (administradoresNuevos != null && administradoresNuevos.isNotEmpty)
+          'administradores_nuevos': administradoresNuevos
+              .map(
+                (admin) => {
+                  'nombre': admin.nombre,
+                  'correo': admin.correo,
+                  'password': admin.password,
+                },
+              )
+              .toList(),
         if (resetEstructura) 'reset_estructura': true,
         if (finalizar) 'finalizar': true,
       },

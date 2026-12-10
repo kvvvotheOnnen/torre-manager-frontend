@@ -1,4 +1,5 @@
 import '../../../../core/errors/api_exception.dart';
+
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
@@ -8,6 +9,7 @@ import '../../domain/entities/definicion_agrupacion.dart';
 import '../../domain/entities/instalacion_extra.dart';
 import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
+import '../../domain/entities/nuevo_administrador.dart';
 import '../../domain/entities/proyecto_detalle.dart';
 import '../../domain/entities/resumen_proyecto.dart';
 import '../../domain/entities/tipo_condominio.dart';
@@ -116,6 +118,7 @@ class SuperadminRepositoryImpl implements SuperadminRepositoryInterface {
     List<ModuloSistema>? modulos,
     List<ModuloGeneral>? modulosDeshabilitados,
     List<String>? adminIds,
+    List<NuevoAdministrador>? administradoresNuevos,
     bool resetEstructura = false,
     bool finalizar = false,
   }) {
@@ -132,6 +135,7 @@ class SuperadminRepositoryImpl implements SuperadminRepositoryInterface {
             modulos: modulos,
             modulosDeshabilitados: modulosDeshabilitados,
             adminIds: adminIds,
+            administradoresNuevos: administradoresNuevos,
             resetEstructura: resetEstructura,
             finalizar: finalizar,
           )

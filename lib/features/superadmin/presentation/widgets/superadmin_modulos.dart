@@ -24,7 +24,7 @@ class SuperadminModulo {
 const SuperadminModulo _gestionProyectos = SuperadminModulo(
   titulo: 'Gestión de Proyectos',
   descripcion:
-      'Crea recintos con su estructura (torres, casas, edificios), '
+      'Crea recintos con su estructura (torres, edificios), '
       'módulos y administradores',
   icono: Icons.apartment,
   ruta: AppRoutes.superadminProyectos,
