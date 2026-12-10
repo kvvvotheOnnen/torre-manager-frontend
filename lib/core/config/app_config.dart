@@ -200,6 +200,10 @@ class AppConfig {
       '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/vista-previa';
   static String reportePagosGastoComunPath(String periodo) =>
       '/api/admin/reportes/gastos-comunes/${Uri.encodeComponent(periodo)}/pdf';
+  static const String reportesPagosGuardadosPath =
+      '/api/admin/reportes/gastos-comunes/guardados';
+  static String reportePagosGuardadoDescargarPath(String tipo, String clave) =>
+      '$reportesPagosGuardadosPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/descargar';
   static String reporteDiarioDescargarPath(String fecha) =>
       '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/descargar';
   static const String reportesDiariosPath = reportesDiariosBasePath;

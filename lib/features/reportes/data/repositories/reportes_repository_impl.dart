@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/api_exception.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/reporte_diario.dart';
+import '../../domain/entities/reporte_pagos_guardado.dart';
 import '../../domain/repositories/reportes_repository.dart';
 import '../datasources/reportes_remote_data_source.dart';
 
@@ -76,6 +77,38 @@ class ReportesRepositoryImpl implements ReportesRepository {
   ) async {
     try {
       final bytes = await _remoteDataSource.exportarPagosGastoComun(periodo);
+      return Right(bytes);
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('El reporte no está disponible.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<ReportePagosGuardado>>>
+  listarPagosGuardados() async {
+    try {
+      final dtos = await _remoteDataSource.listarPagosGuardados();
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> descargarPagoGuardado(
+    String tipo,
+    String clave,
+  ) async {
+    try {
+      final bytes = await _remoteDataSource.descargarPagoGuardado(tipo, clave);
       return Right(bytes);
     } on ApiException catch (error) {
       return Left(_failureDesde(error));

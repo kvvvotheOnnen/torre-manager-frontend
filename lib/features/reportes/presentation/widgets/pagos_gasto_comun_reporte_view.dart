@@ -3,13 +3,34 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../../gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
+import '../../domain/entities/reporte_pagos_guardado.dart';
 import '../bloc/reportes_diarios_bloc.dart';
 
-/// Subcategoría "Pagos de gastos comunes" del módulo Reportes.
-class PagosGastoComunReporteView extends StatelessWidget {
+/// Subcategoría "Pagos de gastos comunes" del módulo Reportes: exportación
+/// al vuelo y lista de los PDF guardados automáticamente.
+class PagosGastoComunReporteView extends StatefulWidget {
   const PagosGastoComunReporteView({super.key});
+
+  @override
+  State<PagosGastoComunReporteView> createState() =>
+      _PagosGastoComunReporteViewState();
+}
+
+class _PagosGastoComunReporteViewState
+    extends State<PagosGastoComunReporteView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ReportesDiariosBloc>().add(
+        const PagosGuardadosSolicitados(),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,14 +42,225 @@ class PagosGastoComunReporteView extends StatelessWidget {
           bloc.state.configuracion?.diaCorte ?? 27,
     );
 
-    return TarjetaPagosGastoComun(
-      exportando: exportando,
-      diaCorte: diaCorte,
-      onExportar: (mes) => context.read<ReportesDiariosBloc>().add(
-        PagosGastoComunExportados(mes),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TarjetaPagosGastoComun(
+          exportando: exportando,
+          diaCorte: diaCorte,
+          onExportar: (mes) => context.read<ReportesDiariosBloc>().add(
+            PagosGastoComunExportados(mes),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const ReportesPagosGuardadosSeccion(),
+      ],
+    );
+  }
+}
+
+/// PDF diarios y mensuales generados solos cada noche (00:20).
+class ReportesPagosGuardadosSeccion extends StatefulWidget {
+  const ReportesPagosGuardadosSeccion({super.key});
+
+  @override
+  State<ReportesPagosGuardadosSeccion> createState() =>
+      _ReportesPagosGuardadosSeccionState();
+}
+
+class _ReportesPagosGuardadosSeccionState
+    extends State<ReportesPagosGuardadosSeccion> {
+  TipoReportePagos _tipo = TipoReportePagos.mensual;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final state = context.watch<ReportesDiariosBloc>().state;
+    final reportes = state.pagosGuardados
+        .where((reporte) => reporte.tipo == _tipo)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Reportes guardados',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            SegmentedButton<TipoReportePagos>(
+              segments: const [
+                ButtonSegment(
+                  value: TipoReportePagos.mensual,
+                  label: Text('Mensuales'),
+                ),
+                ButtonSegment(
+                  value: TipoReportePagos.diario,
+                  label: Text('Diarios'),
+                ),
+              ],
+              selected: {_tipo},
+              showSelectedIcon: false,
+              onSelectionChanged: (seleccion) =>
+                  setState(() => _tipo = seleccion.first),
+            ),
+            IconButton(
+              tooltip: 'Actualizar',
+              onPressed: state.cargandoGuardados
+                  ? null
+                  : () => context.read<ReportesDiariosBloc>().add(
+                      const PagosGuardadosSolicitados(),
+                    ),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (state.cargandoGuardados && state.pagosGuardados.isEmpty)
+          const Center(child: CircularProgressIndicator())
+        else if (reportes.isEmpty)
+          AppEmptyState(
+            icon: Icons.folder_open_outlined,
+            title: _tipo == TipoReportePagos.mensual
+                ? 'Sin reportes mensuales'
+                : 'Sin reportes diarios',
+            message: _tipo == TipoReportePagos.mensual
+                ? 'El reporte mensual se guarda solo a las 00:20 del día de '
+                      'corte, al cerrar cada período.'
+                : 'El reporte diario de pagos se guarda solo a las 00:20 con '
+                      'los pagos del día anterior.',
+          )
+        else
+          ...reportes.map(
+            (reporte) => _TarjetaReporteGuardado(
+              reporte: reporte,
+              descargando: state.descargandoGuardado == reporte.clave,
+              onDescargar: () => context.read<ReportesDiariosBloc>().add(
+                PagoGuardadoDescargado(reporte),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TarjetaReporteGuardado extends StatelessWidget {
+  const _TarjetaReporteGuardado({
+    required this.reporte,
+    required this.descargando,
+    required this.onDescargar,
+  });
+
+  final ReportePagosGuardado reporte;
+  final bool descargando;
+  final VoidCallback onDescargar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassCard(
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: p.success.withValues(alpha: 0.12),
+                borderRadius: AppRadii.mdAll,
+              ),
+              child: Icon(Icons.picture_as_pdf_outlined, color: p.success),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    etiquetaReportePagos(reporte),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _detalle(),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.inkMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Descargar PDF',
+              onPressed: descargando ? null : onDescargar,
+              icon: descargando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.download_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  String _detalle() {
+    final partes = <String>[];
+    final tamano = reporte.tamano;
+    if (tamano != null) {
+      partes.add('${(tamano / 1024).toStringAsFixed(1)} KB');
+    }
+    final generado = reporte.generadoEn?.toLocal();
+    if (generado != null) {
+      String dos(int v) => v.toString().padLeft(2, '0');
+      partes.add(
+        'Generado ${dos(generado.day)}/${dos(generado.month)}/${generado.year} '
+        '${dos(generado.hour)}:${dos(generado.minute)}',
+      );
+    }
+    return partes.isEmpty ? 'Reporte guardado' : partes.join(' · ');
+  }
+}
+
+const _nombresMeses = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+/// "Enero 2027" para un mensual; "26/01/2027" para un diario.
+String etiquetaReportePagos(ReportePagosGuardado reporte) {
+  final partes = reporte.clave.split('-');
+  if (reporte.tipo == TipoReportePagos.mensual && partes.length == 2) {
+    final mes = int.tryParse(partes[1]) ?? 0;
+    if (mes >= 1 && mes <= 12) return '${_nombresMeses[mes - 1]} ${partes[0]}';
+  }
+  if (partes.length == 3) return '${partes[2]}/${partes[1]}/${partes[0]}';
+  return reporte.clave;
 }
 
 /// Exporta en PDF los pagos de gasto común de un mes, según el día de corte.

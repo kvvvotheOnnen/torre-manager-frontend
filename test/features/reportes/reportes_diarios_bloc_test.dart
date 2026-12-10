@@ -4,7 +4,10 @@ import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_diario.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/repositories/reportes_repository.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/descargar_reporte_pagos_guardado_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_reportes_pagos_guardados_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_pagos_guardado.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
@@ -54,6 +57,26 @@ class _FakeReportesRepository implements ReportesRepository {
         ? const Left(ServerFailure('No se pudo generar el reporte.'))
         : const Right([5, 5, 5]);
   }
+
+  String? ultimaDescargaGuardada;
+
+  @override
+  Future<Either<Failure, List<ReportePagosGuardado>>>
+  listarPagosGuardados() async {
+    return const Right([
+      ReportePagosGuardado(tipo: TipoReportePagos.mensual, clave: '2027-01'),
+      ReportePagosGuardado(tipo: TipoReportePagos.diario, clave: '2027-01-26'),
+    ]);
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> descargarPagoGuardado(
+    String tipo,
+    String clave,
+  ) async {
+    ultimaDescargaGuardada = '$tipo/$clave';
+    return const Right([4, 4]);
+  }
 }
 
 void main() {
@@ -72,6 +95,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
       exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -92,6 +117,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
       exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -113,6 +140,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
       exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -133,6 +162,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
       exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -155,6 +186,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
       exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
     );
 
     bloc.add(PagosGastoComunExportados(DateTime(2027, 1)));
@@ -177,6 +210,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
       exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
     );
 
     bloc.add(PagosGastoComunExportados(DateTime(2027, 1)));
@@ -185,6 +220,34 @@ void main() {
     expect(bloc.state.exportandoPagos, isFalse);
     expect(bloc.state.pdfDescargado, isNull);
     expect(bloc.state.mensaje, 'No se pudo generar el reporte.');
+
+    await bloc.close();
+  });
+
+  test('lista y descarga los reportes de pagos guardados', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
+    );
+
+    bloc.add(const PagosGuardadosSolicitados());
+    await pumpEventQueue();
+
+    expect(bloc.state.guardadosCargados, isTrue);
+    expect(bloc.state.pagosGuardados, hasLength(2));
+
+    bloc.add(PagoGuardadoDescargado(bloc.state.pagosGuardados.first));
+    await pumpEventQueue();
+
+    expect(repository.ultimaDescargaGuardada, 'mensual/2027-01');
+    expect(bloc.state.descargandoGuardado, isNull);
+    expect(bloc.state.nombrePdf, 'pagos-gastos-comunes-mensual-2027-01.pdf');
 
     await bloc.close();
   });
