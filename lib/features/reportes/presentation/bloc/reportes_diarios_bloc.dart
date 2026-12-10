@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/reporte_diario.dart';
 import '../../domain/usecases/descargar_reporte_diario_usecase.dart';
+import '../../domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
 import '../../domain/usecases/generar_reporte_diario_usecase.dart';
 import '../../domain/usecases/listar_reportes_diarios_usecase.dart';
 import '../../domain/usecases/previsualizar_reporte_diario_usecase.dart';
@@ -34,6 +35,13 @@ final class VistaPreviaSolicitada extends ReportesDiariosEvent {
   const VistaPreviaSolicitada();
 }
 
+/// Exporta el PDF de pagos de gasto común del mes indicado.
+final class PagosGastoComunExportados extends ReportesDiariosEvent {
+  const PagosGastoComunExportados(this.mes);
+
+  final DateTime mes;
+}
+
 final class DescargaConsumida extends ReportesDiariosEvent {
   const DescargaConsumida();
 }
@@ -51,6 +59,7 @@ class ReportesDiariosState extends Equatable {
     this.reportes = const [],
     this.generando = false,
     this.descargando = false,
+    this.exportandoPagos = false,
     this.pdfDescargado,
     this.nombrePdf,
     this.mensaje,
@@ -61,6 +70,7 @@ class ReportesDiariosState extends Equatable {
   final List<ReporteDiario> reportes;
   final bool generando;
   final bool descargando;
+  final bool exportandoPagos;
   final Uint8List? pdfDescargado;
   final String? nombrePdf;
   final String? mensaje;
@@ -74,6 +84,7 @@ class ReportesDiariosState extends Equatable {
     List<ReporteDiario>? reportes,
     bool? generando,
     bool? descargando,
+    bool? exportandoPagos,
     Uint8List? pdfDescargado,
     String? nombrePdf,
     String? mensaje,
@@ -86,6 +97,7 @@ class ReportesDiariosState extends Equatable {
       reportes: reportes ?? this.reportes,
       generando: generando ?? this.generando,
       descargando: descargando ?? this.descargando,
+      exportandoPagos: exportandoPagos ?? this.exportandoPagos,
       pdfDescargado: limpiarPdf ? null : (pdfDescargado ?? this.pdfDescargado),
       nombrePdf: limpiarPdf ? null : (nombrePdf ?? this.nombrePdf),
       mensaje: limpiarMensaje ? null : (mensaje ?? this.mensaje),
@@ -99,6 +111,7 @@ class ReportesDiariosState extends Equatable {
     reportes,
     generando,
     descargando,
+    exportandoPagos,
     pdfDescargado,
     nombrePdf,
     mensaje,
@@ -112,15 +125,18 @@ class ReportesDiariosBloc
     required GenerarReporteDiarioUseCase generar,
     required DescargarReporteDiarioUseCase descargar,
     required PrevisualizarReporteDiarioUseCase previsualizar,
+    required ExportarPagosGastoComunUseCase exportarPagos,
   }) : _listar = listar,
        _generar = generar,
        _descargar = descargar,
        _previsualizar = previsualizar,
+       _exportarPagos = exportarPagos,
        super(ReportesDiariosState(fecha: _fechaPorDefecto())) {
     on<ReportesSolicitados>(_onSolicitados);
     on<ReporteGenerado>(_onGenerar);
     on<ReporteDescargado>(_onDescargar);
     on<VistaPreviaSolicitada>(_onVistaPrevia);
+    on<PagosGastoComunExportados>(_onExportarPagos);
     on<DescargaConsumida>((_, emit) => emit(state.copyWith(limpiarPdf: true)));
     on<MensajeReportesConsumido>(
       (_, emit) => emit(state.copyWith(limpiarMensaje: true)),
@@ -131,6 +147,7 @@ class ReportesDiariosBloc
   final GenerarReporteDiarioUseCase _generar;
   final DescargarReporteDiarioUseCase _descargar;
   final PrevisualizarReporteDiarioUseCase _previsualizar;
+  final ExportarPagosGastoComunUseCase _exportarPagos;
 
   Future<void> _onSolicitados(
     ReportesSolicitados event,
@@ -232,6 +249,31 @@ class ReportesDiariosBloc
           descargando: false,
           pdfDescargado: Uint8List.fromList(bytes),
           nombrePdf: 'reporte_parcial_${_formatearFecha(fecha)}.pdf',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onExportarPagos(
+    PagosGastoComunExportados event,
+    Emitter<ReportesDiariosState> emit,
+  ) async {
+    if (state.exportandoPagos) return;
+
+    emit(state.copyWith(exportandoPagos: true, limpiarMensaje: true));
+
+    final resultado = await _exportarPagos.execute(event.mes);
+    final periodo = ExportarPagosGastoComunUseCase.periodoDe(event.mes);
+
+    resultado.fold(
+      (failure) => emit(
+        state.copyWith(exportandoPagos: false, mensaje: failure.message),
+      ),
+      (bytes) => emit(
+        state.copyWith(
+          exportandoPagos: false,
+          pdfDescargado: Uint8List.fromList(bytes),
+          nombrePdf: 'pagos-gastos-comunes-$periodo.pdf',
         ),
       ),
     );

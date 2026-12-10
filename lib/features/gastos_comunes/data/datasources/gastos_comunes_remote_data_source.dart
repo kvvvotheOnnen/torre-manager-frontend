@@ -25,6 +25,7 @@ class GastosComunesRemoteDataSource {
 
   Future<ConfiguracionGastoComunDto> guardarConfiguracion({
     required int diaGeneracion,
+    int diaCorte = 27,
     required double tasaFondoReserva,
     required double tasaInteresMora,
     required double tarifaM3AguaCaliente,
@@ -34,6 +35,7 @@ class GastosComunesRemoteDataSource {
       AppConfig.gastosComunesConfiguracionPath,
       data: {
         'dia_generacion': diaGeneracion,
+        'dia_corte': diaCorte,
         'tasa_fondo_reserva': tasaFondoReserva,
         'tasa_interes_mora': tasaInteresMora,
         'tarifa_m3_agua_caliente': tarifaM3AguaCaliente,
@@ -172,10 +174,7 @@ class GastosComunesRemoteDataSource {
     final items = response.data?['unidades'] as List<dynamic>? ?? const [];
     return items
         .whereType<Map>()
-        .map(
-          (item) =>
-              UnidadMultaDto.fromJson(Map<String, dynamic>.from(item)),
-        )
+        .map((item) => UnidadMultaDto.fromJson(Map<String, dynamic>.from(item)))
         .toList();
   }
 
