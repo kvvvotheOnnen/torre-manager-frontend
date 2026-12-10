@@ -89,6 +89,55 @@ void main() {
     await bloc.close();
   });
 
+  test('solicitar con datos cargados recarga sin emitir cargando', () async {
+    final repo = _SecuenciaMetricasRepository(const [
+      Right(_metricas),
+      Right(_metricasNuevas),
+    ]);
+    final bloc = MetricasDashboardBloc(
+      obtenerMetricas: ObtenerMetricasDashboardUseCase(repo),
+    );
+
+    bloc.add(const MetricasDashboardSolicitadas());
+    await pumpEventQueue();
+
+    final estados = <MetricasDashboardState>[];
+    final suscripcion = bloc.stream.listen(estados.add);
+    bloc.add(const MetricasDashboardSolicitadas());
+    await pumpEventQueue();
+
+    expect(repo.llamadas, 2);
+    expect(
+      estados.map((e) => e.status),
+      isNot(contains(MetricasDashboardStatus.cargando)),
+    );
+    expect(bloc.state.metricas, _metricasNuevas);
+
+    await suscripcion.cancel();
+    await bloc.close();
+  });
+
+  test('recarga silenciosa fallida conserva las métricas', () async {
+    final repo = _SecuenciaMetricasRepository(const [
+      Right(_metricas),
+      Left(ServerFailure('Sin conexión')),
+    ]);
+    final bloc = MetricasDashboardBloc(
+      obtenerMetricas: ObtenerMetricasDashboardUseCase(repo),
+    );
+
+    bloc.add(const MetricasDashboardSolicitadas());
+    await pumpEventQueue();
+    bloc.add(const MetricasDashboardSolicitadas());
+    await pumpEventQueue();
+
+    expect(repo.llamadas, 2);
+    expect(bloc.state.status, MetricasDashboardStatus.cargado);
+    expect(bloc.state.metricas, _metricas);
+
+    await bloc.close();
+  });
+
   test('resumen residente emite cargado y limpia', () async {
     final bloc = ResumenResidenteBloc(
       obtenerResumen: ObtenerResumenDashboardResidenteUseCase(
@@ -113,3 +162,27 @@ void main() {
     await bloc.close();
   });
 }
+
+class _SecuenciaMetricasRepository implements MetricasDashboardRepository {
+  _SecuenciaMetricasRepository(this.respuestas);
+
+  final List<Either<Failure, MetricasOperativasDashboard>> respuestas;
+  int llamadas = 0;
+
+  @override
+  Future<Either<Failure, MetricasOperativasDashboard>>
+  obtenerOperativas() async => respuestas[llamadas++];
+
+  @override
+  Future<Either<Failure, ResumenDashboardResidente>>
+  obtenerResumenResidente() async => const Left(ServerFailure('Sin datos'));
+}
+
+const _metricasNuevas = MetricasOperativasDashboard(
+  unidades: MetricasUnidadesDashboard(
+    total: 12,
+    conResidentes: 9,
+    sinResidentes: 3,
+  ),
+  reservasPendientes: 1,
+);

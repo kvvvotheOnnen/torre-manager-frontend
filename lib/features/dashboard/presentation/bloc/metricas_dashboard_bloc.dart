@@ -75,9 +75,31 @@ class MetricasDashboardBloc
     MetricasDashboardSolicitadas event,
     Emitter<MetricasDashboardState> emit,
   ) async {
-    if (state.status == MetricasDashboardStatus.cargado) return;
+    if (state.status == MetricasDashboardStatus.cargado) {
+      await _recargarEnSegundoPlano(emit);
+      return;
+    }
 
     await _cargar(emit);
+  }
+
+  /// Recarga sin mostrar el estado de carga: conserva las métricas visibles
+  /// y solo las reemplaza si la respuesta es exitosa. Permite reflejar
+  /// periodos generados fuera de la sesión (p. ej. por el proceso diario).
+  Future<void> _recargarEnSegundoPlano(
+    Emitter<MetricasDashboardState> emit,
+  ) async {
+    final resultado = await _obtenerMetricas();
+
+    resultado.fold(
+      (_) {},
+      (metricas) => emit(
+        state.copyWith(
+          status: MetricasDashboardStatus.cargado,
+          metricas: metricas,
+        ),
+      ),
+    );
   }
 
   Future<void> _onRefrescadas(

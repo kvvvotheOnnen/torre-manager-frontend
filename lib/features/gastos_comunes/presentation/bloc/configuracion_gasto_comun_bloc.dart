@@ -82,6 +82,7 @@ class ConfiguracionGastoComunState extends Equatable {
     this.cargandoHistorial = false,
     this.guardando = false,
     this.generando = false,
+    this.generacionesExitosas = 0,
     this.mensaje,
   });
 
@@ -93,6 +94,10 @@ class ConfiguracionGastoComunState extends Equatable {
   final bool cargandoHistorial;
   final bool guardando;
   final bool generando;
+
+  /// Se incrementa con cada generación de boletas exitosa. Permite a otros
+  /// blocs (métricas) reaccionar a un periodo recién generado.
+  final int generacionesExitosas;
   final String? mensaje;
 
   ConfiguracionGastoComunState copyWith({
@@ -104,6 +109,7 @@ class ConfiguracionGastoComunState extends Equatable {
     bool? cargandoHistorial,
     bool? guardando,
     bool? generando,
+    int? generacionesExitosas,
     String? mensaje,
     bool limpiarMensaje = false,
   }) {
@@ -116,6 +122,7 @@ class ConfiguracionGastoComunState extends Equatable {
       cargandoHistorial: cargandoHistorial ?? this.cargandoHistorial,
       guardando: guardando ?? this.guardando,
       generando: generando ?? this.generando,
+      generacionesExitosas: generacionesExitosas ?? this.generacionesExitosas,
       mensaje: limpiarMensaje ? null : (mensaje ?? this.mensaje),
     );
   }
@@ -130,6 +137,7 @@ class ConfiguracionGastoComunState extends Equatable {
     cargandoHistorial,
     guardando,
     generando,
+    generacionesExitosas,
     mensaje,
   ];
 }
@@ -277,6 +285,7 @@ class ConfiguracionGastoComunBloc
         state.copyWith(
           generando: false,
           periodo: periodo,
+          generacionesExitosas: state.generacionesExitosas + 1,
           mensaje: 'Boletas generadas correctamente.',
         ),
       ),

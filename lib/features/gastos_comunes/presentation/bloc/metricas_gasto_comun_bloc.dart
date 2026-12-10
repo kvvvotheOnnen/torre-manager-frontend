@@ -21,6 +21,14 @@ final class PeriodoMetricaCambiado extends MetricasGastoComunEvent {
   final String periodo;
 }
 
+/// Se emite tras generar las boletas de un periodo: muestra ese periodo y
+/// libera cualquier selección manual previa para seguir al más reciente.
+final class PeriodoMetricaGenerado extends MetricasGastoComunEvent {
+  const PeriodoMetricaGenerado(this.periodo);
+
+  final String periodo;
+}
+
 final class MensajeMetricasConsumido extends MetricasGastoComunEvent {
   const MensajeMetricasConsumido();
 }
@@ -32,11 +40,16 @@ class MetricasGastoComunState extends Equatable {
     this.status = MetricasGastoComunStatus.inicial,
     this.metricas,
     this.mensaje,
+    this.periodoFijado,
   });
 
   final MetricasGastoComunStatus status;
   final MetricasGastoComun? metricas;
   final String? mensaje;
+
+  /// Periodo elegido manualmente en el selector. Si es nulo, las recargas
+  /// siguen al periodo más reciente que devuelve el backend.
+  final String? periodoFijado;
 
   bool get cargando => status == MetricasGastoComunStatus.cargando;
   bool get tieneError => status == MetricasGastoComunStatus.error;
@@ -46,16 +59,21 @@ class MetricasGastoComunState extends Equatable {
     MetricasGastoComun? metricas,
     String? mensaje,
     bool limpiarMensaje = false,
+    String? periodoFijado,
+    bool liberarPeriodo = false,
   }) {
     return MetricasGastoComunState(
       status: status ?? this.status,
       metricas: metricas ?? this.metricas,
       mensaje: limpiarMensaje ? null : (mensaje ?? this.mensaje),
+      periodoFijado: liberarPeriodo
+          ? null
+          : (periodoFijado ?? this.periodoFijado),
     );
   }
 
   @override
-  List<Object?> get props => [status, metricas, mensaje];
+  List<Object?> get props => [status, metricas, mensaje, periodoFijado];
 }
 
 class MetricasGastoComunBloc
@@ -66,6 +84,7 @@ class MetricasGastoComunBloc
        super(const MetricasGastoComunState()) {
     on<MetricasSolicitadas>(_onSolicitadas);
     on<PeriodoMetricaCambiado>(_onPeriodoCambiado);
+    on<PeriodoMetricaGenerado>(_onPeriodoGenerado);
     on<MensajeMetricasConsumido>(
       (_, emit) => emit(state.copyWith(limpiarMensaje: true)),
     );
@@ -77,7 +96,7 @@ class MetricasGastoComunBloc
     MetricasSolicitadas event,
     Emitter<MetricasGastoComunState> emit,
   ) async {
-    final periodo = event.periodo ?? state.metricas?.periodoSeleccionado;
+    final periodo = event.periodo ?? state.periodoFijado;
     await _cargar(periodo, emit);
   }
 
@@ -85,6 +104,15 @@ class MetricasGastoComunBloc
     PeriodoMetricaCambiado event,
     Emitter<MetricasGastoComunState> emit,
   ) async {
+    emit(state.copyWith(periodoFijado: event.periodo));
+    await _cargar(event.periodo, emit);
+  }
+
+  Future<void> _onPeriodoGenerado(
+    PeriodoMetricaGenerado event,
+    Emitter<MetricasGastoComunState> emit,
+  ) async {
+    emit(state.copyWith(liberarPeriodo: true));
     await _cargar(event.periodo, emit);
   }
 

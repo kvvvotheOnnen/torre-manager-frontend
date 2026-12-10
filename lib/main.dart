@@ -290,6 +290,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final GoRouter _router;
 
   String? _ultimoProyectoId;
+  int _generacionesGastoComunVistas = 0;
   late final ThemeModeController _themeModeController;
 
   @override
@@ -767,6 +768,18 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       final auth = _authBloc.state;
       if (auth is AuthSuccess && auth.usuario.rol == Rol.administrador) {
         _modulosDashboardBloc.add(const ModulosDashboardSolicitados());
+      }
+    });
+
+    _configuracionGastoComunBloc.stream.listen((state) {
+      if (state.generacionesExitosas == _generacionesGastoComunVistas) {
+        return;
+      }
+      _generacionesGastoComunVistas = state.generacionesExitosas;
+      _metricasDashboardBloc.add(const MetricasDashboardRefrescadas());
+      final periodo = state.periodo?.periodo;
+      if (periodo != null) {
+        _metricasGastoComunBloc.add(PeriodoMetricaGenerado(periodo));
       }
     });
 
