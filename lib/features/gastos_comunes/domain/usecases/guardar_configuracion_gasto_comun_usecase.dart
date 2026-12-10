@@ -11,6 +11,7 @@ class GuardarConfiguracionGastoComunUseCase {
 
   Future<Either<Failure, ConfiguracionGastoComun>> execute({
     required int diaGeneracion,
+    int diaCorte = 27,
     required double tasaFondoReserva,
     required double tasaInteresMora,
     required double tarifaM3AguaCaliente,
@@ -18,6 +19,7 @@ class GuardarConfiguracionGastoComunUseCase {
   }) {
     return _repository.guardarConfiguracion(
       diaGeneracion: diaGeneracion,
+      diaCorte: diaCorte,
       tasaFondoReserva: tasaFondoReserva,
       tasaInteresMora: tasaInteresMora,
       tarifaM3AguaCaliente: tarifaM3AguaCaliente,

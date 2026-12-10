@@ -14,4 +14,7 @@ abstract interface class ReportesRepository {
   Future<Either<Failure, List<int>>> descargar(String fecha);
 
   Future<Either<Failure, List<int>>> previsualizar(String fecha);
+
+  /// PDF de los pagos de gasto común del período `AAAA-MM`.
+  Future<Either<Failure, List<int>>> exportarPagosGastoComun(String periodo);
 }

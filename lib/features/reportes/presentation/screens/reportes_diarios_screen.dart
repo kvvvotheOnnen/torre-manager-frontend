@@ -18,10 +18,23 @@ import '../../../auth/domain/entities/usuario.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../dashboard/presentation/widgets/admin_secciones.dart';
+import '../../../gastos_comunes/presentation/bloc/configuracion_gasto_comun_bloc.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/reporte_diario.dart';
 import '../bloc/reportes_diarios_bloc.dart';
+import '../widgets/pagos_gasto_comun_reporte_view.dart';
+
+/// Subcategorías del módulo Reportes, en el panel lateral.
+enum _SeccionReportes {
+  diario('Reporte diario', Icons.description_outlined),
+  pagosGastoComun('Pagos de gastos comunes', Icons.payments_outlined);
+
+  const _SeccionReportes(this.titulo, this.icono);
+
+  final String titulo;
+  final IconData icono;
+}
 
 class ReportesDiariosScreen extends StatefulWidget {
   const ReportesDiariosScreen({super.key, required this.usuario});
@@ -33,12 +46,18 @@ class ReportesDiariosScreen extends StatefulWidget {
 }
 
 class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
+  _SeccionReportes _seccion = _SeccionReportes.diario;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ReportesDiariosBloc>().add(const ReportesSolicitados());
+      final configuracion = context.read<ConfiguracionGastoComunBloc>();
+      if (configuracion.state.configuracion == null) {
+        configuracion.add(const ConfiguracionSolicitada());
+      }
     });
   }
 
@@ -63,6 +82,22 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
     final sections = seccionesAdmin(
       context,
       location: GoRouterState.of(context).matchedLocation,
+      extras: [
+        AppNavSection(
+          title: 'Reportes',
+          subtitle: 'Tipos de reporte',
+          items: _SeccionReportes.values
+              .map(
+                (seccion) => AppNavItem(
+                  label: seccion.titulo,
+                  icon: seccion.icono,
+                  selected: _seccion == seccion,
+                  onTap: () => setState(() => _seccion = seccion),
+                ),
+              )
+              .toList(),
+        ),
+      ],
     );
 
     return LayoutBuilder(
@@ -121,6 +156,26 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
               }
             },
             builder: (context, state) {
+              if (_seccion == _SeccionReportes.pagosGastoComun) {
+                return AppContent(
+                  child: AppScrollView(
+                    children: [
+                      SectionHeader(
+                        title: _seccion.titulo,
+                        subtitle: 'Pagos aprobados por período, según el día de corte',
+                        trailing: StatusPill(
+                          label: 'ADMINISTRACIÓN',
+                          color: context.palette.accent,
+                          compact: true,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const PagosGastoComunReporteView(),
+                    ],
+                  ),
+                );
+              }
+
               if (state.cargando && state.reportes.isEmpty) {
                 return const Center(child: CircularProgressIndicator());
               }
@@ -154,7 +209,7 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                 child: AppScrollView(
                   children: [
                     SectionHeader(
-                      title: 'Reportes diarios',
+                      title: 'Reporte diario',
                       subtitle:
                           'Resumen de operaciones y métricas por condominio',
                       trailing: StatusPill(

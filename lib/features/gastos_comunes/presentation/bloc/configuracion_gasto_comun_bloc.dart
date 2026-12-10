@@ -29,6 +29,7 @@ final class PeriodoSolicitado extends ConfiguracionGastoComunEvent {
 final class ConfiguracionGuardada extends ConfiguracionGastoComunEvent {
   const ConfiguracionGuardada({
     required this.diaGeneracion,
+    this.diaCorte = 27,
     required this.tasaFondoReserva,
     required this.tasaInteresMora,
     required this.tarifaM3AguaCaliente,
@@ -36,6 +37,7 @@ final class ConfiguracionGuardada extends ConfiguracionGastoComunEvent {
   });
 
   final int diaGeneracion;
+  final int diaCorte;
   final double tasaFondoReserva;
   final double tasaInteresMora;
   final double tarifaM3AguaCaliente;
@@ -200,17 +202,10 @@ class ConfiguracionGastoComunBloc
 
     resultado.fold(
       (failure) => emit(
-        state.copyWith(
-          cargandoPeriodo: false,
-          mensaje: failure.message,
-        ),
+        state.copyWith(cargandoPeriodo: false, mensaje: failure.message),
       ),
-      (periodo) => emit(
-        state.copyWith(
-          cargandoPeriodo: false,
-          periodo: periodo,
-        ),
-      ),
+      (periodo) =>
+          emit(state.copyWith(cargandoPeriodo: false, periodo: periodo)),
     );
   }
 
@@ -222,6 +217,7 @@ class ConfiguracionGastoComunBloc
 
     final resultado = await _guardarConfiguracion.execute(
       diaGeneracion: event.diaGeneracion,
+      diaCorte: event.diaCorte,
       tasaFondoReserva: event.tasaFondoReserva,
       tasaInteresMora: event.tasaInteresMora,
       tarifaM3AguaCaliente: event.tarifaM3AguaCaliente,
@@ -229,9 +225,8 @@ class ConfiguracionGastoComunBloc
     );
 
     resultado.fold(
-      (failure) => emit(
-        state.copyWith(guardando: false, mensaje: failure.message),
-      ),
+      (failure) =>
+          emit(state.copyWith(guardando: false, mensaje: failure.message)),
       (configuracion) => emit(
         state.copyWith(
           guardando: false,
@@ -255,9 +250,8 @@ class ConfiguracionGastoComunBloc
     );
 
     resultado.fold(
-      (failure) => emit(
-        state.copyWith(guardando: false, mensaje: failure.message),
-      ),
+      (failure) =>
+          emit(state.copyWith(guardando: false, mensaje: failure.message)),
       (periodo) => emit(
         state.copyWith(
           guardando: false,
@@ -277,9 +271,8 @@ class ConfiguracionGastoComunBloc
     final resultado = await _generarBoletas.execute(event.periodo);
 
     resultado.fold(
-      (failure) => emit(
-        state.copyWith(generando: false, mensaje: failure.message),
-      ),
+      (failure) =>
+          emit(state.copyWith(generando: false, mensaje: failure.message)),
       (periodo) => emit(
         state.copyWith(
           generando: false,
@@ -300,17 +293,10 @@ class ConfiguracionGastoComunBloc
 
     resultado.fold(
       (failure) => emit(
-        state.copyWith(
-          cargandoHistorial: false,
-          mensaje: failure.message,
-        ),
+        state.copyWith(cargandoHistorial: false, mensaje: failure.message),
       ),
-      (historial) => emit(
-        state.copyWith(
-          cargandoHistorial: false,
-          historial: historial,
-        ),
-      ),
+      (historial) =>
+          emit(state.copyWith(cargandoHistorial: false, historial: historial)),
     );
   }
 }

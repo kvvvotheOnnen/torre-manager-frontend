@@ -12,6 +12,7 @@ class ConfiguracionGastoComunDto {
     required this.configurada,
     required this.tarifas,
     required this.resumenAlicuotas,
+    this.diaCorte = 27,
   });
 
   factory ConfiguracionGastoComunDto.fromJson(Map<String, dynamic> json) {
@@ -29,6 +30,7 @@ class ConfiguracionGastoComunDto {
     return ConfiguracionGastoComunDto(
       proyectoId: '${json['proyecto_id'] ?? ''}',
       diaGeneracion: _entero(json['dia_generacion']),
+      diaCorte: json['dia_corte'] == null ? 27 : _entero(json['dia_corte']),
       tasaFondoReserva: _decimal(json['tasa_fondo_reserva']),
       tasaInteresMora: _decimal(json['tasa_interes_mora']),
       tarifaM3AguaCaliente: _decimal(json['tarifa_m3_agua_caliente']),
@@ -48,6 +50,7 @@ class ConfiguracionGastoComunDto {
   final bool configurada;
   final List<TarifaClasificacionGastoComunDto> tarifas;
   final ResumenAlicuotasDto resumenAlicuotas;
+  final int diaCorte;
 
   ConfiguracionGastoComun toEntity() {
     return ConfiguracionGastoComun(
@@ -59,6 +62,7 @@ class ConfiguracionGastoComunDto {
       configurada: configurada,
       tarifas: tarifas.map((tarifa) => tarifa.toEntity()).toList(),
       resumenAlicuotas: resumenAlicuotas.toEntity(),
+      diaCorte: diaCorte,
     );
   }
 }

@@ -19,17 +19,12 @@ class ReportesRemoteDataSource {
     return items
         .whereType<Map>()
         .map(
-          (item) => ReporteDiarioDto.fromJson(
-            Map<String, dynamic>.from(item),
-          ),
+          (item) => ReporteDiarioDto.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList();
   }
 
-  Future<ReporteDiarioDto> generar(
-    String fecha, {
-    bool forzar = false,
-  }) async {
+  Future<ReporteDiarioDto> generar(String fecha, {bool forzar = false}) async {
     final response = await _client.post<Map<String, dynamic>>(
       AppConfig.reporteDiarioGenerarPath(fecha),
       data: {'forzar': forzar},
@@ -59,6 +54,20 @@ class ReportesRemoteDataSource {
   Future<Uint8List> descargar(String fecha) async {
     final response = await _client.getBytes(
       AppConfig.reporteDiarioDescargarPath(fecha),
+    );
+
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw const FormatException('El reporte no contiene datos.');
+    }
+
+    return Uint8List.fromList(bytes);
+  }
+
+  /// PDF de pagos de gasto común del período `AAAA-MM`.
+  Future<Uint8List> exportarPagosGastoComun(String periodo) async {
+    final response = await _client.getBytes(
+      AppConfig.reportePagosGastoComunPath(periodo),
     );
 
     final bytes = response.data;

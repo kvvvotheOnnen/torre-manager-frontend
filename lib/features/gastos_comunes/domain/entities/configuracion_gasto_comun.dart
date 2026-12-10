@@ -13,6 +13,7 @@ class ConfiguracionGastoComun extends Equatable {
     required this.configurada,
     required this.tarifas,
     required this.resumenAlicuotas,
+    this.diaCorte = 27,
   });
 
   final String proyectoId;
@@ -24,6 +25,9 @@ class ConfiguracionGastoComun extends Equatable {
   final List<TarifaClasificacionGastoComun> tarifas;
   final ResumenAlicuotas resumenAlicuotas;
 
+  /// Día del mes en que cierra cada período de pagos (1 a 28).
+  final int diaCorte;
+
   @override
   List<Object?> get props => [
     proyectoId,
@@ -34,5 +38,6 @@ class ConfiguracionGastoComun extends Equatable {
     configurada,
     tarifas,
     resumenAlicuotas,
+    diaCorte,
   ];
 }

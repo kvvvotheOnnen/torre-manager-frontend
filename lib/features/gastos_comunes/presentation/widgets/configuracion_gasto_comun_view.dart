@@ -28,6 +28,7 @@ class _ConfiguracionGastoComunViewState
   final _formConfiguracionKey = GlobalKey<FormState>();
   final _formPeriodoKey = GlobalKey<FormState>();
   final _diaGeneracionController = TextEditingController(text: '1');
+  final _diaCorteController = TextEditingController(text: '27');
   final _tasaFondoController = TextEditingController(text: '0');
   final _tasaMoraController = TextEditingController(text: '0');
   final _tarifaM3Controller = TextEditingController(text: '0');
@@ -63,6 +64,7 @@ class _ConfiguracionGastoComunViewState
   @override
   void dispose() {
     _diaGeneracionController.dispose();
+    _diaCorteController.dispose();
     _tasaFondoController.dispose();
     _tasaMoraController.dispose();
     _tarifaM3Controller.dispose();
@@ -85,6 +87,7 @@ class _ConfiguracionGastoComunViewState
     _configuracionAplicada = configuracion;
 
     _diaGeneracionController.text = '${configuracion.diaGeneracion}';
+    _diaCorteController.text = '${configuracion.diaCorte}';
     _tasaFondoController.text = formatearPorcentaje(
       configuracion.tasaFondoReserva * 100,
     );
@@ -165,6 +168,7 @@ class _ConfiguracionGastoComunViewState
     context.read<ConfiguracionGastoComunBloc>().add(
       ConfiguracionGuardada(
         diaGeneracion: int.tryParse(_diaGeneracionController.text) ?? 1,
+        diaCorte: int.tryParse(_diaCorteController.text) ?? 27,
         tasaFondoReserva:
             (parsePorcentaje(_tasaFondoController.text) ?? 0) / 100,
         tasaInteresMora: (parsePorcentaje(_tasaMoraController.text) ?? 0) / 100,
@@ -373,6 +377,29 @@ class _ConfiguracionGastoComunViewState
                   onChanged: (value) {
                     if (value != null) {
                       _diaGeneracionController.text = '$value';
+                    }
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 220,
+                child: DropdownButtonFormField<int>(
+                  key: ValueKey('corte-${_diaCorteController.text}'),
+                  initialValue: int.tryParse(_diaCorteController.text) ?? 27,
+                  decoration: const InputDecoration(
+                    labelText: 'Día de corte del período',
+                    helperText: 'Define el período de los reportes de pago',
+                  ),
+                  items: List.generate(
+                    28,
+                    (index) => DropdownMenuItem(
+                      value: index + 1,
+                      child: Text('Día ${index + 1}'),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) {
+                      _diaCorteController.text = '$value';
                     }
                   },
                 ),

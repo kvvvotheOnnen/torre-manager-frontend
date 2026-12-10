@@ -4,6 +4,7 @@ import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_diario.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/repositories/reportes_repository.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
@@ -40,6 +41,19 @@ class _FakeReportesRepository implements ReportesRepository {
   Future<Either<Failure, List<int>>> previsualizar(String fecha) async {
     return const Right([9, 8, 7]);
   }
+
+  String? ultimoPeriodo;
+  bool fallaExportar = false;
+
+  @override
+  Future<Either<Failure, List<int>>> exportarPagosGastoComun(
+    String periodo,
+  ) async {
+    ultimoPeriodo = periodo;
+    return fallaExportar
+        ? const Left(ServerFailure('No se pudo generar el reporte.'))
+        : const Right([5, 5, 5]);
+  }
 }
 
 void main() {
@@ -57,6 +71,7 @@ void main() {
       generar: GenerarReporteDiarioUseCase(repository),
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -76,6 +91,7 @@ void main() {
       generar: GenerarReporteDiarioUseCase(repository),
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -96,6 +112,7 @@ void main() {
       generar: GenerarReporteDiarioUseCase(repository),
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -115,6 +132,7 @@ void main() {
       generar: GenerarReporteDiarioUseCase(repository),
       descargar: DescargarReporteDiarioUseCase(repository),
       previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
     );
 
     bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
@@ -125,6 +143,48 @@ void main() {
     expect(bloc.state.pdfDescargado, isNotNull);
     expect(bloc.state.nombrePdf, 'reporte_parcial_2026-12-10.pdf');
     expect(bloc.state.reportes, const [reporte]);
+
+    await bloc.close();
+  });
+
+  test('exporta el PDF de pagos de gasto común del mes elegido', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
+    );
+
+    bloc.add(PagosGastoComunExportados(DateTime(2027, 1)));
+    await pumpEventQueue();
+
+    expect(repository.ultimoPeriodo, '2027-01');
+    expect(bloc.state.exportandoPagos, isFalse);
+    expect(bloc.state.pdfDescargado, isNotNull);
+    expect(bloc.state.nombrePdf, 'pagos-gastos-comunes-2027-01.pdf');
+
+    await bloc.close();
+  });
+
+  test('muestra el error si falla la exportación de pagos', () async {
+    final repository = _FakeReportesRepository(reporte: reporte)
+      ..fallaExportar = true;
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
+    );
+
+    bloc.add(PagosGastoComunExportados(DateTime(2027, 1)));
+    await pumpEventQueue();
+
+    expect(bloc.state.exportandoPagos, isFalse);
+    expect(bloc.state.pdfDescargado, isNull);
+    expect(bloc.state.mensaje, 'No se pudo generar el reporte.');
 
     await bloc.close();
   });

@@ -17,6 +17,7 @@ abstract interface class GastosComunesRepository {
 
   Future<Either<Failure, ConfiguracionGastoComun>> guardarConfiguracion({
     required int diaGeneracion,
+    int diaCorte = 27,
     required double tasaFondoReserva,
     required double tasaInteresMora,
     required double tarifaM3AguaCaliente,

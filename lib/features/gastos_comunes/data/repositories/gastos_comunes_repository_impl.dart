@@ -38,6 +38,7 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
   @override
   Future<Either<Failure, ConfiguracionGastoComun>> guardarConfiguracion({
     required int diaGeneracion,
+    int diaCorte = 27,
     required double tasaFondoReserva,
     required double tasaInteresMora,
     required double tarifaM3AguaCaliente,
@@ -46,6 +47,7 @@ class GastosComunesRepositoryImpl implements GastosComunesRepository {
     try {
       final dto = await _remoteDataSource.guardarConfiguracion(
         diaGeneracion: diaGeneracion,
+        diaCorte: diaCorte,
         tasaFondoReserva: tasaFondoReserva,
         tasaInteresMora: tasaInteresMora,
         tarifaM3AguaCaliente: tarifaM3AguaCaliente,
