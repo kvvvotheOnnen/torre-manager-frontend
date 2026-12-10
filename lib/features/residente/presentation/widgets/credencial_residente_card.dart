@@ -14,20 +14,27 @@ class CredencialResidenteCard extends StatelessWidget {
   const CredencialResidenteCard({
     super.key,
     required this.usuario,
-    this.unidad,
+    this.unidades = const [],
   });
 
   final Usuario usuario;
-  final UnidadVinculada? unidad;
+
+  /// Unidades vigentes del residente en el proyecto activo.
+  final List<UnidadVinculada> unidades;
 
   String get _rol {
     final texto = usuario.rol.name;
     return texto[0].toUpperCase() + texto.substring(1);
   }
 
-  String get _estado {
-    if (unidad == null) return 'SIN UNIDAD';
-    return unidad!.esActual ? 'ACTIVA' : 'HISTÓRICA';
+  String get _estado => unidades.isEmpty ? 'SIN UNIDAD' : 'ACTIVA';
+
+  String get _unidadesTexto {
+    final nombres = unidades
+        .map((unidad) => unidad.unidad.orPlaceholder(''))
+        .where((nombre) => nombre.isNotEmpty)
+        .toList();
+    return nombres.isEmpty ? 'Sin unidad' : nombres.join(', ');
   }
 
   String get _contactoEmergencia {
@@ -48,10 +55,7 @@ class CredencialResidenteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
-    final activa = unidad?.esActual ?? false;
-    final estadoColor = unidad == null
-        ? Colors.white70
-        : (activa ? p.success : Colors.white70);
+    final estadoColor = unidades.isEmpty ? Colors.white70 : p.success;
 
     return Center(
       child: ConstrainedBox(
@@ -200,12 +204,10 @@ class CredencialResidenteCard extends StatelessWidget {
                                     width: ancho,
                                     child: _Dato(
                                       icono: Icons.door_front_door_outlined,
-                                      etiqueta: 'Unidad',
-                                      valor:
-                                          unidad?.unidad.orPlaceholder(
-                                            'Sin unidad',
-                                          ) ??
-                                          'Sin unidad',
+                                      etiqueta: unidades.length > 1
+                                          ? 'Unidades'
+                                          : 'Unidad',
+                                      valor: _unidadesTexto,
                                     ),
                                   ),
                                   SizedBox(

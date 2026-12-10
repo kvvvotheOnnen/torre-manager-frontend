@@ -75,16 +75,11 @@ class _SolicitudPendienteScreenState extends State<SolicitudPendienteScreen> {
 
             final solicitud = state.ultima;
 
+            // A esta pantalla solo se llega sin proyectos activos: sin
+            // solicitud o con una ya aprobada significa que la cuenta existe
+            // pero hoy no tiene unidad (p. ej. arrendatario liberado).
             if (solicitud == null) {
-              return _EstadoCentrado(
-                icono: Icons.description_outlined,
-                titulo: 'No tienes una solicitud registrada',
-                mensaje: 'Cuando envíes tu solicitud de ingreso, aparecerá aquí su estado.',
-                accion: OutlinedButton(
-                  onPressed: _confirmarSalida,
-                  child: const Text('Volver al inicio de sesión'),
-                ),
-              );
+              return _sinUnidadVinculada(theme);
             }
 
             return switch (solicitud.estado) {
@@ -113,19 +108,7 @@ class _SolicitudPendienteScreenState extends State<SolicitudPendienteScreen> {
                   child: const Text('Volver al inicio de sesión'),
                 ),
               ),
-              EstadoSolicitud.aprobada => _EstadoCentrado(
-                icono: Icons.check_circle_outline,
-                titulo: 'Tu solicitud fue aprobada',
-                mensaje:
-                    'Ya tienes acceso a la unidad ${solicitud.unidad}. Recarga para entrar al dashboard.',
-                color: Colors.green,
-                accion: FilledButton.icon(
-                  onPressed: _refrescar,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Actualizar'),
-                ),
-                accionSecundaria: _volverAlLoginButton(),
-              ),
+              EstadoSolicitud.aprobada => _sinUnidadVinculada(theme),
             };
           },
         ),
@@ -138,6 +121,24 @@ class _SolicitudPendienteScreenState extends State<SolicitudPendienteScreen> {
       onPressed: _confirmarSalida,
       icon: const Icon(Icons.logout_rounded),
       label: const Text('Volver al inicio de sesión'),
+    );
+  }
+
+  Widget _sinUnidadVinculada(ThemeData theme) {
+    return _EstadoCentrado(
+      icono: Icons.home_work_outlined,
+      titulo: 'No tienes una unidad vinculada',
+      mensaje:
+          'Tu cuenta está activa, pero hoy no estás vinculado a ninguna unidad. '
+          'Si te cambiaste de condominio, pide a la administración que te anexe '
+          'a tu nueva unidad.',
+      color: theme.colorScheme.primary,
+      accion: FilledButton.icon(
+        onPressed: _refrescar,
+        icon: const Icon(Icons.refresh),
+        label: const Text('Actualizar'),
+      ),
+      accionSecundaria: _volverAlLoginButton(),
     );
   }
 

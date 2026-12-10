@@ -54,9 +54,13 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
 }
 
 class _FakeSolicitudesRepository implements SolicitudesResidenteRepository {
+  _FakeSolicitudesRepository([this.mias = const [_pendiente]]);
+
+  final List<SolicitudResidente> mias;
+
   @override
   Future<Either<Failure, List<SolicitudResidente>>> listarMias() async {
-    return const Right([_pendiente]);
+    return Right(mias);
   }
 
   @override
@@ -83,7 +87,62 @@ class _FakeSolicitudesRepository implements SolicitudesResidenteRepository {
   }
 }
 
+const _aprobada = SolicitudResidente(
+  id: '2',
+  proyectoId: '1',
+  unidadPrincipalId: '9',
+  unidad: 'Torre A-101',
+  agrupacion: 'Torre A',
+  tipoSolicitud: TipoSolicitud.arrendatario,
+  origen: OrigenSolicitud.autoregistro,
+  estado: EstadoSolicitud.aprobada,
+  personas: [],
+  instalaciones: [],
+  createdAt: '2026-12-04 10:00:00',
+);
+
+Future<void> _montar(WidgetTester tester, List<SolicitudResidente> mias) async {
+  final authRepository = _FakeAuthRepository();
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => AuthBloc(LoginUseCase(authRepository), authRepository),
+        ),
+        BlocProvider(
+          create: (_) => MiSolicitudResidenteBloc(
+            ListarMisSolicitudesUseCase(_FakeSolicitudesRepository(mias)),
+          ),
+        ),
+      ],
+      child: const MaterialApp(home: SolicitudPendienteScreen()),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 200));
+}
+
 void main() {
+  for (final caso in {
+    'con la solicitud ya aprobada': [_aprobada],
+    'sin solicitud registrada': <SolicitudResidente>[],
+  }.entries) {
+    testWidgets('residente sin unidad ${caso.key} ve el estado huérfano', (
+      tester,
+    ) async {
+      await _montar(tester, caso.value);
+
+      expect(find.text('No tienes una unidad vinculada'), findsOneWidget);
+      expect(find.textContaining('pide a la administración'), findsOneWidget);
+      expect(find.text('Actualizar'), findsOneWidget);
+      expect(find.text('Volver al inicio de sesión'), findsOneWidget);
+      expect(find.text('Tu solicitud fue aprobada'), findsNothing);
+      expect(find.textContaining('Cuando envíes tu solicitud'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   testWidgets('muestra el botón para volver al login y cierra sesión', (
     tester,
   ) async {
