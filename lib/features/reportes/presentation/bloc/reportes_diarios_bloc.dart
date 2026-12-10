@@ -5,10 +5,13 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/reporte_diario.dart';
+import '../../domain/entities/reporte_pagos_guardado.dart';
 import '../../domain/usecases/descargar_reporte_diario_usecase.dart';
+import '../../domain/usecases/descargar_reporte_pagos_guardado_usecase.dart';
 import '../../domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
 import '../../domain/usecases/generar_reporte_diario_usecase.dart';
 import '../../domain/usecases/listar_reportes_diarios_usecase.dart';
+import '../../domain/usecases/listar_reportes_pagos_guardados_usecase.dart';
 import '../../domain/usecases/previsualizar_reporte_diario_usecase.dart';
 
 sealed class ReportesDiariosEvent {
@@ -42,6 +45,17 @@ final class PagosGastoComunExportados extends ReportesDiariosEvent {
   final DateTime mes;
 }
 
+/// Carga los PDF de pagos guardados automáticamente.
+final class PagosGuardadosSolicitados extends ReportesDiariosEvent {
+  const PagosGuardadosSolicitados();
+}
+
+final class PagoGuardadoDescargado extends ReportesDiariosEvent {
+  const PagoGuardadoDescargado(this.reporte);
+
+  final ReportePagosGuardado reporte;
+}
+
 final class DescargaConsumida extends ReportesDiariosEvent {
   const DescargaConsumida();
 }
@@ -60,6 +74,10 @@ class ReportesDiariosState extends Equatable {
     this.generando = false,
     this.descargando = false,
     this.exportandoPagos = false,
+    this.pagosGuardados = const [],
+    this.cargandoGuardados = false,
+    this.guardadosCargados = false,
+    this.descargandoGuardado,
     this.pdfDescargado,
     this.nombrePdf,
     this.mensaje,
@@ -71,6 +89,12 @@ class ReportesDiariosState extends Equatable {
   final bool generando;
   final bool descargando;
   final bool exportandoPagos;
+  final List<ReportePagosGuardado> pagosGuardados;
+  final bool cargandoGuardados;
+  final bool guardadosCargados;
+
+  /// Clave del PDF guardado que se está descargando.
+  final String? descargandoGuardado;
   final Uint8List? pdfDescargado;
   final String? nombrePdf;
   final String? mensaje;
@@ -85,6 +109,11 @@ class ReportesDiariosState extends Equatable {
     bool? generando,
     bool? descargando,
     bool? exportandoPagos,
+    List<ReportePagosGuardado>? pagosGuardados,
+    bool? cargandoGuardados,
+    bool? guardadosCargados,
+    String? descargandoGuardado,
+    bool limpiarDescargandoGuardado = false,
     Uint8List? pdfDescargado,
     String? nombrePdf,
     String? mensaje,
@@ -98,6 +127,12 @@ class ReportesDiariosState extends Equatable {
       generando: generando ?? this.generando,
       descargando: descargando ?? this.descargando,
       exportandoPagos: exportandoPagos ?? this.exportandoPagos,
+      pagosGuardados: pagosGuardados ?? this.pagosGuardados,
+      cargandoGuardados: cargandoGuardados ?? this.cargandoGuardados,
+      guardadosCargados: guardadosCargados ?? this.guardadosCargados,
+      descargandoGuardado: limpiarDescargandoGuardado
+          ? null
+          : (descargandoGuardado ?? this.descargandoGuardado),
       pdfDescargado: limpiarPdf ? null : (pdfDescargado ?? this.pdfDescargado),
       nombrePdf: limpiarPdf ? null : (nombrePdf ?? this.nombrePdf),
       mensaje: limpiarMensaje ? null : (mensaje ?? this.mensaje),
@@ -112,6 +147,10 @@ class ReportesDiariosState extends Equatable {
     generando,
     descargando,
     exportandoPagos,
+    pagosGuardados,
+    cargandoGuardados,
+    guardadosCargados,
+    descargandoGuardado,
     pdfDescargado,
     nombrePdf,
     mensaje,
@@ -126,17 +165,23 @@ class ReportesDiariosBloc
     required DescargarReporteDiarioUseCase descargar,
     required PrevisualizarReporteDiarioUseCase previsualizar,
     required ExportarPagosGastoComunUseCase exportarPagos,
+    required ListarReportesPagosGuardadosUseCase listarGuardados,
+    required DescargarReportePagosGuardadoUseCase descargarGuardado,
   }) : _listar = listar,
        _generar = generar,
        _descargar = descargar,
        _previsualizar = previsualizar,
        _exportarPagos = exportarPagos,
+       _listarGuardados = listarGuardados,
+       _descargarGuardado = descargarGuardado,
        super(ReportesDiariosState(fecha: _fechaPorDefecto())) {
     on<ReportesSolicitados>(_onSolicitados);
     on<ReporteGenerado>(_onGenerar);
     on<ReporteDescargado>(_onDescargar);
     on<VistaPreviaSolicitada>(_onVistaPrevia);
     on<PagosGastoComunExportados>(_onExportarPagos);
+    on<PagosGuardadosSolicitados>(_onGuardadosSolicitados);
+    on<PagoGuardadoDescargado>(_onDescargarGuardado);
     on<DescargaConsumida>((_, emit) => emit(state.copyWith(limpiarPdf: true)));
     on<MensajeReportesConsumido>(
       (_, emit) => emit(state.copyWith(limpiarMensaje: true)),
@@ -148,6 +193,8 @@ class ReportesDiariosBloc
   final DescargarReporteDiarioUseCase _descargar;
   final PrevisualizarReporteDiarioUseCase _previsualizar;
   final ExportarPagosGastoComunUseCase _exportarPagos;
+  final ListarReportesPagosGuardadosUseCase _listarGuardados;
+  final DescargarReportePagosGuardadoUseCase _descargarGuardado;
 
   Future<void> _onSolicitados(
     ReportesSolicitados event,
@@ -274,6 +321,63 @@ class ReportesDiariosBloc
           exportandoPagos: false,
           pdfDescargado: Uint8List.fromList(bytes),
           nombrePdf: 'pagos-gastos-comunes-$periodo.pdf',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onGuardadosSolicitados(
+    PagosGuardadosSolicitados event,
+    Emitter<ReportesDiariosState> emit,
+  ) async {
+    emit(state.copyWith(cargandoGuardados: true, limpiarMensaje: true));
+
+    final resultado = await _listarGuardados.execute();
+
+    resultado.fold(
+      (failure) => emit(
+        state.copyWith(
+          cargandoGuardados: false,
+          guardadosCargados: true,
+          mensaje: failure.message,
+        ),
+      ),
+      (reportes) => emit(
+        state.copyWith(
+          cargandoGuardados: false,
+          guardadosCargados: true,
+          pagosGuardados: reportes,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onDescargarGuardado(
+    PagoGuardadoDescargado event,
+    Emitter<ReportesDiariosState> emit,
+  ) async {
+    if (state.descargandoGuardado != null) return;
+
+    final reporte = event.reporte;
+    emit(
+      state.copyWith(descargandoGuardado: reporte.clave, limpiarMensaje: true),
+    );
+
+    final resultado = await _descargarGuardado.execute(reporte);
+
+    resultado.fold(
+      (failure) => emit(
+        state.copyWith(
+          limpiarDescargandoGuardado: true,
+          mensaje: failure.message,
+        ),
+      ),
+      (bytes) => emit(
+        state.copyWith(
+          limpiarDescargandoGuardado: true,
+          pdfDescargado: Uint8List.fromList(bytes),
+          nombrePdf:
+              'pagos-gastos-comunes-${reporte.tipo.name}-${reporte.clave}.pdf',
         ),
       ),
     );

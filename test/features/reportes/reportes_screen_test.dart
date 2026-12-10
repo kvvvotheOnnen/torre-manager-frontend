@@ -28,7 +28,10 @@ import 'package:torre_manager_frontend/features/notificaciones/presentation/bloc
 import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_diario.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/repositories/reportes_repository.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/descargar_reporte_pagos_guardado_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_reportes_pagos_guardados_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_pagos_guardado.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
@@ -121,6 +124,22 @@ class _FakeReportesRepository implements ReportesRepository {
   ) async {
     return const Right([1]);
   }
+
+  @override
+  Future<Either<Failure, List<ReportePagosGuardado>>>
+  listarPagosGuardados() async {
+    return const Right([
+      ReportePagosGuardado(tipo: TipoReportePagos.mensual, clave: '2027-01'),
+    ]);
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> descargarPagoGuardado(
+    String tipo,
+    String clave,
+  ) async {
+    return const Right([1]);
+  }
 }
 
 const _usuario = Usuario(
@@ -166,6 +185,8 @@ void main() {
       descargar: DescargarReporteDiarioUseCase(reportes),
       previsualizar: PrevisualizarReporteDiarioUseCase(reportes),
       exportarPagos: ExportarPagosGastoComunUseCase(reportes),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(reportes),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(reportes),
     );
     addTearDown(authBloc.close);
     addTearDown(notificacionesBloc.close);
@@ -212,5 +233,7 @@ void main() {
 
     expect(find.text('Exportar PDF'), findsOneWidget);
     expect(find.text('Hoy'), findsNothing);
+    expect(find.text('Reportes guardados'), findsOneWidget);
+    expect(find.text('Enero 2027'), findsWidgets);
   });
 }

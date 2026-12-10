@@ -80,7 +80,9 @@ import 'features/gastos_comunes/presentation/bloc/pagos_gasto_comun_admin_bloc.d
 import 'features/reportes/data/datasources/reportes_remote_data_source.dart';
 import 'features/reportes/data/repositories/reportes_repository_impl.dart';
 import 'features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
+import 'features/reportes/domain/usecases/descargar_reporte_pagos_guardado_usecase.dart';
 import 'features/reportes/domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
+import 'features/reportes/domain/usecases/listar_reportes_pagos_guardados_usecase.dart';
 import 'features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
 import 'features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
 import 'features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
@@ -445,6 +447,10 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       descargar: DescargarReporteDiarioUseCase(reportesRepository),
       previsualizar: PrevisualizarReporteDiarioUseCase(reportesRepository),
       exportarPagos: ExportarPagosGastoComunUseCase(reportesRepository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(reportesRepository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(
+        reportesRepository,
+      ),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
