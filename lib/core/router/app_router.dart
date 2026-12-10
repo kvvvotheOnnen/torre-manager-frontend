@@ -305,10 +305,15 @@ GoRouter buildRouter(AuthBloc authBloc, TenantBloc tenantBloc) {
       ),
       GoRoute(
         path: AppRoutes.residenteSolicitarUnidad,
-        builder: (context, state) => const AppTitle(
-          title: 'Solicitar otra unidad',
-          child: SolicitarUnidadScreen(),
-        ),
+        builder: (context, state) {
+          final usuario = state.extra is Usuario
+              ? state.extra! as Usuario
+              : _usuarioDesdeBloc(context);
+          return AppTitle(
+            title: 'Solicitar otra unidad',
+            child: SolicitarUnidadScreen(usuario: usuario),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.solicitudPendiente,

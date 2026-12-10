@@ -37,6 +37,17 @@ endpoints `solicitudes-unidad` del backend.
   (3 casos).
 - `flutter analyze`: sin observaciones. `flutter test`: 327 tests OK.
 
+## Ajuste de estilo (misma fecha)
+
+- La pantalla usa `ShellFunciones`, así que muestra el panel lateral y la
+  barra superior como el resto de los módulos del residente. Recibe el
+  `Usuario` desde la ruta y pide el catálogo de funciones al abrirse.
+- Se reemplazó el layout plano por los componentes compartidos: `AppContent`,
+  `AppScrollView`, `SectionHeader`, `GlassCard`, `StatusPill` y
+  `AppEmptyState` (sin proyectos disponibles).
+- "Tus solicitudes" usa tarjetas con ícono y estado de color (pendiente,
+  aprobada, rechazada), al estilo de Gastos comunes.
+
 ## Pendientes
 
 - Prueba manual en la app.
