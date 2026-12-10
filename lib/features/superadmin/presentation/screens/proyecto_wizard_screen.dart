@@ -819,7 +819,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           descripcion: 'Elige la estructura base del recinto.',
           child: Column(
             children: [
-              for (final tipo in TipoCondominio.values)
+              for (final tipo in TipoCondominio.creables)
                 _WizardOpcionCard(
                   titulo: tipo.etiqueta,
                   descripcion: tipo.descripcion,
