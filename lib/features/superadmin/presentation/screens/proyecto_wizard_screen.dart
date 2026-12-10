@@ -17,6 +17,7 @@ import '../../domain/entities/modulo_general.dart';
 import '../../domain/entities/modulo_sistema.dart';
 import '../../domain/entities/tipo_condominio.dart';
 import '../../domain/services/generador_unidades_clasificables.dart';
+import '../../domain/services/nombres_agrupacion.dart';
 import '../bloc/administradores_bloc.dart';
 import '../bloc/proyecto_wizard_bloc.dart';
 import '../bloc/proyecto_wizard_event.dart';
@@ -166,6 +167,52 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
         ),
       );
     });
+  }
+
+  void _clonarTorre(int index) {
+    if (index < 0 || index >= _torres.length) return;
+
+    final original = _torres[index];
+
+    if (!_torreListaParaClonar(original)) {
+      HapticFeedback.mediumImpact();
+      setState(() => _expandirTorre(original));
+      _snack(
+        'Completa los datos de la torre y verifica que su nombre no esté repetido.',
+      );
+      return;
+    }
+
+    HapticFeedback.selectionClick();
+
+    final clon = original.clonar(nombre: '');
+
+    setState(() {
+      for (final torre in _torres) {
+        torre.expandido = false;
+      }
+      _torres.insert(index + 1, clon);
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      clon.nombreFocus.requestFocus();
+    });
+  }
+
+  bool _torreListaParaClonar(_AgrupacionPisosForm form) {
+    if (form.nombre.text.trim().isEmpty) return false;
+    if (!_formPisosListo(form)) return false;
+    if (_nombreTorreDuplicado(form)) return false;
+    return _validarExcepcionesFormulario(form) == null;
+  }
+
+  bool _nombreTorreDuplicado(_AgrupacionPisosForm form) {
+    final otros = _torres
+        .where((torre) => !identical(torre, form))
+        .map((torre) => torre.nombre.text);
+
+    return nombreAgrupacionDuplicado(form.nombre.text, otros);
   }
 
   void _agregarManzana() {
@@ -378,6 +425,13 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
 
       if (nombre.isEmpty) {
         return (mensaje: 'Ingresa el nombre de la torre.', form: form);
+      }
+
+      if (_nombreTorreDuplicado(form)) {
+        return (
+          mensaje: 'Ya existe una torre con el nombre "$nombre".',
+          form: form,
+        );
       }
 
       final desde = int.tryParse(form.pisoDesde.text.trim());
@@ -880,6 +934,8 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           formularios: _torres,
           permiteExcepciones: true,
           colapsable: true,
+          permitirClonar: true,
+          onClonar: _clonarTorre,
           onAgregar: _agregarTorre,
           onQuitar: (index) {
             HapticFeedback.selectionClick();
@@ -929,6 +985,8 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     required List<_AgrupacionPisosForm> formularios,
     bool permiteExcepciones = false,
     bool colapsable = false,
+    bool permitirClonar = false,
+    void Function(int)? onClonar,
     required VoidCallback onAgregar,
     required void Function(int) onQuitar,
   }) {
@@ -955,6 +1013,10 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
           baseUnidades: permiteExcepciones ? form.nombre.text.trim() : null,
           expandido: colapsable ? form.expandido : null,
           resumen: colapsable ? _resumenTorre(form) : null,
+          onClonar: permitirClonar && onClonar != null
+              ? () => onClonar(index)
+              : null,
+          clonarHabilitado: permitirClonar && _torreListaParaClonar(form),
           onToggle: colapsable
               ? () {
                   HapticFeedback.selectionClick();
@@ -1219,6 +1281,8 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
     String? baseUnidades,
     bool? expandido,
     String? resumen,
+    VoidCallback? onClonar,
+    bool clonarHabilitado = false,
     VoidCallback? onToggle,
   }) {
     final colapsable = onToggle != null;
@@ -1284,6 +1348,7 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                       Expanded(
                         child: TextFormField(
                           controller: form.nombre,
+                          focusNode: form.nombreFocus,
                           textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
                             labelText: 'Nombre (ej. Torre A)',
@@ -1363,6 +1428,23 @@ class _ProyectoWizardScreenState extends State<ProyectoWizardScreen> {
                       form,
                       baseUnidades ?? form.nombre.text.trim(),
                     ),
+                  if (onClonar != null) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: clonarHabilitado ? onClonar : null,
+                      icon: const Icon(Icons.content_copy, size: 18),
+                      label: const Text('Clonar torre'),
+                    ),
+                    if (!clonarHabilitado)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Completa los datos de la torre y verifica que su '
+                          'nombre no esté repetido para habilitar la clonación.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -2121,8 +2203,25 @@ class _AgrupacionPisosForm {
   final TextEditingController pisoDesde;
   final TextEditingController pisoHasta;
   final TextEditingController unidadesPorPiso;
+  final FocusNode nombreFocus = FocusNode();
   final List<_PisoExcepcionForm> excepciones = [];
   bool expandido;
+
+  _AgrupacionPisosForm clonar({required String nombre, bool expandido = true}) {
+    final clon = _AgrupacionPisosForm(
+      nombre: nombre,
+      pisoDesde: pisoDesde.text,
+      pisoHasta: pisoHasta.text,
+      unidadesPorPiso: unidadesPorPiso.text,
+      expandido: expandido,
+    );
+
+    for (final excepcion in excepciones) {
+      clon.excepciones.add(excepcion.clonar());
+    }
+
+    return clon;
+  }
 
   DefinicionAgrupacion toDefinicion(TipoAgrupacion tipo) {
     return DefinicionAgrupacion(
@@ -2169,6 +2268,7 @@ class _AgrupacionPisosForm {
 
   void dispose() {
     nombre.dispose();
+    nombreFocus.dispose();
     pisoDesde.dispose();
     pisoHasta.dispose();
     unidadesPorPiso.dispose();
@@ -2373,6 +2473,16 @@ class _PisoExcepcionForm {
     return '${unidades.length} unidades';
   }
 
+  _PisoExcepcionForm clonar() {
+    final clon = _PisoExcepcionForm(piso)..expandido = expandido;
+
+    for (final unidad in unidades) {
+      clon.unidades.add(unidad.clonar());
+    }
+
+    return clon;
+  }
+
   void dispose() {
     for (final unidad in unidades) {
       unidad.dispose();
@@ -2386,6 +2496,15 @@ class _UnidadExcepcionForm {
   final TextEditingController capacidad = TextEditingController();
   final TextEditingController descripcion = TextEditingController();
   TipoUnidadExcepcion? tipo;
+
+  _UnidadExcepcionForm clonar() {
+    final clon = _UnidadExcepcionForm();
+    clon.identificador.text = identificador.text;
+    clon.capacidad.text = capacidad.text;
+    clon.descripcion.text = descripcion.text;
+    clon.tipo = tipo;
+    return clon;
+  }
 
   void dispose() {
     identificador.dispose();
