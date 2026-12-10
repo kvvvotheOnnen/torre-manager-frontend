@@ -20,7 +20,9 @@ final class ReportesSolicitados extends ReportesDiariosEvent {
 }
 
 final class ReporteGenerado extends ReportesDiariosEvent {
-  const ReporteGenerado();
+  const ReporteGenerado({this.forzar = false});
+
+  final bool forzar;
 }
 
 final class ReporteDescargado extends ReportesDiariosEvent {
@@ -160,7 +162,10 @@ class ReportesDiariosBloc
     final fecha = state.fecha ?? _fechaPorDefecto();
     emit(state.copyWith(generando: true, limpiarMensaje: true));
 
-    final resultado = await _generar.execute(_formatearFecha(fecha));
+    final resultado = await _generar.execute(
+      _formatearFecha(fecha),
+      forzar: event.forzar,
+    );
 
     resultado.fold(
       (failure) => emit(
@@ -170,7 +175,9 @@ class ReportesDiariosBloc
         emit(
           state.copyWith(
             generando: false,
-            mensaje: 'Reporte generado correctamente.',
+            mensaje: event.forzar
+                ? 'Reporte regenerado correctamente.'
+                : 'Reporte generado correctamente.',
           ),
         );
         add(ReportesSolicitados(fecha: fecha));
@@ -203,8 +210,7 @@ class ReportesDiariosBloc
 
   static DateTime _fechaPorDefecto() {
     final ahora = DateTime.now();
-    return DateTime(ahora.year, ahora.month, ahora.day)
-        .subtract(const Duration(days: 1));
+    return DateTime(ahora.year, ahora.month, ahora.day);
   }
 
   static String _formatearFecha(DateTime fecha) {

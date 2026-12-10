@@ -26,9 +26,13 @@ class ReportesRemoteDataSource {
         .toList();
   }
 
-  Future<ReporteDiarioDto> generar(String fecha) async {
+  Future<ReporteDiarioDto> generar(
+    String fecha, {
+    bool forzar = false,
+  }) async {
     final response = await _client.post<Map<String, dynamic>>(
       AppConfig.reporteDiarioGenerarPath(fecha),
+      data: {'forzar': forzar},
     );
 
     final reporte = response.data?['reporte'];

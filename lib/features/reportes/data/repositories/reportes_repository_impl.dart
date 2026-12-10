@@ -26,9 +26,12 @@ class ReportesRepositoryImpl implements ReportesRepository {
   }
 
   @override
-  Future<Either<Failure, ReporteDiario>> generar(String fecha) async {
+  Future<Either<Failure, ReporteDiario>> generar(
+    String fecha, {
+    bool forzar = false,
+  }) async {
     try {
-      final dto = await _remoteDataSource.generar(fecha);
+      final dto = await _remoteDataSource.generar(fecha, forzar: forzar);
       return Right(dto.toEntity());
     } on ApiException catch (error) {
       return Left(_failureDesde(error));

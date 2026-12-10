@@ -27,6 +27,15 @@ Se creó la rama `feature/koke/reportes/2026-12-10` a partir de la rama de Marti
 - `flutter test`: 307 pruebas aprobadas.
 - Se mantiene la base de Martin y sus cambios de PDFs de operaciones.
 
+## Ajuste posterior: regeneración y fecha por defecto
+
+- El cliente ahora envía `forzar` al endpoint de generación.
+- La pantalla abre por defecto en la fecha de hoy y agregó un acceso rápido “Hoy”.
+- Si ya existe un reporte para la fecha, muestra “Regenerar reporte” con confirmación; si no existe, “Generar reporte”.
+- Se distinguen los mensajes “Reporte generado” y “Reporte regenerado”.
+- Test del BLoC verifica que se envíe `forzar=true` al regenerar.
+- Verificación: `flutter analyze` sin observaciones y tests del feature aprobados.
+
 ## Pendientes
 
 - Validar la pantalla con datos reales en staging.

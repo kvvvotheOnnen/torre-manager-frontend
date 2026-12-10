@@ -9,7 +9,10 @@ class GenerarReporteDiarioUseCase {
 
   final ReportesRepository _repository;
 
-  Future<Either<Failure, ReporteDiario>> execute(String fecha) {
-    return _repository.generar(fecha);
+  Future<Either<Failure, ReporteDiario>> execute(
+    String fecha, {
+    bool forzar = false,
+  }) {
+    return _repository.generar(fecha, forzar: forzar);
   }
 }

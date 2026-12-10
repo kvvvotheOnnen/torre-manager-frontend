@@ -146,6 +146,7 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
               }
 
               final fecha = state.fecha ?? DateTime.now();
+              final hayReporte = state.reportes.isNotEmpty;
 
               return AppContent(
                 child: AppScrollView(
@@ -181,27 +182,62 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
                                     .add(ReportesSolicitados(fecha: fecha)),
                           icon: const Icon(Icons.refresh_rounded),
                         ),
-                        FilledButton.icon(
-                          onPressed: state.generando
-                              ? null
-                              : () => context.read<ReportesDiariosBloc>().add(
-                                  const ReporteGenerado(),
-                                ),
-                          icon: state.generando
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.picture_as_pdf_outlined),
-                          label: Text(
-                            state.generando
-                                ? 'Generando...'
-                                : 'Generar reporte',
-                          ),
+                        TextButton.icon(
+                          onPressed: () => context
+                              .read<ReportesDiariosBloc>()
+                              .add(
+                                ReportesSolicitados(fecha: DateTime.now()),
+                              ),
+                          icon: const Icon(Icons.today_outlined),
+                          label: const Text('Hoy'),
                         ),
+                        if (hayReporte)
+                          FilledButton.icon(
+                            onPressed: state.generando
+                                ? null
+                                : () => _confirmarRegeneracion(
+                                    context,
+                                    fecha,
+                                  ),
+                            icon: state.generando
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.autorenew_rounded),
+                            label: Text(
+                              state.generando
+                                  ? 'Regenerando...'
+                                  : 'Regenerar reporte',
+                            ),
+                          )
+                        else
+                          FilledButton.icon(
+                            onPressed: state.generando
+                                ? null
+                                : () => context
+                                      .read<ReportesDiariosBloc>()
+                                      .add(const ReporteGenerado()),
+                            icon: state.generando
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                  ),
+                            label: Text(
+                              state.generando
+                                  ? 'Generando...'
+                                  : 'Generar reporte',
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.lg),
@@ -230,6 +266,39 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _confirmarRegeneracion(
+    BuildContext context,
+    DateTime fecha,
+  ) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Regenerar reporte'),
+        content: Text(
+          'Ya existe un reporte para el ${_formatearFecha(fecha)}. '
+          'Se actualizará el PDF con la información más reciente. '
+          '¿Deseas continuar?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Regenerar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true || !context.mounted) return;
+
+    context.read<ReportesDiariosBloc>().add(
+      const ReporteGenerado(forzar: true),
     );
   }
 

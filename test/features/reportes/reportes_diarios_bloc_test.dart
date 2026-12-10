@@ -12,6 +12,7 @@ class _FakeReportesRepository implements ReportesRepository {
   _FakeReportesRepository({this.reporte});
 
   final ReporteDiario? reporte;
+  bool? ultimoForzar;
 
   @override
   Future<Either<Failure, List<ReporteDiario>>> listar({String? fecha}) async {
@@ -19,7 +20,11 @@ class _FakeReportesRepository implements ReportesRepository {
   }
 
   @override
-  Future<Either<Failure, ReporteDiario>> generar(String fecha) async {
+  Future<Either<Failure, ReporteDiario>> generar(
+    String fecha, {
+    bool forzar = false,
+  }) async {
+    ultimoForzar = forzar;
     return reporte == null
         ? const Left(ServerFailure('Sin reporte.'))
         : Right(reporte!);
@@ -72,6 +77,24 @@ void main() {
 
     expect(bloc.state.pdfDescargado, isNotNull);
     expect(bloc.state.nombrePdf, 'reporte_diario_2026-12-10.pdf');
+
+    await bloc.close();
+  });
+
+  test('envía forzar al regenerar el reporte', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+    );
+
+    bloc.add(ReportesSolicitados(fecha: DateTime(2026, 12, 10)));
+    await pumpEventQueue();
+    bloc.add(const ReporteGenerado(forzar: true));
+    await pumpEventQueue();
+
+    expect(repository.ultimoForzar, isTrue);
 
     await bloc.close();
   });
