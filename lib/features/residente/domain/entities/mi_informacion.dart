@@ -47,6 +47,16 @@ class MiInformacion extends Equatable {
     return null;
   }
 
+  /// Unidades con vínculo vigente; si se indica proyecto, solo las de ese
+  /// proyecto (un propietario puede tener varias, incluso en otros proyectos).
+  List<UnidadVinculada> unidadesVigentesEn(String? proyectoId) => unidades
+      .where(
+        (unidad) =>
+            unidad.esActual &&
+            (proyectoId == null || unidad.proyectoId == proyectoId),
+      )
+      .toList();
+
   String get unidad => unidadPrincipal?.unidad ?? '';
   String get agrupacion => unidadPrincipal?.agrupacion ?? '';
 

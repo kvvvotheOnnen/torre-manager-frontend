@@ -7,8 +7,38 @@ import '../../../../core/utils/formato_texto.dart';
 import '../../../../core/widgets/glass_card.dart';
 import '../../domain/entities/mi_informacion.dart';
 
+/// Una sola card con todas las unidades vigentes del residente, una fila por
+/// unidad (un propietario puede tener varias en el mismo proyecto).
 class UnidadVinculadaCard extends StatelessWidget {
-  const UnidadVinculadaCard({super.key, required this.unidad});
+  const UnidadVinculadaCard({super.key, required this.unidades});
+
+  final List<UnidadVinculada> unidades;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return GlassCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < unidades.length; i++) ...[
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Divider(height: 1, color: p.border),
+              ),
+            _FilaUnidad(unidad: unidades[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaUnidad extends StatelessWidget {
+  const _FilaUnidad({required this.unidad});
 
   final UnidadVinculada unidad;
 
@@ -31,79 +61,70 @@ class UnidadVinculadaCard extends StatelessWidget {
     const estadoTexto = 'Actual';
     final estadoColor = p.success;
 
-    return GlassCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: p.primary.withValues(alpha: 0.12),
-                  borderRadius: AppRadii.smAll,
-                ),
-                child: Icon(
-                  Icons.apartment_rounded,
-                  color: p.primary,
-                  size: 22,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: p.primary.withValues(alpha: 0.12),
+                borderRadius: AppRadii.smAll,
               ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      unidad.unidad.orPlaceholder('Unidad sin identificar'),
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      unidad.agrupacion.orPlaceholder('Sin agrupación'),
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: estadoColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  estadoTexto,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: estadoColor,
+              child: Icon(Icons.apartment_rounded, color: p.primary, size: 22),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    unidad.unidad.orPlaceholder('Unidad sin identificar'),
+                    style: theme.textTheme.titleMedium,
                   ),
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    unidad.agrupacion.orPlaceholder('Sin agrupación'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              _MetaChip(icono: Icons.link_rounded, texto: _vinculoLegible),
-              if (_desde != null)
-                _MetaChip(
-                  icono: Icons.event_available_rounded,
-                  texto: 'Desde $_desde',
-                ),
-              const _MetaChip(icono: Icons.verified_rounded, texto: 'Vigente'),
-            ],
-          ),
-        ],
-      ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: estadoColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                estadoTexto,
+                style: theme.textTheme.labelSmall?.copyWith(color: estadoColor),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            _MetaChip(icono: Icons.link_rounded, texto: _vinculoLegible),
+            if (_desde != null)
+              _MetaChip(
+                icono: Icons.event_available_rounded,
+                texto: 'Desde $_desde',
+              ),
+            const _MetaChip(icono: Icons.verified_rounded, texto: 'Vigente'),
+          ],
+        ),
+      ],
     );
   }
 }
