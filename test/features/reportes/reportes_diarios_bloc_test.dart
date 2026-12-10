@@ -251,4 +251,24 @@ void main() {
 
     await bloc.close();
   });
+
+  test('la vista previa del mes en curso se nombra como parcial', () async {
+    final repository = _FakeReportesRepository(reporte: reporte);
+    final bloc = ReportesDiariosBloc(
+      listar: ListarReportesDiariosUseCase(repository),
+      generar: GenerarReporteDiarioUseCase(repository),
+      descargar: DescargarReporteDiarioUseCase(repository),
+      previsualizar: PrevisualizarReporteDiarioUseCase(repository),
+      exportarPagos: ExportarPagosGastoComunUseCase(repository),
+      listarGuardados: ListarReportesPagosGuardadosUseCase(repository),
+      descargarGuardado: DescargarReportePagosGuardadoUseCase(repository),
+    );
+
+    bloc.add(PagosGastoComunExportados(DateTime(2027, 1), parcial: true));
+    await pumpEventQueue();
+
+    expect(bloc.state.nombrePdf, 'pagos-gastos-comunes-2027-01-parcial.pdf');
+
+    await bloc.close();
+  });
 }

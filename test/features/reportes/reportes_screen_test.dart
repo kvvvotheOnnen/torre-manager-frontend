@@ -226,14 +226,50 @@ void main() {
     // Por defecto: reporte diario, sin la exportación de pagos.
     expect(find.text('Reporte diario'), findsWidgets);
     expect(find.text('Hoy'), findsOneWidget);
-    expect(find.text('Exportar PDF'), findsNothing);
+    expect(find.text('Vista previa (parcial)'), findsNothing);
+    expect(find.text('Descargar reporte'), findsNothing);
 
     await tester.tap(find.text('Pagos de gastos comunes').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Exportar PDF'), findsOneWidget);
+    // El período en curso solo tiene vista previa parcial.
+    expect(find.text('Vista previa (parcial)'), findsOneWidget);
+    expect(find.text('Descargar reporte'), findsNothing);
     expect(find.text('Hoy'), findsNothing);
     expect(find.text('Reportes guardados'), findsOneWidget);
     expect(find.text('Enero 2027'), findsWidgets);
+
+    // Un mes cerrado se descarga desde el reporte guardado.
+    await tester.tap(find.byType(DropdownButtonFormField<DateTime>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_mesAnteriorAlEnCurso()).last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Descargar reporte'), findsOneWidget);
+    expect(find.text('Vista previa (parcial)'), findsNothing);
   });
+}
+
+/// Etiqueta del mes anterior al período en curso (corte 27), como la muestra el selector.
+String _mesAnteriorAlEnCurso() {
+  const meses = [
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
+  ];
+  final hoy = DateTime.now();
+  final enCurso = hoy.day >= 27
+      ? DateTime(hoy.year, hoy.month + 1)
+      : DateTime(hoy.year, hoy.month);
+  final anterior = DateTime(enCurso.year, enCurso.month - 1);
+  return '${meses[anterior.month - 1]} ${anterior.year}';
 }

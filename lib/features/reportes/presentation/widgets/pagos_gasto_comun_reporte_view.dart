@@ -48,8 +48,8 @@ class _PagosGastoComunReporteViewState
         TarjetaPagosGastoComun(
           exportando: exportando,
           diaCorte: diaCorte,
-          onExportar: (mes) => context.read<ReportesDiariosBloc>().add(
-            PagosGastoComunExportados(mes),
+          onExportar: (mes, parcial) => context.read<ReportesDiariosBloc>().add(
+            PagosGastoComunExportados(mes, parcial: parcial),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -274,7 +274,9 @@ class TarjetaPagosGastoComun extends StatefulWidget {
 
   final bool exportando;
   final int diaCorte;
-  final ValueChanged<DateTime> onExportar;
+
+  /// Recibe el mes y si es el mes en curso (vista previa parcial).
+  final void Function(DateTime mes, bool parcial) onExportar;
 
   @override
   State<TarjetaPagosGastoComun> createState() => TarjetaPagosGastoComunState();
@@ -335,6 +337,8 @@ class TarjetaPagosGastoComunState extends State<TarjetaPagosGastoComun> {
     final seleccionado = opciones.contains(_seleccionado)
         ? _seleccionado!
         : opciones.first;
+    // El primer mes de la lista es el período en curso; el resto ya cerró.
+    final enCurso = seleccionado == opciones.first;
 
     return GlassCard(
       child: Column(
@@ -364,8 +368,8 @@ class TarjetaPagosGastoComunState extends State<TarjetaPagosGastoComun> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'PDF con los pagos aprobados del período, del más '
-                      'antiguo al más reciente.',
+                      'Un mes cerrado se descarga desde el reporte guardado. '
+                      'El mes en curso solo tiene vista previa parcial.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: p.inkMuted,
                       ),
@@ -388,7 +392,9 @@ class TarjetaPagosGastoComunState extends State<TarjetaPagosGastoComun> {
                   initialValue: seleccionado,
                   decoration: InputDecoration(
                     labelText: 'Período',
-                    helperText: _rango(seleccionado),
+                    helperText: enCurso
+                        ? '${_rango(seleccionado)} · en curso'
+                        : '${_rango(seleccionado)} · cerrado',
                   ),
                   items: [
                     for (final mes in opciones)
@@ -408,16 +414,26 @@ class TarjetaPagosGastoComunState extends State<TarjetaPagosGastoComun> {
               FilledButton.icon(
                 onPressed: widget.exportando
                     ? null
-                    : () => widget.onExportar(seleccionado),
+                    : () => widget.onExportar(seleccionado, enCurso),
                 icon: widget.exportando
                     ? const SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.picture_as_pdf_outlined),
+                    : Icon(
+                        enCurso
+                            ? Icons.visibility_outlined
+                            : Icons.download_rounded,
+                      ),
                 label: Text(
-                  widget.exportando ? 'Exportando...' : 'Exportar PDF',
+                  widget.exportando
+                      ? (enCurso
+                            ? 'Generando vista previa...'
+                            : 'Descargando...')
+                      : (enCurso
+                            ? 'Vista previa (parcial)'
+                            : 'Descargar reporte'),
                 ),
               ),
             ],
