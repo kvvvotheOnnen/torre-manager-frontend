@@ -55,4 +55,19 @@ void main() {
 
     expect(secciones, isEmpty);
   });
+
+  test('Reportes PDF solo aparece con el permiso de historial', () {
+    List<String> etiquetas({required bool reportesPdf}) =>
+        construirSeccionesInstalacionesExtra(
+          activa: SeccionInstalacionesExtra.reportesPdf,
+          puedeGestionar: true,
+          puedeConfigurarPrecio: false,
+          puedeBloquearDias: true,
+          puedeVerReportesPdf: reportesPdf,
+          onSeleccionar: (_) {},
+        ).single.items.map((item) => item.label).toList();
+
+    expect(etiquetas(reportesPdf: true).last, 'Reportes PDF');
+    expect(etiquetas(reportesPdf: false), isNot(contains('Reportes PDF')));
+  });
 }

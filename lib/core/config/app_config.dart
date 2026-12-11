@@ -216,6 +216,15 @@ class AppConfig {
   static String historialPaqueteriaRecuperarPath(String tipo, String clave) =>
       '$historialPaqueteriaPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/recuperar';
 
+  static const String historialQuinchoPath =
+      '/api/admin/reservas/historial-pdf';
+  static const String historialQuinchoVistaPreviaPath =
+      '$historialQuinchoPath/vista-previa';
+  static String historialQuinchoDescargarPath(String tipo, String clave) =>
+      '$historialQuinchoPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/descargar';
+  static String historialQuinchoRecuperarPath(String tipo, String clave) =>
+      '$historialQuinchoPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/recuperar';
+
   static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
   static const String cambioUnidadOcupantesPath =
       '$cambioUnidadBasePath/ocupantes';

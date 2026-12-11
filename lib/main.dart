@@ -129,6 +129,13 @@ import 'features/paqueteria/domain/usecases/listar_unidades_usecase.dart';
 import 'features/paqueteria/domain/usecases/marcar_paquete_retirado_usecase.dart';
 import 'features/paqueteria/domain/usecases/registrar_paquete_usecase.dart';
 import 'features/paqueteria/presentation/bloc/historial_paqueteria_bloc.dart';
+import 'features/reservas/data/datasources/historial_quincho_remote_data_source.dart';
+import 'features/reservas/data/repositories/historial_quincho_repository_impl.dart';
+import 'features/reservas/domain/usecases/descargar_historial_quincho_usecase.dart';
+import 'features/reservas/domain/usecases/listar_historial_quincho_usecase.dart';
+import 'features/reservas/domain/usecases/recuperar_historial_quincho_usecase.dart';
+import 'features/reservas/domain/usecases/vista_previa_historial_quincho_usecase.dart';
+import 'features/reservas/presentation/bloc/historial_quincho_bloc.dart';
 import 'features/paqueteria/presentation/bloc/paqueteria_bloc.dart';
 import 'features/solicitar_unidad/data/datasources/solicitar_unidad_remote_data_source.dart';
 import 'features/solicitar_unidad/data/repositories/solicitar_unidad_repository_impl.dart';
@@ -281,6 +288,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final AsistenteBloc _asistenteBloc;
   late final PaqueteriaBloc _paqueteriaBloc;
   late final HistorialPaqueteriaBloc _historialPaqueteriaBloc;
+  late final HistorialQuinchoBloc _historialQuinchoBloc;
   late final SolicitudesResidenteBloc _solicitudesResidenteBloc;
   late final MiSolicitudResidenteBloc _miSolicitudResidenteBloc;
   late final ServiciosBloc _serviciosBloc;
@@ -498,6 +506,17 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       marcarRetiradoUseCase: MarcarPaqueteRetiradoUseCase(paqueteriaRepository),
       actualizarUseCase: ActualizarPaqueteUseCase(paqueteriaRepository),
       listarUnidadesUseCase: ListarUnidadesUseCase(paqueteriaRepository),
+    );
+    final historialQuinchoRepository = HistorialQuinchoRepositoryImpl(
+      HistorialQuinchoRemoteDataSource(apiClient),
+    );
+    _historialQuinchoBloc = HistorialQuinchoBloc(
+      listar: ListarHistorialQuinchoUseCase(historialQuinchoRepository),
+      recuperar: RecuperarHistorialQuinchoUseCase(historialQuinchoRepository),
+      descargar: DescargarHistorialQuinchoUseCase(historialQuinchoRepository),
+      vistaPrevia: VistaPreviaHistorialQuinchoUseCase(
+        historialQuinchoRepository,
+      ),
     );
     final historialPaqueteriaRepository = HistorialPaqueteriaRepositoryImpl(
       HistorialPaqueteriaRemoteDataSource(apiClient),
@@ -755,6 +774,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       if (state is AuthSuccess || state is AuthUnauthenticated) {
         _paqueteriaBloc.add(const PaqueteriaLimpiada());
         _historialPaqueteriaBloc.add(const HistorialPaqueteriaLimpiado());
+        _historialQuinchoBloc.add(const HistorialQuinchoLimpiado());
       }
       if (state is AuthUnauthenticated ||
           (state is AuthSuccess && state.usuario.rol == Rol.superadmin)) {
@@ -830,6 +850,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _asistenteBloc.close();
     _paqueteriaBloc.close();
     _historialPaqueteriaBloc.close();
+    _historialQuinchoBloc.close();
     _solicitudesResidenteBloc.close();
     _funcionesDashboardBloc.close();
     _metricasDashboardBloc.close();
@@ -873,6 +894,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _asistenteBloc),
         BlocProvider.value(value: _paqueteriaBloc),
         BlocProvider.value(value: _historialPaqueteriaBloc),
+        BlocProvider.value(value: _historialQuinchoBloc),
         BlocProvider.value(value: _solicitudesResidenteBloc),
         BlocProvider.value(value: _miSolicitudResidenteBloc),
         BlocProvider.value(value: _solicitarUnidadBloc),

@@ -33,6 +33,7 @@ import '../widgets/precio_referencia_dialog.dart';
 import '../widgets/rechazar_reserva_dialog.dart';
 import '../widgets/reserva_card.dart';
 import '../widgets/reserva_crear_dialog.dart';
+import '../widgets/historial_quincho_view.dart';
 import '../widgets/reserva_detalle_dialog.dart';
 import '../widgets/reservas_secciones_sidebar.dart';
 
@@ -51,6 +52,7 @@ class _ReservasScreenState extends State<ReservasScreen>
   bool _puedeSolicitar = false;
   bool _puedeConfigurarPrecio = false;
   bool _puedeBloquearDias = false;
+  bool _puedeVerReportesPdf = false;
   bool _capacidadesListas = false;
   String _firmaCapacidades = '';
   SeccionInstalacionesExtra _seccionGestion = SeccionInstalacionesExtra.solicitudes;
@@ -99,7 +101,9 @@ class _ReservasScreenState extends State<ReservasScreen>
     final solicitar = _resolverPuedeSolicitar(state);
     final configurarPrecio = _resolverPuedeConfigurarPrecio(state);
     final bloquearDias = _resolverPuedeBloquearDias(state);
-    final firma = '$gestor|$solicitar|$configurarPrecio|$bloquearDias';
+    final reportesPdf = _resolverPuedeVerReportesPdf(state);
+    final firma =
+        '$gestor|$solicitar|$configurarPrecio|$bloquearDias|$reportesPdf';
 
     if (_capacidadesListas && firma == _firmaCapacidades) return;
 
@@ -108,6 +112,7 @@ class _ReservasScreenState extends State<ReservasScreen>
       _puedeSolicitar = solicitar;
       _puedeConfigurarPrecio = configurarPrecio;
       _puedeBloquearDias = bloquearDias;
+      _puedeVerReportesPdf = reportesPdf;
       _capacidadesListas = true;
       _firmaCapacidades = firma;
     });
@@ -150,6 +155,20 @@ class _ReservasScreenState extends State<ReservasScreen>
     }
 
     return state.funciones.any((funcion) => funcion.puede('bloquear_dias'));
+  }
+
+  bool _resolverPuedeVerReportesPdf(FuncionesDashboardState state) {
+    if (state.status == FuncionesDashboardStatus.error) {
+      final rol = _rol();
+      return rol == Rol.administrador ||
+          rol == Rol.conserje ||
+          rol == Rol.superadmin;
+    }
+
+    return state.funciones.any(
+      (funcion) =>
+          funcion.ruta == AppRoutes.reservas && funcion.puede('historial'),
+    );
   }
 
   bool _resolverPuedeSolicitar(FuncionesDashboardState state) {
@@ -382,6 +401,7 @@ class _ReservasScreenState extends State<ReservasScreen>
       puedeGestionar: _esGestor,
       puedeConfigurarPrecio: _puedeConfigurarPrecio,
       puedeBloquearDias: _puedeBloquearDias,
+      puedeVerReportesPdf: _puedeVerReportesPdf,
       onSeleccionar: (seccion) => _abrirSeccion(
         context,
         context.read<ReservasBloc>().state,
@@ -520,6 +540,9 @@ class _ReservasScreenState extends State<ReservasScreen>
         }
         if (_seccionGestion == SeccionInstalacionesExtra.historialBloqueos) {
           return _vistaHistorialBloqueos(context, state);
+        }
+        if (_seccionGestion == SeccionInstalacionesExtra.reportesPdf) {
+          return const HistorialQuinchoView();
         }
         return _vistaGestion(context, state);
     }

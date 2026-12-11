@@ -8,7 +8,8 @@ enum SeccionInstalacionesExtra {
   historial('Historial', Icons.history_rounded),
   precios('Precios', Icons.price_change_outlined),
   bloqueos('Bloqueos', Icons.event_busy_outlined),
-  historialBloqueos('Historial de bloqueos', Icons.fact_check_outlined);
+  historialBloqueos('Historial de bloqueos', Icons.fact_check_outlined),
+  reportesPdf('Reportes PDF', Icons.picture_as_pdf_outlined);
 
   const SeccionInstalacionesExtra(this.titulo, this.icono);
 
@@ -21,6 +22,7 @@ List<AppNavSection> construirSeccionesInstalacionesExtra({
   required bool puedeGestionar,
   required bool puedeConfigurarPrecio,
   required bool puedeBloquearDias,
+  bool puedeVerReportesPdf = false,
   required ValueChanged<SeccionInstalacionesExtra> onSeleccionar,
 }) {
   if (!puedeGestionar) return const [];
@@ -38,6 +40,8 @@ List<AppNavSection> construirSeccionesInstalacionesExtra({
         onSeleccionar,
       ),
     ],
+    if (puedeVerReportesPdf)
+      _item(SeccionInstalacionesExtra.reportesPdf, activa, onSeleccionar),
   ];
 
   return [
