@@ -7,7 +7,7 @@ import '../../domain/usecases/listar_historial_usecase.dart';
 import '../../domain/usecases/listar_pendientes_usecase.dart';
 import '../../domain/usecases/rechazar_solicitud_usecase.dart';
 
-enum VistaSolicitudes { pendientes, historial }
+enum VistaSolicitudes { pendientes, historial, reportesPdf }
 
 enum SolicitudesResidenteStatus { inicial, cargando, cargado, guardando, error }
 

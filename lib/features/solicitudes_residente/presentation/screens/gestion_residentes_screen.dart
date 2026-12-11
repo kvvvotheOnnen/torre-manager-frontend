@@ -23,7 +23,9 @@ import '../../../dashboard/presentation/widgets/navegacion_por_rol.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/solicitud_residente.dart';
+import '../bloc/historial_pdf_solicitudes_bloc.dart';
 import '../bloc/solicitudes_residente_bloc.dart';
+import '../widgets/historial_pdf_solicitudes_view.dart';
 import '../utils/solicitud_busqueda.dart';
 
 class GestionResidentesScreen extends StatefulWidget {
@@ -162,6 +164,12 @@ class _GestionResidentesScreenState extends State<GestionResidentesScreen> {
             selected: state.vista == VistaSolicitudes.historial,
             onTap: () => _cambiarVista(VistaSolicitudes.historial),
           ),
+          AppNavItem(
+            label: 'Reportes PDF',
+            icon: Icons.picture_as_pdf_outlined,
+            selected: state.vista == VistaSolicitudes.reportesPdf,
+            onTap: () => _cambiarVista(VistaSolicitudes.reportesPdf),
+          ),
         ],
       ),
     ];
@@ -185,6 +193,29 @@ class _Contenido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (state.vista == VistaSolicitudes.reportesPdf) {
+      return AppContent(
+        child: RefreshIndicator(
+          onRefresh: () async => context
+              .read<HistorialPdfSolicitudesBloc>()
+              .add(const HistorialSolicitado()),
+          child: const AppScrollView(
+            physics: AlwaysScrollableScrollPhysics(),
+            children: [
+              SectionHeader(
+                title: 'Reportes PDF',
+                subtitle:
+                    'Cada noche se guarda el PDF de las solicitudes del día '
+                    'anterior, y el día 1 el del mes anterior completo.',
+              ),
+              SizedBox(height: AppSpacing.lg),
+              HistorialPdfSolicitudesView(),
+            ],
+          ),
+        ),
+      );
+    }
+
     final p = context.palette;
     final esPendientes = state.vista == VistaSolicitudes.pendientes;
     final todas = esPendientes ? state.pendientes : state.historial;
