@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/utils/formato_moneda.dart';
 import '../../../../core/widgets/charts/donut_chart.dart';
 import '../../../../core/widgets/charts/horizontal_bar_chart.dart';
 import '../../../../core/widgets/glass_card.dart';
@@ -84,6 +85,72 @@ class MetricasUnidadesCard extends StatelessWidget {
                       etiqueta: 'Sin residentes',
                       valor: metricas.sinResidentes.toDouble(),
                       color: p.danger,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lo recaudado por pagos de reservas de instalaciones extra en el mes en
+/// curso. Se muestra aparte del gasto común para no alterar su balance.
+class MetricasRecaudacionReservasCard extends StatelessWidget {
+  const MetricasRecaudacionReservasCard({super.key, required this.metricas});
+
+  final MetricasRecaudacionReservasDashboard metricas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+    final pagos = metricas.pagos;
+
+    return GlassCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            title: 'Instalaciones extra',
+            subtitle: 'Recaudado en ${metricas.periodoNombre}',
+            trailing: IconButton(
+              tooltip: 'Ver reservas',
+              onPressed: () => context.push(AppRoutes.reservas),
+              icon: const Icon(Icons.event_available_outlined, size: 20),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: p.success.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                ),
+                child: Icon(Icons.payments_outlined, color: p.success),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      formatearPrecio(metricas.montoRecaudado),
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      pagos == 1 ? '1 pago aprobado' : '$pagos pagos aprobados',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.inkMuted,
+                      ),
                     ),
                   ],
                 ),

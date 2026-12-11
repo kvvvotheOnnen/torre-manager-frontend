@@ -107,6 +107,24 @@ class MetricasControlAccesoDashboard extends Equatable {
   List<Object?> get props => [visitasEsperadasHoy, accesosAbiertos];
 }
 
+/// Recaudación de instalaciones extra (pagos de reservas) del mes en curso.
+class MetricasRecaudacionReservasDashboard extends Equatable {
+  const MetricasRecaudacionReservasDashboard({
+    required this.periodo,
+    required this.periodoNombre,
+    required this.montoRecaudado,
+    required this.pagos,
+  });
+
+  final String periodo;
+  final String periodoNombre;
+  final int montoRecaudado;
+  final int pagos;
+
+  @override
+  List<Object?> get props => [periodo, periodoNombre, montoRecaudado, pagos];
+}
+
 class MetricasOperativasDashboard extends Equatable {
   const MetricasOperativasDashboard({
     this.gastosComunes,
@@ -118,6 +136,7 @@ class MetricasOperativasDashboard extends Equatable {
     this.publicacionesDisponibles,
     this.solicitudesResidentesPendientes,
     this.controlAcceso,
+    this.recaudacionReservas,
   });
 
   final MetricasGastosComunesDashboard? gastosComunes;
@@ -129,6 +148,7 @@ class MetricasOperativasDashboard extends Equatable {
   final int? publicacionesDisponibles;
   final int? solicitudesResidentesPendientes;
   final MetricasControlAccesoDashboard? controlAcceso;
+  final MetricasRecaudacionReservasDashboard? recaudacionReservas;
 
   bool get tieneDatos =>
       gastosComunes != null ||
@@ -139,7 +159,8 @@ class MetricasOperativasDashboard extends Equatable {
       publicacionesPendientes != null ||
       publicacionesDisponibles != null ||
       solicitudesResidentesPendientes != null ||
-      controlAcceso != null;
+      controlAcceso != null ||
+      recaudacionReservas != null;
 
   @override
   List<Object?> get props => [
@@ -152,5 +173,6 @@ class MetricasOperativasDashboard extends Equatable {
     publicacionesDisponibles,
     solicitudesResidentesPendientes,
     controlAcceso,
+    recaudacionReservas,
   ];
 }

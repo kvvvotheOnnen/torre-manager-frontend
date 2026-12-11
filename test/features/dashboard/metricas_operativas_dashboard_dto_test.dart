@@ -36,6 +36,12 @@ void main() {
       'publicaciones_disponibles': 7,
       'solicitudes_residentes_pendientes': 8,
       'control_acceso': {'visitas_esperadas_hoy': 9, 'accesos_abiertos': 10},
+      'recaudacion_reservas': {
+        'periodo': '2026-12',
+        'periodo_nombre': 'Diciembre 2026',
+        'monto_recaudado': 30000,
+        'pagos': 1,
+      },
     });
 
     final metricas = dto.toEntity();
@@ -53,6 +59,10 @@ void main() {
     expect(metricas.solicitudesResidentesPendientes, 8);
     expect(metricas.controlAcceso?.visitasEsperadasHoy, 9);
     expect(metricas.controlAcceso?.accesosAbiertos, 10);
+    expect(metricas.recaudacionReservas?.periodo, '2026-12');
+    expect(metricas.recaudacionReservas?.periodoNombre, 'Diciembre 2026');
+    expect(metricas.recaudacionReservas?.montoRecaudado, 30000);
+    expect(metricas.recaudacionReservas?.pagos, 1);
     expect(metricas.tieneDatos, isTrue);
   });
 
@@ -71,6 +81,21 @@ void main() {
     expect(metricas.gastosComunes, isNull);
     expect(metricas.votaciones, isNull);
     expect(metricas.unidades, isNull);
+    expect(metricas.recaudacionReservas, isNull);
     expect(metricas.tieneDatos, isFalse);
+  });
+
+  test('solo la recaudación de instalaciones cuenta como datos', () {
+    final metricas = MetricasOperativasDashboardDto.fromJson({
+      'recaudacion_reservas': {
+        'periodo': '2026-12',
+        'periodo_nombre': 'Diciembre 2026',
+        'monto_recaudado': '0',
+        'pagos': 0,
+      },
+    }).toEntity();
+
+    expect(metricas.recaudacionReservas?.montoRecaudado, 0);
+    expect(metricas.tieneDatos, isTrue);
   });
 }

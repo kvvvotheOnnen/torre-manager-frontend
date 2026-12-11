@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
+import 'package:torre_manager_frontend/core/utils/formato_moneda.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/core/tenant/proyecto_activo_store.dart';
 import 'package:torre_manager_frontend/core/widgets/charts/donut_chart.dart';
@@ -169,6 +170,12 @@ class _FakeMetricasDashboardRepository implements MetricasDashboardRepository {
         paquetesPendientes: 4,
         publicacionesPendientes: 2,
         solicitudesResidentesPendientes: 5,
+        recaudacionReservas: MetricasRecaudacionReservasDashboard(
+          periodo: '2026-12',
+          periodoNombre: 'Diciembre 2026',
+          montoRecaudado: 30000,
+          pagos: 1,
+        ),
       ),
     );
   }
@@ -360,6 +367,10 @@ void main() {
     expect(find.text('Paquetes sin retirar'), findsOneWidget);
     expect(find.text('Marketplace por aprobar'), findsOneWidget);
     expect(find.text('Solicitudes de residentes'), findsOneWidget);
+    expect(find.text('Instalaciones extra'), findsWidgets);
+    expect(find.text('Recaudado en Diciembre 2026'), findsOneWidget);
+    expect(find.text(formatearPrecio(30000)), findsOneWidget);
+    expect(find.text('1 pago aprobado'), findsOneWidget);
     expect(find.byType(DonutChart), findsNWidgets(3));
     expect(find.byType(LineChart), findsOneWidget);
     expect(find.byType(HorizontalBarChart), findsOneWidget);

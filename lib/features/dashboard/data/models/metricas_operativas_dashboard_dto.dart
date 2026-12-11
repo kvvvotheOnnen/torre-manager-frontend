@@ -183,6 +183,40 @@ class MetricasControlAccesoDashboardDto {
   }
 }
 
+class MetricasRecaudacionReservasDashboardDto {
+  const MetricasRecaudacionReservasDashboardDto({
+    required this.periodo,
+    required this.periodoNombre,
+    required this.montoRecaudado,
+    required this.pagos,
+  });
+
+  factory MetricasRecaudacionReservasDashboardDto.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return MetricasRecaudacionReservasDashboardDto(
+      periodo: _stringOrNull(json['periodo']) ?? '',
+      periodoNombre: _stringOrNull(json['periodo_nombre']) ?? '',
+      montoRecaudado: _int(json['monto_recaudado']),
+      pagos: _int(json['pagos']),
+    );
+  }
+
+  final String periodo;
+  final String periodoNombre;
+  final int montoRecaudado;
+  final int pagos;
+
+  MetricasRecaudacionReservasDashboard toEntity() {
+    return MetricasRecaudacionReservasDashboard(
+      periodo: periodo,
+      periodoNombre: periodoNombre,
+      montoRecaudado: montoRecaudado,
+      pagos: pagos,
+    );
+  }
+}
+
 class MetricasOperativasDashboardDto {
   const MetricasOperativasDashboardDto({
     this.gastosComunes,
@@ -194,6 +228,7 @@ class MetricasOperativasDashboardDto {
     this.publicacionesDisponibles,
     this.solicitudesResidentesPendientes,
     this.controlAcceso,
+    this.recaudacionReservas,
   });
 
   factory MetricasOperativasDashboardDto.fromJson(Map<String, dynamic> json) {
@@ -221,6 +256,10 @@ class MetricasOperativasDashboardDto {
         json['control_acceso'],
         MetricasControlAccesoDashboardDto.fromJson,
       ),
+      recaudacionReservas: _mapOrNull(
+        json['recaudacion_reservas'],
+        MetricasRecaudacionReservasDashboardDto.fromJson,
+      ),
     );
   }
 
@@ -233,6 +272,7 @@ class MetricasOperativasDashboardDto {
   final int? publicacionesDisponibles;
   final int? solicitudesResidentesPendientes;
   final MetricasControlAccesoDashboardDto? controlAcceso;
+  final MetricasRecaudacionReservasDashboardDto? recaudacionReservas;
 
   MetricasOperativasDashboard toEntity() {
     return MetricasOperativasDashboard(
@@ -245,6 +285,7 @@ class MetricasOperativasDashboardDto {
       publicacionesDisponibles: publicacionesDisponibles,
       solicitudesResidentesPendientes: solicitudesResidentesPendientes,
       controlAcceso: controlAcceso?.toEntity(),
+      recaudacionReservas: recaudacionReservas?.toEntity(),
     );
   }
 }

@@ -128,6 +128,15 @@ class _LayoutApilado extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
+        if (metricas.recaudacionReservas != null) ...[
+          SizedBox(
+            height: 190,
+            child: MetricasRecaudacionReservasCard(
+              metricas: metricas.recaudacionReservas!,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (_tienePendientes(metricas)) ...[
           SizedBox(
             height: 360,
@@ -181,11 +190,31 @@ class _LayoutBento extends StatelessWidget {
           )
         else if (laterales.isNotEmpty)
           _ColumnaLateral(tarjetas: laterales),
-        if (_tienePendientes(metricas)) ...[
+        if (_tienePendientes(metricas) ||
+            metricas.recaudacionReservas != null) ...[
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             height: 250,
-            child: MetricasPendientesCard(metricas: metricas),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_tienePendientes(metricas))
+                  Expanded(
+                    flex: 3,
+                    child: MetricasPendientesCard(metricas: metricas),
+                  ),
+                if (_tienePendientes(metricas) &&
+                    metricas.recaudacionReservas != null)
+                  const SizedBox(width: AppSpacing.md),
+                if (metricas.recaudacionReservas != null)
+                  Expanded(
+                    flex: 2,
+                    child: MetricasRecaudacionReservasCard(
+                      metricas: metricas.recaudacionReservas!,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ],
