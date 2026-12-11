@@ -23,12 +23,14 @@ import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/reporte_diario.dart';
 import '../bloc/reportes_diarios_bloc.dart';
+import '../widgets/historial_gasto_comun_unidad_view.dart';
 import '../widgets/pagos_gasto_comun_reporte_view.dart';
 
 /// Subcategorías del módulo Reportes, en el panel lateral.
 enum _SeccionReportes {
   diario('Reporte diario', Icons.description_outlined),
-  pagosGastoComun('Pagos de gastos comunes', Icons.payments_outlined);
+  pagosGastoComun('Pagos de gastos comunes', Icons.payments_outlined),
+  historialUnidad('Historial por unidad', Icons.history_rounded);
 
   const _SeccionReportes(this.titulo, this.icono);
 
@@ -156,6 +158,26 @@ class _ReportesDiariosScreenState extends State<ReportesDiariosScreen> {
               }
             },
             builder: (context, state) {
+              if (_seccion == _SeccionReportes.historialUnidad) {
+                return AppContent(
+                  child: AppScrollView(
+                    children: [
+                      SectionHeader(
+                        title: _seccion.titulo,
+                        subtitle: 'Historial de gasto común de una unidad, hasta 3 años',
+                        trailing: StatusPill(
+                          label: 'VISTA PREVIA',
+                          color: context.palette.accent,
+                          compact: true,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const HistorialGastoComunUnidadView(),
+                    ],
+                  ),
+                );
+              }
+
               if (_seccion == _SeccionReportes.pagosGastoComun) {
                 return AppContent(
                   child: AppScrollView(

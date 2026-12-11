@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 import '../entities/reporte_diario.dart';
 import '../entities/reporte_pagos_guardado.dart';
+import '../entities/unidad_reporte.dart';
 
 abstract interface class ReportesRepository {
   Future<Either<Failure, List<ReporteDiario>>> listar({String? fecha});
@@ -26,4 +27,15 @@ abstract interface class ReportesRepository {
     String tipo,
     String clave,
   );
+
+  /// Unidades del proyecto activo para los reportes por unidad.
+  Future<Either<Failure, List<UnidadReporte>>> listarUnidadesGastoComun();
+
+  /// PDF (vista previa, no se guarda) del historial de gasto común de una
+  /// unidad entre dos meses `AAAA-MM`.
+  Future<Either<Failure, List<int>>> historialGastoComunUnidad(
+    String unidadId, {
+    required String desde,
+    required String hasta,
+  });
 }

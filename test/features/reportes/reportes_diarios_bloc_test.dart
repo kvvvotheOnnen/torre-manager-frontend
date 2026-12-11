@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/entities/unidad_reporte.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/entities/reporte_diario.dart';
 import 'package:torre_manager_frontend/features/reportes/domain/repositories/reportes_repository.dart';
@@ -77,6 +78,17 @@ class _FakeReportesRepository implements ReportesRepository {
     ultimaDescargaGuardada = '$tipo/$clave';
     return const Right([4, 4]);
   }
+
+  @override
+  Future<Either<Failure, List<UnidadReporte>>>
+  listarUnidadesGastoComun() async => const Right([]);
+
+  @override
+  Future<Either<Failure, List<int>>> historialGastoComunUnidad(
+    String unidadId, {
+    required String desde,
+    required String hasta,
+  }) async => const Right([1]);
 }
 
 void main() {

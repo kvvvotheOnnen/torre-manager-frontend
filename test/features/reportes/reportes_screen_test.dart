@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:go_router/go_router.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/generar_historial_gasto_comun_unidad_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/usecases/listar_unidades_reporte_usecase.dart';
+import 'package:torre_manager_frontend/features/reportes/presentation/bloc/historial_gasto_comun_unidad_bloc.dart';
+import 'package:torre_manager_frontend/features/reportes/domain/entities/unidad_reporte.dart';
 import 'package:torre_manager_frontend/core/errors/failures.dart';
 import 'package:torre_manager_frontend/features/auth/domain/entities/usuario.dart';
 import 'package:torre_manager_frontend/features/auth/domain/repositories/auth_repository.dart';
@@ -140,6 +144,17 @@ class _FakeReportesRepository implements ReportesRepository {
   ) async {
     return const Right([1]);
   }
+
+  @override
+  Future<Either<Failure, List<UnidadReporte>>>
+  listarUnidadesGastoComun() async => const Right([]);
+
+  @override
+  Future<Either<Failure, List<int>>> historialGastoComunUnidad(
+    String unidadId, {
+    required String desde,
+    required String hasta,
+  }) async => const Right([1]);
 }
 
 const _usuario = Usuario(
@@ -192,6 +207,11 @@ void main() {
     addTearDown(notificacionesBloc.close);
     addTearDown(configuracionBloc.close);
     addTearDown(reportesBloc.close);
+    final historialBloc = HistorialGastoComunUnidadBloc(
+      listarUnidades: ListarUnidadesReporteUseCase(reportes),
+      generar: GenerarHistorialGastoComunUnidadUseCase(reportes),
+    );
+    addTearDown(historialBloc.close);
 
     final router = GoRouter(
       initialLocation: '/admin/modulos/reportes',
@@ -217,6 +237,9 @@ void main() {
             value: configuracionBloc,
           ),
           BlocProvider<ReportesDiariosBloc>.value(value: reportesBloc),
+          BlocProvider<HistorialGastoComunUnidadBloc>.value(
+            value: historialBloc,
+          ),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -247,6 +270,13 @@ void main() {
 
     expect(find.text('Descargar reporte'), findsOneWidget);
     expect(find.text('Vista previa (parcial)'), findsNothing);
+
+    await tester.tap(find.text('Historial por unidad').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Historial de gasto común por unidad'), findsOneWidget);
+    expect(find.text('Generar vista previa'), findsOneWidget);
+    expect(find.text('Descargar reporte'), findsNothing);
   });
 }
 
