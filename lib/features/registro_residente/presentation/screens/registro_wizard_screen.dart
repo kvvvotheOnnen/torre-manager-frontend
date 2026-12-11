@@ -55,9 +55,11 @@ class _RegistroWizardScreenState extends State<RegistroWizardScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<RegistroResidenteBloc>().add(
-      const RegistroProyectosSolicitados(),
-    );
+    // El bloc es global: un envío exitoso previo dejaría el asistente en el
+    // paso final. Cada apertura parte desde un estado limpio.
+    context.read<RegistroResidenteBloc>()
+      ..add(const RegistroReiniciado())
+      ..add(const RegistroProyectosSolicitados());
   }
 
   @override
