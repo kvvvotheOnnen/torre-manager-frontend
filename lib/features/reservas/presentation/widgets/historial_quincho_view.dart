@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:printing/printing.dart';
 
+import '../../../../core/widgets/section_header.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -126,22 +127,16 @@ class _HistorialQuinchoViewState extends State<HistorialQuinchoView> {
         final bloc = context.read<HistorialQuinchoBloc>();
         final esDiario = state.tipo == TipoHistorialQuincho.diario;
 
-        return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+        // Va dentro del AppScrollView de ReservasScreen: una lista propia
+        // tendría altura sin límite y la sección no se dibujaría.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Historial del quincho',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Cada noche se guarda el PDF con los movimientos de reservas del '
-              'día anterior, y el día 1 el del mes anterior completo.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: context.palette.inkMuted,
-              ),
+            const SectionHeader(
+              title: 'Historial del quincho',
+              subtitle:
+                  'Cada noche se guarda el PDF con los movimientos de reservas '
+                  'del día anterior, y el día 1 el del mes anterior completo.',
             ),
             const SizedBox(height: AppSpacing.lg),
             Wrap(

@@ -184,10 +184,16 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
+            // Igual que en ReservasScreen: la sección vive dentro de una
+            // lista con scroll (AppScrollView).
             body: BlocProvider.value(
               value: bloc,
-              child: HistorialQuinchoView(
-                abrirPdf: (bytes, nombre) async => abiertos.add(nombre),
+              child: ListView(
+                children: [
+                  HistorialQuinchoView(
+                    abrirPdf: (bytes, nombre) async => abiertos.add(nombre),
+                  ),
+                ],
               ),
             ),
           ),
@@ -195,6 +201,8 @@ void main() {
       );
       await _asentar(tester);
 
+      expect(tester.takeException(), isNull);
+      expect(find.text('Vista previa de hoy'), findsOneWidget);
       expect(find.text('09/12/2026'), findsOneWidget);
       expect(find.text('Recuperar un día'), findsOneWidget);
 

@@ -41,3 +41,13 @@ Solo la ven el administrador y el conserje.
 - Prueba manual contra el backend de la rama homónima:
   - Entrar como admin y como conserje.
   - Confirmar que el residente no ve la sección.
+
+## Corrección: la sección se veía vacía
+
+- **Síntoma:** en la prueba manual, Reservas → Reportes PDF quedaba en blanco.
+- **Causa:** `HistorialQuinchoView` devolvía un `ListView`, copiado de paquetería. En `ReservasScreen` las secciones van dentro de un `AppScrollView`, que ya tiene scroll. Una lista dentro de otra recibe altura sin límite. Flutter lanza *Vertical viewport was given unbounded height* y no la dibuja.
+- **Arreglo:**
+  - La vista ahora devuelve un `Column`. El scroll y el padding los da la pantalla, como en las demás secciones.
+  - El título pasó a `SectionHeader`.
+  - La vista de paquetería no cambia: allí la altura está acotada.
+- **Test de regresión:** el widget test monta la vista dentro de un `ListView` y exige que no haya excepciones. Falla con el código anterior y pasa con el arreglo.
