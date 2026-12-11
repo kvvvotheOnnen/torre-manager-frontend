@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/api_exception.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/reporte_diario.dart';
 import '../../domain/entities/reporte_pagos_guardado.dart';
+import '../../domain/entities/unidad_reporte.dart';
 import '../../domain/repositories/reportes_repository.dart';
 import '../datasources/reportes_remote_data_source.dart';
 
@@ -119,9 +122,46 @@ class ReportesRepositoryImpl implements ReportesRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, List<UnidadReporte>>>
+  listarUnidadesGastoComun() async {
+    try {
+      final dtos = await _remoteDataSource.listarUnidadesGastoComun();
+      return Right(dtos.map((dto) => dto.toEntity()).toList());
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('Respuesta inesperada del servidor.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<Either<Failure, List<int>>> historialGastoComunUnidad(
+    String unidadId, {
+    required String desde,
+    required String hasta,
+  }) async {
+    try {
+      final bytes = await _remoteDataSource.historialGastoComunUnidad(
+        unidadId,
+        desde: desde,
+        hasta: hasta,
+      );
+      return Right(bytes);
+    } on ApiException catch (error) {
+      return Left(_failureDesde(error));
+    } on FormatException {
+      return const Left(ServerFailure('El historial no está disponible.'));
+    } catch (_) {
+      return const Left(UnexpectedFailure());
+    }
+  }
+
   Failure _failureDesde(ApiException error) {
     final statusCode = error.statusCode;
-    final data = error.data;
+    final data = _cuerpo(error.data);
 
     if (statusCode == 401) {
       return const AuthenticationFailure();
@@ -141,5 +181,15 @@ class ReportesRepositoryImpl implements ReportesRepository {
     }
 
     return const ServerFailure();
+  }
+
+  /// Las descargas piden bytes, así que el JSON de error llega sin decodificar.
+  static Object? _cuerpo(Object? data) {
+    if (data is! List<int>) return data;
+    try {
+      return jsonDecode(utf8.decode(data));
+    } catch (_) {
+      return null;
+    }
   }
 }

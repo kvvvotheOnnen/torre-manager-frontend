@@ -82,10 +82,13 @@ import 'features/reportes/data/repositories/reportes_repository_impl.dart';
 import 'features/reportes/domain/usecases/descargar_reporte_diario_usecase.dart';
 import 'features/reportes/domain/usecases/descargar_reporte_pagos_guardado_usecase.dart';
 import 'features/reportes/domain/usecases/exportar_pagos_gasto_comun_usecase.dart';
+import 'features/reportes/domain/usecases/generar_historial_gasto_comun_unidad_usecase.dart';
+import 'features/reportes/domain/usecases/listar_unidades_reporte_usecase.dart';
 import 'features/reportes/domain/usecases/listar_reportes_pagos_guardados_usecase.dart';
 import 'features/reportes/domain/usecases/generar_reporte_diario_usecase.dart';
 import 'features/reportes/domain/usecases/listar_reportes_diarios_usecase.dart';
 import 'features/reportes/domain/usecases/previsualizar_reporte_diario_usecase.dart';
+import 'features/reportes/presentation/bloc/historial_gasto_comun_unidad_bloc.dart';
 import 'features/reportes/presentation/bloc/reportes_diarios_bloc.dart';
 import 'features/infraestructura/data/datasources/infraestructura_remote_data_source.dart';
 import 'features/infraestructura/data/repositories/infraestructura_repository_impl.dart';
@@ -294,6 +297,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final PagosGastoComunAdminBloc _pagosGastoComunAdminBloc;
   late final MultasGastoComunBloc _multasGastoComunBloc;
   late final ReportesDiariosBloc _reportesDiariosBloc;
+  late final HistorialGastoComunUnidadBloc _historialGastoComunUnidadBloc;
   late final FuncionesDashboardBloc _funcionesDashboardBloc;
   late final MetricasDashboardBloc _metricasDashboardBloc;
   late final ResumenResidenteBloc _resumenResidenteBloc;
@@ -484,6 +488,10 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       descargarGuardado: DescargarReportePagosGuardadoUseCase(
         reportesRepository,
       ),
+    );
+    _historialGastoComunUnidadBloc = HistorialGastoComunUnidadBloc(
+      listarUnidades: ListarUnidadesReporteUseCase(reportesRepository),
+      generar: GenerarHistorialGastoComunUnidadUseCase(reportesRepository),
     );
 
     final residenteDataSource = ResidenteRemoteDataSource(apiClient);
@@ -900,6 +908,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _pagosGastoComunAdminBloc.close();
     _multasGastoComunBloc.close();
     _reportesDiariosBloc.close();
+    _historialGastoComunUnidadBloc.close();
     _residenteMiInformacionBloc.close();
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
@@ -946,6 +955,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _pagosGastoComunAdminBloc),
         BlocProvider.value(value: _multasGastoComunBloc),
         BlocProvider.value(value: _reportesDiariosBloc),
+        BlocProvider.value(value: _historialGastoComunUnidadBloc),
         BlocProvider.value(value: _residenteMiInformacionBloc),
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),

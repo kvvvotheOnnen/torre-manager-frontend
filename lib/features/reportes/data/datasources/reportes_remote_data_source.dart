@@ -4,6 +4,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/reporte_diario_dto.dart';
 import '../models/reporte_pagos_guardado_dto.dart';
+import '../models/unidad_reporte_dto.dart';
 
 class ReportesRemoteDataSource {
   const ReportesRemoteDataSource(this._client);
@@ -103,6 +104,40 @@ class ReportesRemoteDataSource {
     final bytes = response.data;
     if (bytes == null || bytes.isEmpty) {
       throw const FormatException('El reporte no contiene datos.');
+    }
+
+    return Uint8List.fromList(bytes);
+  }
+
+  /// Unidades del proyecto activo para elegir en los reportes por unidad.
+  Future<List<UnidadReporteDto>> listarUnidadesGastoComun() async {
+    final response = await _client.get<Map<String, dynamic>>(
+      AppConfig.reportesUnidadesGastoComunPath,
+    );
+
+    final items = response.data?['unidades'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => UnidadReporteDto.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  /// PDF del historial de gasto común de una unidad entre dos meses `AAAA-MM`.
+  Future<Uint8List> historialGastoComunUnidad(
+    String unidadId, {
+    required String desde,
+    required String hasta,
+  }) async {
+    final response = await _client.getBytes(
+      AppConfig.historialGastoComunUnidadPath(unidadId),
+      queryParameters: {'desde': desde, 'hasta': hasta},
+    );
+
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw const FormatException('El historial no contiene datos.');
     }
 
     return Uint8List.fromList(bytes);
