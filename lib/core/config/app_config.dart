@@ -192,8 +192,7 @@ class AppConfig {
   static String gastosComunesMultaPath(String multaId) =>
       '$gastosComunesMultasPath/${Uri.encodeComponent(multaId)}';
 
-  static const String reportesDiariosBasePath =
-      '/api/admin/reportes-diarios';
+  static const String reportesDiariosBasePath = '/api/admin/reportes-diarios';
   static String reporteDiarioGenerarPath(String fecha) =>
       '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/generar';
   static String reporteDiarioVistaPreviaPath(String fecha) =>
@@ -207,6 +206,15 @@ class AppConfig {
   static String reporteDiarioDescargarPath(String fecha) =>
       '$reportesDiariosBasePath/${Uri.encodeComponent(fecha)}/descargar';
   static const String reportesDiariosPath = reportesDiariosBasePath;
+
+  static const String historialPaqueteriaPath =
+      '/api/admin/paqueteria/historial';
+  static const String historialPaqueteriaVistaPreviaPath =
+      '$historialPaqueteriaPath/vista-previa';
+  static String historialPaqueteriaDescargarPath(String tipo, String clave) =>
+      '$historialPaqueteriaPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/descargar';
+  static String historialPaqueteriaRecuperarPath(String tipo, String clave) =>
+      '$historialPaqueteriaPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/recuperar';
 
   static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
   static const String cambioUnidadOcupantesPath =

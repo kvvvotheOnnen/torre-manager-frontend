@@ -115,13 +115,20 @@ import 'features/residente/data/datasources/residente_remote_data_source.dart';
 import 'features/residente/data/repositories/residente_repository_impl.dart';
 import 'features/residente/domain/usecases/obtener_mi_informacion_usecase.dart';
 import 'features/residente/presentation/bloc/residente_mi_informacion_bloc.dart';
+import 'features/paqueteria/data/datasources/historial_paqueteria_remote_data_source.dart';
 import 'features/paqueteria/data/datasources/paqueteria_remote_data_source.dart';
+import 'features/paqueteria/data/repositories/historial_paqueteria_repository_impl.dart';
 import 'features/paqueteria/data/repositories/paqueteria_repository_impl.dart';
 import 'features/paqueteria/domain/usecases/actualizar_paquete_usecase.dart';
+import 'features/paqueteria/domain/usecases/descargar_historial_paqueteria_usecase.dart';
+import 'features/paqueteria/domain/usecases/listar_historial_paqueteria_usecase.dart';
+import 'features/paqueteria/domain/usecases/recuperar_historial_paqueteria_usecase.dart';
+import 'features/paqueteria/domain/usecases/vista_previa_historial_paqueteria_usecase.dart';
 import 'features/paqueteria/domain/usecases/listar_paquetes_usecase.dart';
 import 'features/paqueteria/domain/usecases/listar_unidades_usecase.dart';
 import 'features/paqueteria/domain/usecases/marcar_paquete_retirado_usecase.dart';
 import 'features/paqueteria/domain/usecases/registrar_paquete_usecase.dart';
+import 'features/paqueteria/presentation/bloc/historial_paqueteria_bloc.dart';
 import 'features/paqueteria/presentation/bloc/paqueteria_bloc.dart';
 import 'features/solicitar_unidad/data/datasources/solicitar_unidad_remote_data_source.dart';
 import 'features/solicitar_unidad/data/repositories/solicitar_unidad_repository_impl.dart';
@@ -273,6 +280,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final AsistenteAdminBloc _asistenteAdminBloc;
   late final AsistenteBloc _asistenteBloc;
   late final PaqueteriaBloc _paqueteriaBloc;
+  late final HistorialPaqueteriaBloc _historialPaqueteriaBloc;
   late final SolicitudesResidenteBloc _solicitudesResidenteBloc;
   late final MiSolicitudResidenteBloc _miSolicitudResidenteBloc;
   late final ServiciosBloc _serviciosBloc;
@@ -490,6 +498,21 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       marcarRetiradoUseCase: MarcarPaqueteRetiradoUseCase(paqueteriaRepository),
       actualizarUseCase: ActualizarPaqueteUseCase(paqueteriaRepository),
       listarUnidadesUseCase: ListarUnidadesUseCase(paqueteriaRepository),
+    );
+    final historialPaqueteriaRepository = HistorialPaqueteriaRepositoryImpl(
+      HistorialPaqueteriaRemoteDataSource(apiClient),
+    );
+    _historialPaqueteriaBloc = HistorialPaqueteriaBloc(
+      listar: ListarHistorialPaqueteriaUseCase(historialPaqueteriaRepository),
+      recuperar: RecuperarHistorialPaqueteriaUseCase(
+        historialPaqueteriaRepository,
+      ),
+      descargar: DescargarHistorialPaqueteriaUseCase(
+        historialPaqueteriaRepository,
+      ),
+      vistaPrevia: VistaPreviaHistorialPaqueteriaUseCase(
+        historialPaqueteriaRepository,
+      ),
     );
 
     final solicitudesResidenteDataSource = SolicitudesResidenteRemoteDataSource(
@@ -731,6 +754,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _authBloc.stream.listen((state) {
       if (state is AuthSuccess || state is AuthUnauthenticated) {
         _paqueteriaBloc.add(const PaqueteriaLimpiada());
+        _historialPaqueteriaBloc.add(const HistorialPaqueteriaLimpiado());
       }
       if (state is AuthUnauthenticated ||
           (state is AuthSuccess && state.usuario.rol == Rol.superadmin)) {
@@ -805,6 +829,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _asistenteAdminBloc.close();
     _asistenteBloc.close();
     _paqueteriaBloc.close();
+    _historialPaqueteriaBloc.close();
     _solicitudesResidenteBloc.close();
     _funcionesDashboardBloc.close();
     _metricasDashboardBloc.close();
@@ -847,6 +872,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _asistenteAdminBloc),
         BlocProvider.value(value: _asistenteBloc),
         BlocProvider.value(value: _paqueteriaBloc),
+        BlocProvider.value(value: _historialPaqueteriaBloc),
         BlocProvider.value(value: _solicitudesResidenteBloc),
         BlocProvider.value(value: _miSolicitudResidenteBloc),
         BlocProvider.value(value: _solicitarUnidadBloc),

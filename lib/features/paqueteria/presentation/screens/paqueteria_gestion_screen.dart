@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/widgets/app_content.dart';
 import '../../../../core/widgets/app_scroll_view.dart';
+import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/buscador_unidad.dart';
 import '../../../../core/widgets/selector_foto.dart';
 import '../../../auth/domain/entities/usuario.dart';
@@ -15,9 +16,21 @@ import '../../domain/entities/paquete.dart';
 import '../../domain/entities/paquete_foto.dart';
 import '../../domain/entities/unidad_gestionable.dart';
 import '../widgets/aviso_carnet_retiro_dialog.dart';
+import '../widgets/historial_paqueteria_view.dart';
 import '../widgets/paquete_card_image.dart';
 import '../widgets/paquete_detalle_dialog.dart';
 import '../widgets/selector_estado_paquete.dart';
+
+/// Subcategorías de Paquetería en el panel lateral.
+enum _SeccionPaqueteria {
+  paquetes('Paquetes', Icons.inventory_2_outlined),
+  historial('Historial', Icons.history_rounded);
+
+  const _SeccionPaqueteria(this.titulo, this.icono);
+
+  final String titulo;
+  final IconData icono;
+}
 
 class PaqueteriaGestionScreen extends StatefulWidget {
   const PaqueteriaGestionScreen({super.key, required this.usuario});
@@ -38,6 +51,7 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
   String _busqueda = '';
   UnidadGestionable? _unidadSeleccionada;
   EstadoPaqueteVista _vista = EstadoPaqueteVista.pendientes;
+  _SeccionPaqueteria _seccion = _SeccionPaqueteria.paquetes;
 
   @override
   void initState() {
@@ -284,139 +298,172 @@ class _PaqueteriaGestionScreenState extends State<PaqueteriaGestionScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
+    final puedeVerHistorial = funciones.any(
+      (funcion) => funcion.id == 'paqueteria' && funcion.puede('historial'),
+    );
+    final seccion = puedeVerHistorial ? _seccion : _SeccionPaqueteria.paquetes;
 
     return ShellFunciones(
       usuario: widget.usuario,
       funciones: funciones,
       location: GoRouterState.of(context).matchedLocation,
-      titulo: 'Paquetería del recinto',
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'registrar-paquete',
-        onPressed: () {
-          context.read<PaqueteriaBloc>().add(
-            const PaqueteriaUnidadesSolicitadas(),
-          );
-          _abrirFormulario();
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Registrar paquete'),
-      ),
-      body: AppContent(
-        child: BlocConsumer<PaqueteriaBloc, PaqueteriaState>(
-          listener: (context, state) {
-            if (state.status == PaqueteriaStatus.error &&
-                state.mensaje != null) {
-              ScaffoldMessenger.of(context)
-                ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(content: Text(state.mensaje!)));
-            }
-          },
-          builder: (context, state) {
-            final pendientes = state.pendientes;
-            final retirados = state.retirados;
-            final paquetesVista = _vista == EstadoPaqueteVista.pendientes
-                ? pendientes
-                : retirados;
-            final paquetesFiltrados = _paquetesFiltrados(paquetesVista);
-            final nombreVista = _vista == EstadoPaqueteVista.pendientes
-                ? 'Pendientes'
-                : 'Retirados';
+      titulo: seccion == _SeccionPaqueteria.historial
+          ? 'Historial de paquetería'
+          : 'Paquetería del recinto',
+      extras: [
+        if (puedeVerHistorial)
+          AppNavSection(
+            title: 'Paquetería',
+            subtitle: 'Subcategorías',
+            items: _SeccionPaqueteria.values
+                .map(
+                  (opcion) => AppNavItem(
+                    label: opcion.titulo,
+                    icon: opcion.icono,
+                    selected: seccion == opcion,
+                    onTap: () => setState(() => _seccion = opcion),
+                  ),
+                )
+                .toList(),
+          ),
+      ],
+      floatingActionButton: seccion == _SeccionPaqueteria.historial
+          ? null
+          : FloatingActionButton.extended(
+              heroTag: 'registrar-paquete',
+              onPressed: () {
+                context.read<PaqueteriaBloc>().add(
+                  const PaqueteriaUnidadesSolicitadas(),
+                );
+                _abrirFormulario();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Registrar paquete'),
+            ),
+      body: seccion == _SeccionPaqueteria.historial
+          ? const AppContent(child: HistorialPaqueteriaView())
+          : AppContent(
+              child: BlocConsumer<PaqueteriaBloc, PaqueteriaState>(
+                listener: (context, state) {
+                  if (state.status == PaqueteriaStatus.error &&
+                      state.mensaje != null) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(state.mensaje!)));
+                  }
+                },
+                builder: (context, state) {
+                  final pendientes = state.pendientes;
+                  final retirados = state.retirados;
+                  final paquetesVista = _vista == EstadoPaqueteVista.pendientes
+                      ? pendientes
+                      : retirados;
+                  final paquetesFiltrados = _paquetesFiltrados(paquetesVista);
+                  final nombreVista = _vista == EstadoPaqueteVista.pendientes
+                      ? 'Pendientes'
+                      : 'Retirados';
 
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: AppFieldWidth(
-                    child: TextField(
-                      controller: _busquedaController,
-                      decoration: InputDecoration(
-                        hintText: 'Buscar por descripción, remitente o fecha',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _busqueda.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _busquedaController.clear();
-                                  setState(() => _busqueda = '');
-                                },
-                              )
-                            : null,
-                      ),
-                      onChanged: (v) => setState(() => _busqueda = v),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: SelectorEstadoPaquete(
-                    seleccionado: _vista,
-                    pendientes: pendientes.length,
-                    onSeleccionado: (vista) => setState(() => _vista = vista),
-                  ),
-                ),
-                Expanded(
-                  child:
-                      state.status == PaqueteriaStatus.cargando &&
-                          state.paquetes.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : paquetesFiltrados.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.inventory_2_outlined,
-                                size: 56,
-                                color: theme.colorScheme.outline,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                state.paquetes.isEmpty
-                                    ? 'No hay paquetes registrados.'
-                                    : _busqueda.trim().isNotEmpty
-                                    ? 'Sin resultados para "$_busqueda" en $nombreVista.'
-                                    : _vista == EstadoPaqueteVista.pendientes
-                                    ? 'No hay paquetes pendientes.'
-                                    : 'No hay paquetes retirados.',
-                              ),
-                            ],
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: AppFieldWidth(
+                          child: TextField(
+                            controller: _busquedaController,
+                            decoration: InputDecoration(
+                              hintText:
+                                  'Buscar por descripción, remitente o fecha',
+                              prefixIcon: const Icon(Icons.search),
+                              suffixIcon: _busqueda.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () {
+                                        _busquedaController.clear();
+                                        setState(() => _busqueda = '');
+                                      },
+                                    )
+                                  : null,
+                            ),
+                            onChanged: (v) => setState(() => _busqueda = v),
                           ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            return GridView.builder(
-                              padding: appScrollPadding(
-                                context,
-                                padding: const EdgeInsets.all(16),
-                              ),
-                              gridDelegate:
-                                  const SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: 330,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                    mainAxisExtent: 370,
-                                  ),
-                              itemCount: paquetesFiltrados.length,
-                              itemBuilder: (context, index) {
-                                final paquete = paquetesFiltrados[index];
-                                return _TarjetaPaqueteGestion(
-                                  paquete: paquete,
-                                  onEditar: () =>
-                                      _mostrarEdicion(context, paquete),
-                                  onRetirar: paquete.estaPendiente
-                                      ? () => _solicitarRetiro(context, paquete)
-                                      : null,
-                                );
-                              },
-                            );
-                          },
                         ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: SelectorEstadoPaquete(
+                          seleccionado: _vista,
+                          pendientes: pendientes.length,
+                          onSeleccionado: (vista) =>
+                              setState(() => _vista = vista),
+                        ),
+                      ),
+                      Expanded(
+                        child:
+                            state.status == PaqueteriaStatus.cargando &&
+                                state.paquetes.isEmpty
+                            ? const Center(child: CircularProgressIndicator())
+                            : paquetesFiltrados.isEmpty
+                            ? Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.inventory_2_outlined,
+                                      size: 56,
+                                      color: theme.colorScheme.outline,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      state.paquetes.isEmpty
+                                          ? 'No hay paquetes registrados.'
+                                          : _busqueda.trim().isNotEmpty
+                                          ? 'Sin resultados para "$_busqueda" en $nombreVista.'
+                                          : _vista ==
+                                                EstadoPaqueteVista.pendientes
+                                          ? 'No hay paquetes pendientes.'
+                                          : 'No hay paquetes retirados.',
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : LayoutBuilder(
+                                builder: (context, constraints) {
+                                  return GridView.builder(
+                                    padding: appScrollPadding(
+                                      context,
+                                      padding: const EdgeInsets.all(16),
+                                    ),
+                                    gridDelegate:
+                                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                                          maxCrossAxisExtent: 330,
+                                          crossAxisSpacing: 12,
+                                          mainAxisSpacing: 12,
+                                          mainAxisExtent: 370,
+                                        ),
+                                    itemCount: paquetesFiltrados.length,
+                                    itemBuilder: (context, index) {
+                                      final paquete = paquetesFiltrados[index];
+                                      return _TarjetaPaqueteGestion(
+                                        paquete: paquete,
+                                        onEditar: () =>
+                                            _mostrarEdicion(context, paquete),
+                                        onRetirar: paquete.estaPendiente
+                                            ? () => _solicitarRetiro(
+                                                context,
+                                                paquete,
+                                              )
+                                            : null,
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
     );
   }
 }
