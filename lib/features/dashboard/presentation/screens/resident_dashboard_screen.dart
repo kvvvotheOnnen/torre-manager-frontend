@@ -16,6 +16,7 @@ import '../bloc/funciones_dashboard_bloc.dart';
 import '../bloc/resumen_residente_bloc.dart';
 import '../widgets/icono_funcion.dart';
 import '../widgets/resumen_residente_dashboard_view.dart';
+import '../widgets/refrescar_al_volver_al_panel.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 
@@ -48,8 +49,21 @@ class _ResidentDashboardScreenState extends State<ResidentDashboardScreen> {
     NotificacionesDialog.mostrar(context);
   }
 
+  /// El panel queda montado bajo los módulos abiertos con `push`: al volver
+  /// se recargan los datos en segundo plano para reflejar lo que cambió.
+  void _alVolverAlPanel() {
+    context.read<ResumenResidenteBloc>().add(
+      const ResumenResidenteSolicitado(),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RefrescarAlVolverAlPanel(
+    onVolver: _alVolverAlPanel,
+    child: Builder(builder: _construir),
+  );
+
+  Widget _construir(BuildContext context) {
     final location = GoRouterState.of(context).matchedLocation;
     final funciones = context.watch<FuncionesDashboardBloc>().state.funciones;
     final tenant = context.watch<TenantBloc>().state;

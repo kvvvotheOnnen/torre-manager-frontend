@@ -75,9 +75,30 @@ class ResumenResidenteBloc
     ResumenResidenteSolicitado event,
     Emitter<ResumenResidenteState> emit,
   ) async {
-    if (state.status == ResumenResidenteStatus.cargado) return;
+    if (state.status == ResumenResidenteStatus.cargado) {
+      await _recargarEnSegundoPlano(emit);
+      return;
+    }
 
     await _cargar(emit);
+  }
+
+  /// Recarga sin mostrar el estado de carga: conserva el resumen visible y
+  /// solo lo reemplaza si la respuesta es exitosa.
+  Future<void> _recargarEnSegundoPlano(
+    Emitter<ResumenResidenteState> emit,
+  ) async {
+    final resultado = await _obtenerResumen();
+
+    resultado.fold(
+      (_) {},
+      (resumen) => emit(
+        state.copyWith(
+          status: ResumenResidenteStatus.cargado,
+          resumen: resumen,
+        ),
+      ),
+    );
   }
 
   Future<void> _onRefrescado(

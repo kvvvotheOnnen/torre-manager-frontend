@@ -120,9 +120,12 @@ class _FakeDashboardRepository implements DashboardRepository {
 }
 
 class _FakeMetricasDashboardRepository implements MetricasDashboardRepository {
+  static int llamadas = 0;
+
   @override
   Future<Either<Failure, MetricasOperativasDashboard>>
   obtenerOperativas() async {
+    llamadas++;
     return const Right(
       MetricasOperativasDashboard(
         gastosComunes: MetricasGastosComunesDashboard(
@@ -279,19 +282,25 @@ _crearBlocs() async {
   );
 }
 
+late GoRouter _router;
+
 Widget _app(
   TenantBloc tenantBloc,
   ModulosDashboardBloc modulosBloc,
   MetricasDashboardBloc metricasBloc,
   NotificacionesBloc notificacionesBloc,
 ) {
-  final router = GoRouter(
+  final router = _router = GoRouter(
     initialLocation: '/dashboard',
     routes: [
       GoRoute(
         path: '/dashboard',
         builder: (context, state) =>
             const AdminDashboardScreen(usuario: _usuario),
+      ),
+      GoRoute(
+        path: '/modulo',
+        builder: (context, state) => const Scaffold(body: Text('Modulo')),
       ),
     ],
   );
@@ -355,6 +364,45 @@ void main() {
     expect(find.byType(LineChart), findsOneWidget);
     expect(find.byType(HorizontalBarChart), findsOneWidget);
     expect(find.text('habilitados'), findsNothing);
+  });
+
+  testWidgets('al volver de un módulo recarga las métricas', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final blocs = await _crearBlocs();
+    addTearDown(blocs.tenantBloc.close);
+    addTearDown(blocs.modulosBloc.close);
+    addTearDown(blocs.metricasBloc.close);
+    addTearDown(blocs.notificacionesBloc.close);
+
+    await tester.pumpWidget(
+      _app(
+        blocs.tenantBloc,
+        blocs.modulosBloc,
+        blocs.metricasBloc,
+        blocs.notificacionesBloc,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final inicial = _FakeMetricasDashboardRepository.llamadas;
+    expect(blocs.metricasBloc.state.status, MetricasDashboardStatus.cargado);
+
+    _router.push('/modulo');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Modulo'), findsOneWidget);
+    expect(_FakeMetricasDashboardRepository.llamadas, inicial);
+
+    _router.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(_FakeMetricasDashboardRepository.llamadas, inicial + 1);
+    expect(find.text('Bienvenido, Admin Demo'), findsOneWidget);
   });
 
   testWidgets('móvil usa drawer para acceder a los módulos', (tester) async {

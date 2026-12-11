@@ -18,6 +18,7 @@ import '../bloc/metricas_dashboard_bloc.dart';
 import '../bloc/modulos_dashboard_bloc.dart';
 import '../widgets/admin_secciones.dart';
 import '../widgets/metricas_admin_dashboard_view.dart';
+import '../widgets/refrescar_al_volver_al_panel.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 
@@ -52,8 +53,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     NotificacionesDialog.mostrar(context);
   }
 
+  /// El panel queda montado bajo los módulos abiertos con `push`: al volver
+  /// se recargan los datos en segundo plano para reflejar lo que cambió.
+  void _alVolverAlPanel() {
+    context.read<MetricasDashboardBloc>().add(
+      const MetricasDashboardSolicitadas(),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RefrescarAlVolverAlPanel(
+    onVolver: _alVolverAlPanel,
+    child: Builder(builder: _construir),
+  );
+
+  Widget _construir(BuildContext context) {
     return BlocListener<TenantBloc, TenantState>(
       listenWhen: (previous, current) =>
           previous.proyectoActivoId != current.proyectoActivoId &&
