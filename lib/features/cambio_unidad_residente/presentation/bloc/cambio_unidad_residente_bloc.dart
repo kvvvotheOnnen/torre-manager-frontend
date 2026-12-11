@@ -18,7 +18,7 @@ import '../../domain/usecases/mover_residente_usecase.dart';
 
 enum CambioUnidadResidenteStatus { inicial, cargando, cargado, error }
 
-enum SeccionCambioUnidad { mover, liberar, anexar, historial }
+enum SeccionCambioUnidad { mover, liberar, anexar, historial, reportesPdf }
 
 sealed class CambioUnidadResidenteEvent {
   const CambioUnidadResidenteEvent();

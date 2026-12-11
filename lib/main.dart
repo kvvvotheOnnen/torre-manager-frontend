@@ -136,6 +136,13 @@ import 'features/reservas/domain/usecases/listar_historial_quincho_usecase.dart'
 import 'features/reservas/domain/usecases/recuperar_historial_quincho_usecase.dart';
 import 'features/reservas/domain/usecases/vista_previa_historial_quincho_usecase.dart';
 import 'features/reservas/presentation/bloc/historial_quincho_bloc.dart';
+import 'features/cambio_unidad_residente/data/datasources/historial_cambio_unidad_remote_data_source.dart';
+import 'features/cambio_unidad_residente/data/repositories/historial_cambio_unidad_repository_impl.dart';
+import 'features/cambio_unidad_residente/domain/usecases/descargar_historial_cambio_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/listar_historial_pdf_cambio_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/recuperar_historial_cambio_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/domain/usecases/vista_previa_historial_cambio_unidad_usecase.dart';
+import 'features/cambio_unidad_residente/presentation/bloc/historial_cambio_unidad_bloc.dart';
 import 'features/paqueteria/presentation/bloc/paqueteria_bloc.dart';
 import 'features/solicitar_unidad/data/datasources/solicitar_unidad_remote_data_source.dart';
 import 'features/solicitar_unidad/data/repositories/solicitar_unidad_repository_impl.dart';
@@ -289,6 +296,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
   late final PaqueteriaBloc _paqueteriaBloc;
   late final HistorialPaqueteriaBloc _historialPaqueteriaBloc;
   late final HistorialQuinchoBloc _historialQuinchoBloc;
+  late final HistorialCambioUnidadBloc _historialCambioUnidadBloc;
   late final SolicitudesResidenteBloc _solicitudesResidenteBloc;
   late final MiSolicitudResidenteBloc _miSolicitudResidenteBloc;
   late final ServiciosBloc _serviciosBloc;
@@ -506,6 +514,23 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
       marcarRetiradoUseCase: MarcarPaqueteRetiradoUseCase(paqueteriaRepository),
       actualizarUseCase: ActualizarPaqueteUseCase(paqueteriaRepository),
       listarUnidadesUseCase: ListarUnidadesUseCase(paqueteriaRepository),
+    );
+    final historialCambioUnidadRepository = HistorialCambioUnidadRepositoryImpl(
+      HistorialCambioUnidadRemoteDataSource(apiClient),
+    );
+    _historialCambioUnidadBloc = HistorialCambioUnidadBloc(
+      listar: ListarHistorialPdfCambioUnidadUseCase(
+        historialCambioUnidadRepository,
+      ),
+      recuperar: RecuperarHistorialCambioUnidadUseCase(
+        historialCambioUnidadRepository,
+      ),
+      descargar: DescargarHistorialCambioUnidadUseCase(
+        historialCambioUnidadRepository,
+      ),
+      vistaPrevia: VistaPreviaHistorialCambioUnidadUseCase(
+        historialCambioUnidadRepository,
+      ),
     );
     final historialQuinchoRepository = HistorialQuinchoRepositoryImpl(
       HistorialQuinchoRemoteDataSource(apiClient),
@@ -775,6 +800,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         _paqueteriaBloc.add(const PaqueteriaLimpiada());
         _historialPaqueteriaBloc.add(const HistorialPaqueteriaLimpiado());
         _historialQuinchoBloc.add(const HistorialQuinchoLimpiado());
+        _historialCambioUnidadBloc.add(const HistorialCambioUnidadLimpiado());
       }
       if (state is AuthUnauthenticated ||
           (state is AuthSuccess && state.usuario.rol == Rol.superadmin)) {
@@ -851,6 +877,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
     _paqueteriaBloc.close();
     _historialPaqueteriaBloc.close();
     _historialQuinchoBloc.close();
+    _historialCambioUnidadBloc.close();
     _solicitudesResidenteBloc.close();
     _funcionesDashboardBloc.close();
     _metricasDashboardBloc.close();
@@ -895,6 +922,7 @@ class _TorreManagerAppState extends State<TorreManagerApp> {
         BlocProvider.value(value: _paqueteriaBloc),
         BlocProvider.value(value: _historialPaqueteriaBloc),
         BlocProvider.value(value: _historialQuinchoBloc),
+        BlocProvider.value(value: _historialCambioUnidadBloc),
         BlocProvider.value(value: _solicitudesResidenteBloc),
         BlocProvider.value(value: _miSolicitudResidenteBloc),
         BlocProvider.value(value: _solicitarUnidadBloc),

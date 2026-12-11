@@ -226,6 +226,14 @@ class AppConfig {
       '$historialQuinchoPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/recuperar';
 
   static const String cambioUnidadBasePath = '/api/admin/cambio-unidad';
+  static const String historialCambioUnidadPath =
+      '$cambioUnidadBasePath/historial-pdf';
+  static const String historialCambioUnidadVistaPreviaPath =
+      '$historialCambioUnidadPath/vista-previa';
+  static String historialCambioUnidadDescargarPath(String tipo, String clave) =>
+      '$historialCambioUnidadPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/descargar';
+  static String historialCambioUnidadRecuperarPath(String tipo, String clave) =>
+      '$historialCambioUnidadPath/${Uri.encodeComponent(tipo)}/${Uri.encodeComponent(clave)}/recuperar';
   static const String cambioUnidadOcupantesPath =
       '$cambioUnidadBasePath/ocupantes';
   static const String cambioUnidadUnidadesPath =

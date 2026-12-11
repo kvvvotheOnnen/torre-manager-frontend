@@ -25,6 +25,8 @@ import '../../../dashboard/presentation/widgets/admin_secciones.dart';
 import '../../../notificaciones/presentation/bloc/notificaciones_bloc.dart';
 import '../../../notificaciones/presentation/screens/notificaciones_screen.dart';
 import '../../domain/entities/cambio_unidad_historial.dart';
+import '../bloc/historial_cambio_unidad_bloc.dart';
+import '../widgets/historial_cambio_unidad_view.dart';
 import '../../domain/entities/ocupante_vinculado.dart';
 import '../../domain/entities/residente_sin_unidad.dart';
 import '../../domain/entities/unidad_con_ocupantes.dart';
@@ -308,6 +310,12 @@ class _CambioUnidadResidenteScreenState
             selected: state.seccion == SeccionCambioUnidad.historial,
             onTap: () => _cambiarSeccion(SeccionCambioUnidad.historial),
           ),
+          AppNavItem(
+            label: 'Reportes PDF',
+            icon: Icons.picture_as_pdf_outlined,
+            selected: state.seccion == SeccionCambioUnidad.reportesPdf,
+            onTap: () => _cambiarSeccion(SeccionCambioUnidad.reportesPdf),
+          ),
         ],
       ),
     ];
@@ -348,6 +356,10 @@ class _CambioUnidadResidenteScreenState
             context.read<CambioUnidadResidenteBloc>().add(
               const HistorialCambiosSolicitado(),
             );
+          } else if (state.seccion == SeccionCambioUnidad.reportesPdf) {
+            context.read<HistorialCambioUnidadBloc>().add(
+              const HistorialSolicitado(),
+            );
           } else {
             context.read<CambioUnidadResidenteBloc>().add(
               const CambioUnidadRefrescado(),
@@ -368,7 +380,8 @@ class _CambioUnidadResidenteScreenState
             const SizedBox(height: AppSpacing.lg),
             if (state.seccion == SeccionCambioUnidad.historial)
               _filtrosHistorial()
-            else if (state.seccion != SeccionCambioUnidad.anexar) ...[
+            else if (state.seccion != SeccionCambioUnidad.anexar &&
+                state.seccion != SeccionCambioUnidad.reportesPdf) ...[
               AppFieldWidth(
                 child: TextField(
                   controller: _busquedaController,
@@ -399,6 +412,8 @@ class _CambioUnidadResidenteScreenState
               SeccionCambioUnidad.liberar => _vistaLiberar(context, state),
               SeccionCambioUnidad.anexar => _vistaAnexar(context, state),
               SeccionCambioUnidad.historial => _vistaHistorial(context, state),
+              SeccionCambioUnidad.reportesPdf =>
+                const HistorialCambioUnidadView(),
             },
           ],
         ),
@@ -412,6 +427,7 @@ class _CambioUnidadResidenteScreenState
       SeccionCambioUnidad.liberar => 'Liberar unidad',
       SeccionCambioUnidad.anexar => 'Anexar residente',
       SeccionCambioUnidad.historial => 'Historial de cambios',
+      SeccionCambioUnidad.reportesPdf => 'Reportes PDF',
     };
   }
 
@@ -425,6 +441,9 @@ class _CambioUnidadResidenteScreenState
         'Anexa residentes sin unidad a unidades vacías del proyecto.',
       SeccionCambioUnidad.historial =>
         'Movimientos, liberaciones y anexos realizados desde este módulo.',
+      SeccionCambioUnidad.reportesPdf =>
+        'Cada noche se guarda el PDF de los cambios del día anterior, y el '
+            'día 1 el del mes anterior completo.',
     };
   }
 
